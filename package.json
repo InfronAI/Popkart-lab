@@ -1,0 +1,14 @@
+{
+  "name": "popkart-lab",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.15.0" },
+  "scripts": {
+    "start": "npm --prefix apps/training-lab start",
+    "test": "node --test tests/*.test.mjs && npm --prefix apps/training-lab test",
+    "check": "npm --prefix apps/training-lab run check",
+    "lab": "node bin/lab.mjs",
+    "history": "node tools/research/find-history.mjs",
+    "commands": "node bin/lab.mjs --list"
+  }
+}

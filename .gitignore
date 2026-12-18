@@ -1,0 +1,9 @@
+/KartSim/
+/.scene-cache/
+/.kartsim-clone.*/
+/archives/*/
+!/archives/README.md
+/results/
+/research/video-calibration/*/*.mp4
+/research/video-calibration/*/*.ksv
+.DS_Store

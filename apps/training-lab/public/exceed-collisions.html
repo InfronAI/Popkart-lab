@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark"><title>KART AI LAB</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css"><script type="module" src="./exceed-collisions.js"></script>
+</head>
+<body class="study-page ex-study">
+  <header><a class="brand" href="./"><img src="./favicon.svg" width="32" height="32" alt=""> KART AI LAB</a>
+    <a id="back" href="./">返回策略来源</a></header>
+  <main>
+    <h1>碰撞路段与驾驶决策对照</h1>
+    <p id="status" role="status">正在读取检查点评估…</p>
+    <section id="report" hidden>
+      <p id="summary"></p>
+      <nav id="report-nav" aria-label="报告内导航"></nav>
+      <div class="ex-grid" id="collision-locations">
+        <div><h2>碰撞分布</h2><canvas id="course" aria-label="赛道全图与碰撞位置"></canvas>
+          <small>灰线为赛道中心线，红点为碰撞，亮环标出当前事件。</small></div>
+        <div><h2>定位碰撞</h2>
+          <label>路段（按碰撞次数排序）<select id="section"></select></label>
+          <label>起点、圈次与碰撞时间<select id="hit"></select></label>
+          <p id="event"></p><a id="replay" hidden>在跑图画面查看此帧 ↗</a>
+        </div>
+      </div>
+      <section id="braking" hidden>
+        <h2>提前制动对照</h2>
+        <p id="brake-method"></p>
+        <div class="study-table"><table aria-label="各标定位置的碰撞总数"><thead><tr><th>路段 / 圈内进度</th><th>通过次数</th><th>原决策碰撞</th><th>提前 25 m</th><th>提前 50 m</th></tr></thead><tbody id="brake-totals"></tbody></table></div>
+        <label>选择一次通过<select id="brake-passage"></select></label>
+        <p id="brake-entry"></p><a id="brake-play">回看原模型进入测量区时的画面 ↗</a>
+        <h3>车速随距离变化</h3>
+        <canvas id="brake-chart" aria-label="按相同赛道距离对照三种方案的表显车速，碰撞帧以叉号标记"></canvas>
+        <div class="brake-legend"><span>原决策</span><span>提前 25 m</span><span>提前 50 m</span><span>× 碰撞帧</span></div>
+        <label>查看相同距离的表显车速<input id="brake-meter" type="range" min="-50" max="50" step="1" value="0"></label>
+        <output id="brake-reading"></output>
+        <div class="study-table"><table aria-label="当前通过的制动效果"><thead><tr><th>设置</th><th>区间首次刹车¹</th><th>标定位置车速</th><th>区间碰撞</th><th>通过用时</th><th>被替换动作</th></tr></thead><tbody id="brake-runs"></tbody></table></div>
+        <small>¹ 负值表示尚未到达标定位置。若入区时已在刹车，则记录区间内首个刹车决策步。区间车速取首个到达相应距离的物理帧。</small>
+        <details id="brake-validation"><summary>完整两圈验证</summary><p id="brake-plan"></p>
+          <div class="study-table"><table aria-label="全程制动方案对照"><thead><tr><th>起点偏移</th><th>应用短刹次数</th><th>碰撞（原 / 对照）</th><th>完赛秒数（原 / 对照）</th></tr></thead><tbody id="brake-races"></tbody></table></div>
+          <section id="lap-validation" hidden>
+            <h3>按圈短刹 · 新起点验证</h3>
+            <p id="lap-method"></p>
+            <div class="study-table"><table aria-label="不同刹车圈次在新增起点上的完整成绩"><thead><tr><th>策略</th><th>完赛场数</th><th>两圈总碰撞</th><th>平均完赛秒数</th><th>较原模型少 / 持平 / 多撞的起点数</th></tr></thead><tbody id="lap-totals"></tbody></table></div>
+            <p id="lap-effect"></p><p id="lap-examples" hidden></p>
+            <label>查看出弯测量终点<select id="lap-end"></select></label>
+            <div class="study-table"><table aria-label="两圈标定区内的碰撞数"><thead><tr><th>策略</th><th>第一圈区间碰撞</th><th>第二圈区间碰撞</th></tr></thead><tbody id="lap-window"></tbody></table></div>
+            <details id="lap-offsets"><summary>逐起点对照</summary>
+              <label>与原模型比较的策略<select id="lap-arm"></select></label>
+              <div class="study-table"><table aria-label="逐起点查看选定策略与原模型的结果"><thead><tr><th>起点（米）</th><th>第二圈区间碰撞（原 / 对照）</th><th>两圈总碰撞（原 / 对照）</th><th>完赛秒数（原 / 对照）</th><th>短刹次数</th></tr></thead><tbody id="lap-rows"></tbody></table></div>
+            </details>
+          </section>
+          <div id="gate-check" hidden>
+            <h3>按转向决定是否短刹</h3>
+            <p>车辆首次到达每圈的触发线时，读取该步的模型动作。若模型建议直行，则执行一次短刹；若模型建议转向，则本次通过沿用模型驾驶。下表的三组采用同一模型、同一起点。</p>
+            <div class="study-table"><table aria-label="转向条件验证汇总"><thead><tr><th>起点组</th><th>方案</th><th>完赛场数</th><th>总碰撞</th><th>平均完赛秒数</th></tr></thead><tbody id="gate-totals"></tbody></table></div>
+            <details><summary>查看各起点的三组结果</summary>
+              <div class="study-table"><table aria-label="转向条件逐起点对照"><thead><tr><th>起点</th><th>条件短刹次数</th><th>碰撞（原 / 固定 / 条件）</th><th>完赛秒数（原 / 固定 / 条件）</th></tr></thead><tbody id="gate-runs"></tbody></table></div>
+            </details>
+          </div>
+          <section id="exit-results" hidden>
+            <h3>延长出弯测量区</h3>
+            <p>每格显示从触发线到标定位置后 50 米、125 米的累计碰撞数。仅本次短刹组在到达本次触发线前，逐帧重现原模型的走线。点击结果可并排回看。</p>
+            <div class="study-table"><table aria-label="短刹后两个测量终点的累计碰撞"><thead><tr><th>起点 / 圈 / 路段</th><th>原模型</th><th>每圈短刹</th><th>仅本次短刹</th></tr></thead><tbody id="exit-results-body"></tbody></table></div>
+          </section>
+          <div id="race-impact" hidden>
+            <h3>两圈碰撞与走线</h3>
+            <label>对照起点<select id="impact-start"></select></label>
+            <label>圈次与路段<select id="impact-section"></select></label>
+            <p id="impact-total"></p><p id="exit-links" hidden></p>
+            <canvas id="impact-map" aria-label="同一圈同一路段的两条走线及碰撞位置"></canvas>
+            <div class="brake-legend"><span>虚线 · 原模型</span><span>实线 · 短刹方案</span><span>圆环 · 碰撞</span></div>
+            <p id="impact-entry"></p>
+            <div class="study-table"><table aria-label="两组在所选路段的每次碰撞"><thead><tr><th>方案</th><th>比赛用时</th><th>圈内里程</th><th>碰撞前一帧车速</th><th>碰撞计数</th></tr></thead><tbody id="impact-hits"></tbody></table></div>
+            <h4>触发短刹前的状态</h4>
+            <div class="study-table"><table aria-label="所选起点每次到达短刹触发线时的状态"><thead><tr><th>圈 / 标定路段</th><th>车速 km/h（原 / 对照）</th><th>距示范走线 m（原 / 对照）</th><th>模型建议动作（原 / 对照）</th></tr></thead><tbody id="impact-triggers"></tbody></table></div>
+          </div>
+        </details>
+      </section>
+      <section id="comparison" hidden>
+        <h2>同一帧改变操作</h2><p id="origin"></p>
+        <p>四种试跑只改变起点后的第一个 64 毫秒动作，随后恢复同一模型自主驾驶。路线方向取自当时的路线引导。表中按车辆实际生效的时刻记录 EX。</p>
+        <div class="study-table"><table><thead><tr><th>首步设置</th><th>实际动作</th><th>首次 EX（毫秒后）</th><th>碰撞</th><th>推进（米）</th><th>最大走线偏差¹（米）</th></tr></thead><tbody id="rows"></tbody></table></div>
+        <small>¹ 在各决策边界测量车辆到匹配示范走线的空间距离。</small>
+        <div class="ex-grid"><div><h2>局部走线</h2>
+          <canvas id="local" aria-label="原决策与对照操作的逐帧走线"></canvas>
+          <small>虚线为原决策，蓝线为选中试跑，红点标出选中试跑内的碰撞。</small></div>
+          <div><h2>逐帧对比</h2><label>叠加试跑<select id="branch"></select></label>
+            <label>距原决策 <output id="clock"></output><input id="frame" type="range" min="0" step="16" value="0"></label>
+            <p id="separation"></p></div></div>
+      </section>
+      <section id="direction-test" hidden>
+        <h2>整场试跑中的 EX 转向调整</h2>
+        <p>对照组每次遇到左右方向相反的 EX 决策，就采用路线建议的方向并保留 EX。每组从同一位置起跑，关闭示范释放提示。±0.2 米为新增验证起点。</p>
+        <div class="study-table"><table><thead><tr><th>起点偏移（米）</th><th>调整次数</th><th>完赛用时（秒，原 / 对照）</th><th>碰撞（原 / 对照）</th><th>EX 生效（原 / 对照）</th></tr></thead><tbody id="direction-rows"></tbody></table></div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

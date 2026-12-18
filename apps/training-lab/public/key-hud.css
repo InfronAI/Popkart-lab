@@ -1,0 +1,4 @@
+.scene-key-hud{position:absolute;z-index:3;left:50%;bottom:clamp(38px,10%,62px);transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:4px 6px;border-radius:6px;background:#101919e8;color:#f3f6f4;pointer-events:none;white-space:nowrap;font:600 clamp(10px,1.3vw,13px)/1.2 system-ui,sans-serif}
+.scene-key-hud[hidden],.scene-key-hud kbd[hidden]{display:none}
+.scene-key-hud span{margin-right:3px}.scene-key-hud kbd{display:inline-grid;place-items:center;min-width:1.5em;padding:3px 4px;border:1px solid #68756a;border-radius:3px;background:#26312d;color:#e2e8e3;font:inherit}
+.scene-key-hud kbd.held{background:#d5f778;color:#18200d;border-color:#e4ffab;box-shadow:inset 0 -2px #8ca640}

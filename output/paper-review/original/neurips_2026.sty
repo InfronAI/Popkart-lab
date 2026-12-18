@@ -1,0 +1,136 @@
+% neurips_2026.sty — Self-contained NeurIPS / ICLR camera-ready & preprint style
+% Designed for zero-dependency compilation on Overleaf, TeX Live, or MiKTeX.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{neurips_2026}[2026/12/16 NeurIPS/ICLR Conference Style]
+
+\newif\if@preprint\@preprinttrue
+\newif\if@final\@finalfalse
+\DeclareOption{preprint}{\@preprinttrue\@finalfalse}
+\DeclareOption{final}{\@finaltrue\@preprintfalse}
+\DeclareOption{anon}{\@preprintfalse\@finalfalse}
+\ProcessOptions\relax
+
+% Page geometry matching NeurIPS / ICLR (5.5in x 9.0in text block on US Letter)
+\RequirePackage[
+  letterpaper,
+  textwidth=5.5in,
+  textheight=9.0in,
+  top=1.0in,
+  headheight=12pt,
+  headsep=25pt,
+  footskip=30pt
+]{geometry}
+
+% Typography (clean across both pdfLaTeX and XeLaTeX / LuaLaTeX / Tectonic)
+\RequirePackage{iftex}
+\ifPDFTeX
+  \RequirePackage[T1]{fontenc}
+  \RequirePackage[utf8]{inputenc}
+  \IfFileExists{newtxtext.sty}{
+    \RequirePackage{newtxtext}
+    \let\Bbbk\relax
+    \RequirePackage{amsmath,amssymb,amsthm}
+    \RequirePackage{newtxmath}
+  }{
+    \RequirePackage{lmodern}
+  }
+\else
+  \RequirePackage{amsmath,amssymb,amsthm}
+  \IfFileExists{newtxtext.sty}{
+    \RequirePackage{newtxtext}
+    \let\Bbbk\relax
+    \RequirePackage{newtxmath}
+  }{
+    \RequirePackage{lmodern}
+  }
+\fi
+\RequirePackage{microtype}
+
+% Section formatting
+\renewcommand{\section}{\@startsection{section}{1}{\z@}%
+  {-2.0ex \@plus -0.5ex \@minus -0.2ex}%
+  { 1.2ex \@plus  0.3ex \@minus  0.2ex}%
+  {\large\bfseries\raggedright}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}%
+  {-1.6ex \@plus -0.4ex \@minus -0.2ex}%
+  { 0.8ex \@plus  0.2ex}%
+  {\normalsize\bfseries\raggedright}}
+\renewcommand{\subsubsection}{\@startsection{subsubsection}{3}{\z@}%
+  {-1.2ex \@plus -0.3ex \@minus -0.2ex}%
+  { 0.5ex \@plus  0.2ex}%
+  {\normalsize\bfseries\raggedright}}
+\renewcommand{\paragraph}{\@startsection{paragraph}{4}{\z@}%
+  {0.8ex \@plus 0.2ex \@minus 0.1ex}%
+  {-1em}%
+  {\normalsize\bfseries}}
+
+% Paragraph spacing (NeurIPS / ICLR non-indented style)
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt}
+\emergencystretch=1.8em
+
+% Running footer notice
+\newcommand{\@noticestring}{%
+  \if@final
+    Proceedings of the Neural Information Processing Systems Track on Datasets, Benchmarks, and Control (2026).%
+  \else\if@preprint
+    Preprint. Technical Report \& Reproducible Benchmark Manuscript (Popkart-Lab, 2026).%
+  \else
+    Submitted to NeurIPS / ICLR (Anonymous Review Copy). Do not distribute.%
+  \fi\fi
+}
+
+% Title block with NeurIPS top/bottom horizontal rules
+\renewcommand{\maketitle}{%
+  \par
+  \begingroup
+    \renewcommand{\thefootnote}{\fnsymbol{footnote}}%
+    \thispagestyle{empty}%
+    \@maketitle
+    \@thanks
+  \endgroup
+  \setcounter{footnote}{0}%
+}
+
+\renewcommand{\@maketitle}{%
+  \vbox{%
+    \hsize\textwidth
+    \linewidth\hsize
+    \vskip 0.1in
+    \hrule height 4pt
+    \vskip 0.22in
+    \begin{center}
+      {\LARGE\bfseries \@title \par}
+    \end{center}
+    \vskip 0.22in
+    \hrule height 1pt
+    \vskip 0.20in
+    \begin{center}
+      \if@preprint
+        {\normalsize \@author \par}
+      \else\if@final
+        {\normalsize \@author \par}
+      \else
+        {\normalsize\bfseries Anonymous Authors \par}
+        {\small Paper under double-blind review \par}
+      \fi\fi
+    \end{center}
+    \vskip 0.20in
+  }%
+  \begingroup
+    \renewcommand{\thefootnote}{}%
+    \footnotetext{\scriptsize \@noticestring}%
+  \endgroup
+}
+
+% Abstract environment
+\renewenvironment{abstract}{%
+  \centerline{\large\bfseries Abstract}%
+  \vspace{0.4ex}%
+  \begin{quote}\small
+}{%
+  \end{quote}%
+  \vspace{0.8ex}%
+}
+
+\endinput

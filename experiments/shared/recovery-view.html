@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>城镇高速 · 纠偏回放</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f5;color:#1c292c;font:16px/1.55 Inter,"PingFang SC",sans-serif}
+main{max-width:1060px;margin:auto;padding:38px 24px}h1{font-size:clamp(26px,4vw,40px);line-height:1.2;margin:0}
+header,.toolbar,.legend,.metrics,.controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:26px}header p{margin:6px 0 0;color:#4d5e60}
+label,dt,.legend{font-size:14px;color:#49595a}select,button{font:inherit;border:1px solid #a7b3af;border-radius:6px;background:white;color:inherit;padding:7px 12px;max-width:100%}
+button{cursor:pointer}button:hover,select:hover{border-color:#186658}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #2779a1;outline-offset:2px}
+section{background:white;border:1px solid #d4dcda;border-radius:12px;padding:18px 20px}.legend{justify-content:space-between}.keys{display:flex;gap:18px}
+.key::before{content:"";display:inline-block;width:19px;height:3px;background:#75898c;vertical-align:middle;margin-right:6px}.key.actual::before{background:#087665}
+canvas{width:100%;height:clamp(220px,36vh,345px);display:block;margin:12px 0;background:#f4f7f5;border-radius:7px}
+.controls{gap:10px}.controls button{background:#175c52;color:#fff;min-width:78px;border-color:#175c52}
+input[type=range]{min-width:110px;flex:1;accent-color:#176e5e}output,dd{font-variant-numeric:tabular-nums}
+.metrics{margin:16px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.metrics>div{border-top:1px solid #d7dfdc;padding-top:10px}dt,dd{margin:0}dd{font-size:17px;font-weight:600}
+#details{color:#46575a;margin:14px 0}.toolbar{gap:7px}@media(max-width:630px){main{padding:20px 12px}section{padding:12px}.metrics{grid-template-columns:repeat(2,1fr)}header{gap:12px}.toolbar select{width:100%}.legend{gap:5px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<main>
+  <header><div><h1>城镇高速 · 纠偏回放</h1><p>同一模型、同一起点，两条走线按比赛时钟同步。</p></div>
+    <label class="toolbar">模型<select id="model"></select></label></header>
+  <section aria-label="受扰与正常驾驶对照">
+    <div class="legend"><span class="keys"><span class="key">正常驾驶</span><span class="key actual">受扰驾驶</span></span><span id="scenario"></span></div>
+    <canvas id="plot" aria-label="相同时间下的两车位置和行驶轨迹"></canvas>
+    <div class="controls"><button id="play">播放</button><input id="timeline" type="range" step="16" aria-label="比赛时间"><output id="clock"></output></div>
+    <dl class="metrics"><div><dt>驾驶阶段</dt><dd id="phase"></dd></div><div><dt>受扰 / 正常车速</dt><dd id="speed"></dd></div>
+      <div><dt>模型选择</dt><dd id="intended"></dd></div><div><dt>实际按键</dt><dd id="applied"></dd></div></dl>
+  </section>
+  <p id="details"></p>
+</main>
+<script type="application/json" id="clips"><!--CLIPS--></script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const clips = JSON.parse(byId('clips').textContent);
+const model = byId('model'), plot = byId('plot'), timeline = byId('timeline'), play = byId('play');
+let clip, time, bounds, animation;
+let last = null, playing = false;
+for (const [i, item] of clips.entries()) model.add(new Option(item.name, String(i)));
+
+function formatTime(value) {
+  const ms = Math.floor(value);
+  return Math.floor(ms / 60000) + ':' + ((ms % 60000) / 1000).toFixed(3).padStart(6, '0');
+}
+
+function sample(rows, time) {
+  const next = rows.findIndex(p => p[0] >= time);
+  if (next <= 0) return next === 0 ? rows[0] : rows.at(-1);
+  const a = rows[next - 1], b = rows[next], fraction = (time - a[0]) / (b[0] - a[0]);
+  return a.map((value, i) => value + (b[i] - value) * fraction);
+}
+
+function pause() {
+  cancelAnimationFrame(animation);
+  playing = false;
+  last = null;
+  play.textContent = '播放';
+}
+
+function select() {
+  pause();
+  clip = clips[Number(model.value)];
+  const e = clip.event;
+  time = e.start;
+  timeline.min = clip.from;
+  timeline.max = clip.to;
+  const all = clip.nominal.concat(clip.disturbed), xs = all.map(p => p[1]), zs = all.map(p => p[2]);
+  bounds = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  const direction = e.direction < 0 ? '左' : '右';
+  byId('scenario').textContent = '第一圈 ' + e.distance.toLocaleString() + ' 米 · 强制向' + direction + ' ' + (e.release - e.start) + ' ms';
+  const delay = e.deltaMs === null ? '未取得配对完赛用时' :
+    '本局比正常驾驶' + (e.deltaMs >= 0 ? '慢 ' : '快 ') + (Math.abs(e.deltaMs) / 1000).toFixed(3) + ' 秒';
+  const recovery = e.confirmed === null ? '本局未确认回到原走线与速度。' :
+    '交还控制后 ' + ((e.confirmed - e.release) / 1000).toFixed(3) + ' 秒确认恢复。';
+  byId('details').textContent = '起点偏移 ' + e.offset + ' 米。' + delay + '。' + recovery +
+    ' 恢复判定要求同进度位置差在 1.5 米内、车速差在 10 km/h 内，并持续 0.512 秒。';
+  render();
+}
+
+function draw(nominal, disturbed) {
+  const width = plot.clientWidth, height = plot.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (plot.width !== Math.round(width * dpr) || plot.height !== Math.round(height * dpr)) {
+    plot.width = Math.round(width * dpr);
+    plot.height = Math.round(height * dpr);
+  }
+  const ctx = plot.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  const [x0, x1, z0, z1] = bounds;
+  const scale = Math.min((width - 42) / Math.max(1, x1 - x0), (height - 42) / Math.max(1, z1 - z0));
+  const xy = p => [width / 2 + (p[1] - (x0 + x1) / 2) * scale, height / 2 - (p[2] - (z0 + z1) / 2) * scale];
+
+  function line(points, color, alpha, stroke) {
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = stroke;
+    ctx.beginPath();
+    points.forEach((point, i) => {
+      const [x, y] = xy(point);
+      if (i) ctx.lineTo(x, y);
+      else ctx.moveTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  const cars = [
+    { rows: clip.nominal, current: nominal, color: '#75898c', radius: 7 },
+    { rows: clip.disturbed, current: disturbed, color: '#087665', radius: 4 },
+  ];
+  for (const car of cars) {
+    line(car.rows, car.color, 0.25, 2);
+    line([...car.rows.filter(p => p[0] < time), car.current], car.color, 1, 2.5);
+  }
+  ctx.globalAlpha = 1;
+  for (const car of cars) {
+    const [x, y] = xy(car.current);
+    ctx.fillStyle = car.color;
+    ctx.beginPath();
+    ctx.arc(x, y, car.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#a84022';
+  ctx.font = '13px sans-serif';
+  for (const hit of clip.event.contacts.filter(c => c.timeMs <= time)) {
+    const [x, y] = xy([0, hit.x, hit.z]);
+    ctx.fillText('× 碰撞', x + 5, y - 6);
+  }
+}
+
+function render() {
+  if (!clip) return;
+  const e = clip.event;
+  const row = clip.samples.find(([start, end]) => start <= time && time < end);
+  const override = e.inputs.find(p => row && p.timeMs === row[0]);
+  const nominal = sample(clip.nominal, time), disturbed = sample(clip.disturbed, time);
+  let phase = '正常驾驶';
+  if (time >= e.start) phase = '强制转向';
+  if (time >= e.release) phase = '模型接管';
+  if (e.confirmed !== null && time >= e.confirmed) phase = '已恢复';
+  byId('phase').textContent = phase;
+  byId('applied').textContent = row ? clip.names[row[2]] : '—';
+  byId('intended').textContent = override ? clip.names[override.predicted] : byId('applied').textContent;
+  byId('speed').textContent = Math.round(disturbed[3]) + ' / ' + Math.round(nominal[3]) + ' km/h';
+  byId('clock').textContent = formatTime(time);
+  timeline.value = time;
+  draw(nominal, disturbed);
+}
+
+function tick(now) {
+  if (!playing) return;
+  if (last !== null) time = Math.min(clip.to, time + now - last);
+  last = now;
+  render();
+  if (time >= clip.to) pause();
+  else animation = requestAnimationFrame(tick);
+}
+
+play.onclick = () => {
+  if (playing) { pause(); return; }
+  if (time >= clip.to) time = clip.from;
+  playing = true;
+  last = null;
+  play.textContent = '暂停';
+  animation = requestAnimationFrame(tick);
+};
+timeline.oninput = () => {
+  pause();
+  time = Number(timeline.value);
+  render();
+};
+model.onchange = select;
+new ResizeObserver(render).observe(plot);
+select();
+</script>
+</html>

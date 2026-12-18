@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark"><title>KART AI LAB</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css"><script type="module" src="./drift-study.js"></script>
+</head>
+<body class="study-page">
+  <header><a class="brand" href="./"><img src="./favicon.svg" width="32" height="32" alt=""> KART AI LAB</a>
+    <a id="back" href="./">返回策略来源</a></header>
+  <main>
+    <h1>漂移引导对照实验</h1>
+    <p id="status" role="status">正在读取实验结果…</p>
+    <section id="results" hidden>
+      <label>训练步数 <select id="checkpoint"></select></label>
+      <p>各组使用相同的 PPO、种子和训练预算。示范组在距离参考走线 50 米以内、原片仅亮起油门、Shift 和单一方向键时，把引导动作换成对应方向的漂移。切回路线引导的评估沿用对应示范组的权重。</p>
+      <p id="aligned-rule" hidden>同向组仅在路线建议也是同侧油门转向时给出漂移提示。每次决策记一次提示，模型选中该方向的漂移即记为采纳。</p>
+      <div class="study-table"><table aria-label="各组评估对照"><thead><tr>
+        <th scope="col">评估方式</th><th scope="col">完赛</th><th scope="col">完赛中位用时（秒）</th><th scope="col">平均碰撞</th><th scope="col">首罐范围（秒）</th><th scope="col">采纳 / 提示</th>
+      </tr></thead><tbody id="overview"></tbody></table></div>
+      <section id="sectors" hidden>
+        <h2>中央起点分段对照</h2>
+        <p id="sector-result"></p>
+        <p>每圈按赛道距离分四段，过线时刻取首个到达的 16 ms 物理帧。<span id="paired-hint" hidden>点击圈内进度可并排回看两组。</span>点击用时可回看单组的段起点。正差表示同向组更慢，次数按路线组 / 同向组排列。</p>
+        <div class="study-table"><table aria-label="中央起点分段用时与事件"><thead><tr>
+          <th scope="col">圈内进度</th><th scope="col">路线组（秒）</th><th scope="col">同向组（秒）</th>
+          <th scope="col">本段差（秒）</th><th scope="col">累计差（秒）</th>
+          <th scope="col">碰撞</th><th scope="col">成功放氮</th><th scope="col">漂移决策</th>
+        </tr></thead><tbody id="sector-rows"></tbody></table></div>
+      </section>
+      <section id="cue-window" hidden>
+        <h2>第二圈 80%–85% 漂移提示开关对照</h2>
+        <p>每个起点用相同的同向组权重试跑两次。关闭组首次到达 80% 后从下一次决策起改用路线提示，首次到达 85% 后恢复录像漂移提示。两次试跑在入口前的决策和车辆姿态已逐帧核对。</p>
+        <p id="window-summary"></p>
+        <div class="study-table"><table aria-label="各起点关闭漂移提示前后的结果"><thead><tr>
+          <th scope="col">起点偏移（米）</th><th scope="col">本段用时（秒）</th><th scope="col">本段差（秒）</th>
+          <th scope="col">本段碰撞</th><th scope="col">全程用时（秒）</th><th scope="col">全程差（秒）</th><th scope="col">全程碰撞</th>
+        </tr></thead><tbody id="window-rows"></tbody></table></div>
+        <p id="window-replays"></p>
+        <div id="window-tail" hidden>
+          <h3>中央起点恢复提示后的分段用时</h3>
+          <p id="tail-summary"></p>
+          <div class="study-table"><table aria-label="中央起点恢复提示后的分段用时与碰撞"><thead><tr>
+            <th scope="col">并排回看</th><th scope="col">保留提示（秒）</th><th scope="col">局部关闭（秒）</th>
+            <th scope="col">本段差（秒）</th><th scope="col">累计用时差（秒）</th><th scope="col">碰撞（保留 / 局部关闭）</th>
+          </tr></thead><tbody id="tail-rows"></tbody></table></div>
+        </div>
+      </section>
+      <div id="arms"></div>
+    </section>
+  </main>
+</body>
+</html>

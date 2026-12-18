@@ -1,0 +1,578 @@
+\documentclass[10pt]{article}
+% Conference / preprint style. The [anon] option enables double-blind review with line numbers.
+\usepackage[preprint]{neurips_2026}
+\usepackage{amsmath,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[numbers,sort&compress]{natbib}
+
+\definecolor{ink}{HTML}{183856}
+\definecolor{sea}{HTML}{006D68}
+\definecolor{rust}{HTML}{AC431C}
+\definecolor{slate}{HTML}{42596C}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=sea,urlcolor=sea]{hyperref}
+\def\UrlBreaks{\do\/\do-\do\_\do\.}
+
+\title{Rank Reversals in Short-Horizon Hybrid Trajectory Search:\\[3pt]
+  {\Large\mdseries Resource Credit Assignment, Action Repair, and Deterministic Replay Verification}}
+\author{\textbf{Han Zheng}\\[2pt]
+  Infron AI Lab\\[1pt]
+  \href{mailto:andrew.zheng@infron.ai}{\texttt{andrew.zheng@infron.ai}}}
+
+\hypersetup{
+  pdftitle={Rank Reversals in Short-Horizon Hybrid Trajectory Search},
+  pdfsubject={Resource credit assignment, action repair, and deterministic replay verification in hybrid trajectory search},
+  pdfkeywords={trajectory optimization, hybrid dynamical systems, rank reversal, credit assignment, deterministic simulation, imitation learning}
+}
+\makeatletter
+\if@preprint\hypersetup{pdfauthor={Han Zheng}}\else
+  \if@final\hypersetup{pdfauthor={Han Zheng}}\fi
+\fi
+\makeatother
+
+\newtheorem{proposition}{Proposition}
+\newcommand{\ms}{\,\mathrm{ms}}
+\newcommand{\secs}{\,\mathrm{s}}
+\newcommand{\kmh}{\,\mathrm{km/h}}
+\newcommand{\course}{\texttt{village\_R01}}
+\newcommand{\ex}{EX}
+\newcommand{\pos}[1]{[#1]_+}
+\newcommand{\vnum}[1]{\texttt{v#1}}
+\newcommand{\lesson}[2]{\par\smallskip\noindent{\color{sea}\bfseries #1}\enspace #2\par}
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{4.8pt}
+\setlength{\belowcaptionskip}{3pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\raggedbottom
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Short-horizon trajectory search in hybrid dynamical systems can systematically discard optimal solutions when immediate split-time gains consume stored propulsion resources needed downstream. We study this credit-assignment failure in deterministic two-lap time-trial optimization on the Urban Highway course of \emph{KartRider} using the KartSim simulator ($8\ms$ ordered key-edge control). Combining $420$-byte state checkpointing, decoupled steering-versus-propulsion transplants, and state-dependent action-timing repair reduced the verified two-lap clock time from $90.984\secs$ to $90.192\secs$ ($-792\ms$, $99$ control steps). We formalize hidden-resource rank reversal (Proposition~\ref{prop:reversal}) and evaluate truncation regret across all $24$ multi-finisher archive cohorts ($1{,}842$ clean two-lap runs, $2{,}554$ cross-section evaluations): while $16/24$ schedule-preserving cohorts incur zero regret, $8/24$ cohorts eliminate $100\%$ of their fastest finishers at intermediate checkpoints (up to $80\ms$ loss, with all $480$ cross-strategy pairs reversing in a $44$-run bridge cohort). Extending rollouts past downstream resource commitment eliminates regret, whereas a parameter-free, zero-lookahead causal resource-signature stratification cuts cumulative multi-cohort regret by $41.6\%$ ($5{,}072\to 2{,}960\ms$) at zero simulation cost. Controlled ablations show that action repair eliminates $100\%$ of premature boost cancellations across $590$ trigger shifts and halves crashes on \texttt{WR01} ($156\to 74$), while truncating equal-budget evolution at a hairpin exit yields $0/16$ clean completions versus $16/16$ under full-horizon evaluation. Finally, we verify exact step-boundary agreement across $81$ runs ($918{,}040$ steps, $112\times$ C++20 speedup over Node.js under \texttt{-ffp-contract=off}) and trace why spatial state aliasing causes $7/10$ displaced neural rollouts to crash at steps $1{,}099$--$1{,}100$.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Two trajectories exit a hairpin on nearly identical lines. At a shared perpendicular cross-section, their lateral positions differ by $6.7\,\mathrm{mm}$ and their horizontal speeds by $0.011\kmh$; one arrives $47.59\ms$ earlier. Which candidate should a limited-horizon search retain?
+
+The leading kart has already expended an extra instant-acceleration (\ex) burst on an upstream bridge. On the final climb, its depleted gauge sustains boost for $44$ fewer control steps ($352\ms$); it falls behind before landing the first jump and loses by $80\ms$ on the race clock ($90.304\secs$ versus $90.224\secs$). Any pruning rule ranked solely by hairpin split time eliminates every eventual winner. Figure~\ref{fig:reversal} traces this reversal.
+
+Autonomous racing has demonstrated impressive closed-loop performance via deep reinforcement learning and model predictive control (MPC) in cars and drones~\cite{liniger2015optimization,fuchs2021super,wurman2022outracing,kaufmann2023champion}. Time-optimal racing with depletable energy stores, however---analogous to Formula One energy recovery systems (ERS)~\cite{limebeer2014optimal,salazar2017time}---couples continuous rigid-body contact dynamics with discrete, resource-gated propulsion modes~\cite{goebel2009hybrid,posa2014direct}. Whenever receding-horizon search or tree search truncates evaluation before a latent resource deficit manifests in velocity~\cite{mayne2000constrained,ramanujan2010synthetic,schrittwieser2020mastering,hansen2024tdmpc2}, kinematic split rankings become non-monotonic. Moreover, editing one corner perturbs arrival times at every subsequent time-indexed discrete trigger, causing naive open-loop continuations to miss boosts or cancel active propulsion.
+
+We investigate checkpointed hybrid trajectory search, horizon credit assignment, cross-engine replay verification, and closed-loop disturbance recovery in KartSim. Our contributions are fourfold:
+\begin{enumerate}
+\setlength{\itemsep}{1.5pt}\setlength{\parsep}{0pt}\setlength{\topsep}{2pt}
+\item \textbf{Checkpointed hybrid search and causal repair ablations (\S\ref{sec:method}):} We combine $420$-byte step checkpoints, decoupled geometric-versus-propulsion transplants, and state-dependent action repair (\texttt{transduceTick}) to reduce verified two-lap time from $90.984\secs$ to $90.192\secs$ ($-792\ms$). Controlled C++20 perturbations across $590$ premature trigger shifts, $500$ paired multi-edge mutations, and $16$-seed equal-budget ($400\mathrm{K}$-step) searches isolate repair's stabilization mechanism and show $0/16$ survival for hairpin-truncated search versus $16/16$ for full-horizon search.
+\item \textbf{Theory and full-archive analysis of resource rank reversals (\S\ref{sec:experiments}):} We establish sufficient conditions for split-time rank reversal and zero selection regret (Proposition~\ref{prop:reversal}), pair a $44$-run bridge study ($480/480$ reversals) with an orthogonal $5\times 5$ boost-timing sweep ($26/48$ firing versus $2/48$ schedule-compatible), and evaluate all $24$ multi-finisher archive cohorts ($1{,}842$ runs, $2{,}554$ planes), uncovering a second reversal mode driven by delayed nitro-tank commitment.
+\item \textbf{Cross-engine determinism and latent-state auditing (\S\ref{sec:engine}):} Across $81$ trajectories ($918{,}040$ step boundaries), we verify $81/81$ exact motion and mode parity between TypeScript/Node.js and C++20 (\texttt{-ffp-contract=off}, reaching $1.60\times 10^6$ steps/s on $10$ CPU cores, $112\times$ faster than Node.js), show FMA contraction divergence at steps $10$--$11$, and demonstrate $14.39\secs$ earlier defect detection via latent-state auditing.
+\item \textbf{Paired closed-loop imitation and state-aliasing diagnosis (\S\ref{sec:neural}):} Comparing saved neural policies against fixed teacher sequences across start offsets reveals zero net failed-start rescues despite perfect centered rollouts, and traces why $7/10$ displaced stock-\texttt{1636} runs diverge at step $1{,}019$ under $12$--$20\,\mathrm{cm}$ spatial aliasing and crash at steps $1{,}099$--$1{,}100$.
+\end{enumerate}
+
+\section{Hybrid Time-Trial Dynamics and Evaluation Protocol}
+\label{sec:system}
+
+\paragraph{Plant dynamics and ordered edge semantics.}
+We use KartSim's deterministic reconstruction of the web client (v39.11, asset set \texttt{p3553}). All reported times are local simulation measurements and are not claimed as official PC-client records. The benchmark task is a standing start followed by two continuous laps of Urban Highway (\course, $3{,}771.54\,\mathrm{m}$ centerline per lap) using factory vehicle \texttt{1636} at speed grade 7 (\texttt{startForwardAccelSpeed} $=3{,}955.56$, zero lateral start offset, manual dual boost, no air walls; full parameters in Appendix~\ref{app:physics}). At each $8\ms$ control step $t$, the engine processes an ordered list of up to $64$ key press/release edges $E_t$ and integrates rigid-body motion, suspension contacts, and wall collisions across four $2\ms$ substeps:
+\begin{equation}
+  s_{t+1}=\Phi(s_t,E_t),\qquad s_t=(x_t,q_t),\qquad E_t=((a_1,d_1),\ldots,(a_m,d_m)),
+  \label{eq:hybrid_plant}
+\end{equation}
+where $x_t$ contains pose, linear/angular velocities, and continuous gauges, and $q_t$ contains held keys, discrete mode timers, ready nitro tanks, and latch flags. Crucially, depletable propulsion resources $r_t\subset(x_t,q_t)$---ready nitro inventory $n_t\in\{0,1,2\}$, committed and pending drift charge $(c_t,p_t)$ ($3{,}740$ units per tank), \ex{} gauge $X_t\in[0,1{,}040]$ (usable threshold $208$), and active propulsion timers---couple early maneuvers to late-race acceleration. Intra-step event order is dynamically significant: pressing the opposite steering key before releasing the active key maintains drift state (stacked counter-steer), whereas reversing those two edges within the same $8\ms$ step terminates the drift even though identical keys remain held afterward.
+
+\paragraph{Acceptance rule, delayed wall awards, and sub-step diagnostics.}
+A trajectory is accepted only if the reference runtime completes both laps sequentially with zero hard crashes and zero automatic resets. A counted wall contact is classified immediately as a permitted light graze when the charger is active, horizontal speed is at least $200\kmh$, and single-step speed loss is below $25\kmh$; any other counted contact is a hard crash. Crucially, an immediate graze is distinct from an \ex{} energy award: the engine evaluates wall recharge only after a $500\ms$ observation window and grants $(0.15+0.09)\times 1{,}040=249.6$ raw \ex{} units (subject to a $3{,}000\ms$ cooldown) only if displayed speed drops by at least $50\kmh$ across that window. In our fastest sequence (\vnum{66}), six permitted grazes exhibit $500\ms$ speed losses of $2.60$, $4.49$, $\mathbf{64.62}$, $3.01$, $2.63$, and $\mathbf{67.40}\kmh$; only the third and sixth qualify, yielding net step changes of $+250.016$ and $+241.600$ units (the latter concurrent with active \ex{} drain). Counting wall contacts alone overstates energy awards threefold.
+
+Official ranking uses the discrete step clock $T=8N\ms$ after $N$ completed steps. To resolve sub-step ties during search diagnostics, let $p^-,p^+$ bracket the final forward crossing of the directed finish-gate triangle with vertex $a$ and unit normal $n$:
+\begin{equation}
+  \lambda=\frac{n^\top(a-p^-)}{n^\top(p^+-p^-)},\qquad
+  \widehat T=T-(1-\lambda)\,8\ms,\qquad 0\leq\lambda\leq 1.
+  \label{eq:finish_gate}
+\end{equation}
+Table~\ref{tab:finish} summarizes paired replays from rest. Relative to imported baseline \texttt{WR00} ($90.984\secs$), \vnum{66} saves $544\ms$ on Lap~1 and $248\ms$ on Lap~2 ($792\ms$ or $0.87\%$ total, $798.342\ms$ interpolated), verified across two independent reference passes with $0.000000\,\mathrm{m}$ endpoint discrepancy. Between \vnum{65} and \vnum{66}, advancing the gate crossing by $12.175\ms$ crosses one $8\ms$ boundary ($90.200\to 90.192\secs$), leaving $\widehat T$ $1.513\ms$ past step $11{,}273$.
+
+\begin{table}[t]
+\centering
+\caption{Paired reference replays from rest on \course{} (factory vehicle \texttt{1636}). Lap and total scores use the $8\ms$ step clock; $\widehat T$ reports directed finish-gate triangle interpolation (Eq.~\ref{eq:finish_gate}).}
+\label{tab:finish}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Trajectory & Lap 1 (s) & Lap 2 (s) & Total (s) & $\widehat T$ (ms) & Steps & Grazes / Awards\\
+\midrule
+Imported \texttt{WR00} & 46.176 & 44.808 & 90.984 & 90,983.855 & 11,373 & 4 / 0\\
+CUDA \vnum{65} & 45.632 & 44.568 & 90.200 & 90,197.688 & 11,275 & 6 / 2\\
+CUDA \vnum{66} & 45.632 & 44.560 & \textbf{90.192} & \textbf{90,185.513} & \textbf{11,274} & 6 / 2\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\section{Checkpointed Hybrid Trajectory Search and Action Repair}
+\label{sec:method}
+
+\subsection{Checkpoint Reuse and Decoupled Segment Transplants}
+In open-loop hybrid control, editing a single corner shifts arrival times at all subsequent time-indexed commands. Rather than re-simulating from rest, the native solver stores an exact $420$-byte state snapshot at every step boundary ($4.74\,\mathrm{MB}$ for $11{,}274$ steps). Analogous to state-archive return in Go-Explore~\cite{ecoffet2021first} and destroy-and-repair in large neighborhood search (LNS)~\cite{shaw1998using}, candidates load the exact checkpoint immediately preceding an edit window and simulate forward while preserving true resulting speed, slip, gauges, inventory, and held keys. Within a window, operators shift edge timings, inject micro-steering pulses, or transplant segments across laps and archive donors by copying geometric steering/drift edges (action IDs $0,1,4$) while retaining the recipient's throttle, reverse, nitro, and \ex{} schedule (IDs $2,3,5,8$). Because steering alters drift slip and gauge accumulation, every transplant is validated via forward simulation.
+
+\subsection{State-Dependent Action Repair and Asymmetric Join Scoring}
+\label{sec:ranking}
+Propulsion commands obey strict mode guards: nitro requires a ready tank; dual boost requires a second trigger within a narrow post-nitro window; short boost requires an open post-drift timer and cancels active boost if throttle drops prematurely; \ex{} requires $X_t\ge 208$. During search, a state-dependent transducer (\texttt{transduceTick}) suppresses premature boost-cancelling releases and queues early triggers with bounded time-to-live (TTL) registers: up to $180$ steps for sub-threshold \ex{}, $90$ steps for a near-ready nitro tank, $65$ steps for early dual boost, and $26$ steps for unavailable short boost, while reconciling held keys and drift-consumption latches across splice seams (Algorithm~1). Critically, repair operates \emph{only during search}: only the emitted raw key edges are exported and verified from rest in KartSim with repair disabled.
+
+\smallskip
+\noindent\begin{minipage}{\linewidth}
+\hrule height .8pt
+\vspace{3pt}
+{\small\textbf{Algorithm 1}\quad Checkpointed Hybrid Window Search with State-Dependent Action Repair}
+\vspace{2pt}
+\hrule height .35pt
+\footnotesize
+\begin{enumerate}
+\setlength{\itemsep}{1.5pt}\setlength{\parsep}{0pt}\setlength{\topsep}{2pt}
+\item \textbf{Archive prefix states:} Replay incumbent $E^*$; store $420$-byte states $s_t^*$ and centerline progress at all step boundaries.
+\item \textbf{Propose window edits:} Select window $[t_0,t_1]$; generate edge shifts, micro-steers, and decoupled $\{0,1,4\}$ transplants starting from exact prefix state $s_{t_0}^*$.
+\item \textbf{Transduce and prune:} Advance $\Phi$ while resolving pending TTL triggers via \texttt{transduceTick}; prune hard crashes or pace deficits ($>1.65$--$1.85\,\mathrm{m}$ behind incumbent after $200$ steps); rank joins via asymmetric loss $\mathcal L$ (Eq.~\ref{eq:lock12d}).
+\item \textbf{Extend continuation:} Propagate top candidates from their actual exit states through the suffix (reconciling seam keys) to a downstream resource-settled cross-section or race finish.
+\item \textbf{Verify raw edges:} Export emitted edges $E$; replay from rest in KartSim with repair \emph{disabled} and score by $T=8N\ms$.
+\end{enumerate}
+\hrule height .8pt
+\end{minipage}
+\smallskip
+
+To prevent selecting candidates that arrive early at a join $t_1$ with depleted fuel or incompatible attitude, we compare candidate state $s$ (arriving $g$ steps early) against reference checkpoint $s^*$ with forward unit vector $f^*$ and $\Delta p=p-p^*$:
+\begin{equation}
+  d_\parallel=\Delta p^\top f^*,\qquad
+  d_\perp^2=\pos{\|\Delta p\|^2-d_\parallel^2},\qquad
+  \widehat G=8g+\frac{1000\,d_\parallel}{\max(18,{v^*}^\top f^*)},
+  \label{eq:gain}
+\end{equation}
+where $\pos{z}=\max(0,z)$ and $\widehat G$ estimates time gain in ms. Candidates are ranked at the join by the asymmetric 12-dimensional loss
+\begin{equation}
+  \mathcal L=145d_\perp^2+55\pos{|d_\parallel|-0.36}^2+2.4\|\Delta v\|^2+115\|\Delta f\|^2+6(\Delta\omega_y)^2
+  +0.00035\pos{B^*-B}^2+850\pos{n^*-n}+0.0018\pos{X^*-X}^2+P_{\mathrm{mode}}+P_{\mathrm{gain}},
+  \label{eq:lock12d}
+\end{equation}
+penalizing kinematic mismatch ($\Delta v,\Delta f,\Delta\omega_y$) and \emph{one-sided deficits} in composite nitro energy $B$, ready tanks $n$, and \ex{} gauge $X$ without penalizing energy surpluses ($P_{\mathrm{mode}},P_{\mathrm{gain}}$ detailed in Appendix~\ref{app:physics}). Table~\ref{tab:milestones} tracks key milestones across the $70$ archived search outputs ($57$ distinct clock scores, $56$ faster than \texttt{WR00}); note \vnum{25}$\to$\vnum{26}, which gains $24\ms$ on Lap~1 while giving back $16\ms$ on Lap~2.
+
+\begin{table}[t]
+\centering
+\caption{Selected search archive milestones verified from rest in KartSim (savings relative to \texttt{WR00}).}
+\label{tab:milestones}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrrr@{}}
+\toprule
+Metric & Metal \vnum{5} & \vnum{13} & \vnum{25} & \vnum{26} & \vnum{34} & \vnum{35} & \vnum{47} & \vnum{60} & \vnum{66}\\
+\midrule
+Lap 1 (s) & 46.160 & 46.104 & 45.880 & 45.856 & 45.776 & 45.768 & 45.680 & 45.648 & 45.632\\
+Lap 2 (s) & 44.800 & 44.760 & 44.712 & 44.728 & 44.704 & 44.704 & 44.624 & 44.584 & 44.560\\
+Total (s) & 90.960 & 90.864 & 90.592 & 90.584 & 90.480 & 90.472 & 90.304 & 90.232 & \textbf{90.192}\\
+Saved (ms) & 24 & 120 & 392 & 400 & 504 & 512 & 680 & 752 & \textbf{792}\\
+Grazes / Awards & 4 / 0 & 3 / 0 & 3 / 0 & 3 / 0 & 3 / 0 & 6 / 2 & 6 / 2 & 6 / 2 & 6 / 2\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Causal Isolation of Action Repair and Equal-Budget Search}
+\label{sec:repair_ablation}
+Because archive milestones bundle multiple operator updates, we ran three controlled C++20 experiments to isolate action repair and evaluation horizon under matched seeds and budgets (Table~\ref{tab:prospective}):
+(1) \emph{Premature trigger-advance perturbations}: advancing each propulsion trigger individually by $\Delta t\in\{1,2,3,4\}$ steps (simulating an upstream corner speedup arriving before a downstream gate opens) across \vnum{66} ($175$ shifts) and \texttt{WR01} ($415$ shifts) shows that \texttt{transduceTick} eliminates \textbf{$100\%$ of unintended boost cancellations} ($24\to 0$ and $83\to 0$), reduces missed activations from $20\to 0$ on \vnum{66} and $243\to 83$ ($-65.8\%$) on \texttt{WR01}, and cuts $260$-step hard crashes on \texttt{WR01} by \textbf{$52.6\%$} ($156\to 74$).
+(2) \emph{Paired multi-edge tail mutations}: across $500$ identical random multi-edge edits on \texttt{WR01} ($t\in[9{,}620,11{,}392]$), repair cuts boost-cancelling runs by $98.4\%$ ($64\to 1$) and rescues $+7$ clean full-race completions ($68\to 75$), each independently verified with repair disabled.
+(3) \emph{Equal-budget adaptive search}: running $16$ paired seeds ($400{,}000$ simulated steps/seed) on \texttt{WR01} comparing random shooting, $(1+1)$-ES~\cite{hansen2001completely} truncated at hairpin exit $10{,}310$, and full-horizon $(1+1)$-ES shows that short-horizon truncation yields \textbf{$0/16$ clean two-lap finishers} (greedy split-progress hill-climbing overfits corner exit and crashes downstream in every seed), whereas full-horizon $(1+1)$-ES achieves $16/16$ survival and doubles mean gate gain over random shooting ($+0.345\ms$ vs.\ $+0.173\ms$, max $+1.175\ms$). Under small unguided random jitter on an already feasible schedule, full-horizon $(1+1)$-ES performs identically with repair on or off, confirming that repair specifically unlocks larger timing shifts and geometric transplants that cross mode-eligibility boundaries.
+
+\begin{table}[t]
+\centering
+\caption{Controlled C++20 causal ablations of \texttt{transduceTick} action repair and evaluation horizon.}
+\label{tab:prospective}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Experiment & Condition / Method & Repair OFF & Repair ON & Effect\\
+\midrule
+Premature trigger shifts (\vnum{66}, $N=175$) & Boost cancel / Missed / Crash & 24 / 20 / 57 & \textbf{0 / 0 / 49} & $-100\%$ cancel \& miss\\
+Premature trigger shifts (\texttt{WR01}, $N=415$) & Boost cancel / Missed / Crash & 83 / 243 / 156 & \textbf{0 / 83 / 74} & $-100\%$ cancel, $-52.6\%$ crash\\
+Paired random edits (\texttt{WR01}, $N=500$) & Boost cancel / Clean finishes & 64 / 68 & \textbf{1 / 75} & $-98.4\%$ cancel, $+7$ finishes\\
+\midrule
+Equal-budget search ($16\times 400\mathrm{K}$ steps) & Short-horizon $(1+1)$-ES (@10,310) & \multicolumn{2}{c}{0/16 clean finishes ($0.000\ms$)} & $100\%$ downstream crash\\
+Equal-budget search ($16\times 400\mathrm{K}$ steps) & Random shooting (full gate) & \multicolumn{2}{c}{16/16 clean, 2 wins (mean $+0.173\ms$)} & Max $+0.702\ms$\\
+Equal-budget search ($16\times 400\mathrm{K}$ steps) & Full-horizon $(1+1)$-ES (OFF / ON) & \multicolumn{2}{c}{\textbf{16/16 clean, 3 wins (mean $+0.345\ms$)}} & Max $\mathbf{+1.175\ms}$ ($2.0\times$ mean)\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\section{Resource-Induced Rank Reversals and Horizon Selection}
+\label{sec:experiments}
+
+\subsection{Formal Characterization of Hidden-Resource Rank Reversals}
+For a candidate set $S$ of clean finishers, let $A_k(h)\subset S$ denote the $k$ earliest arrivals at spatial cross-section $h$ (breaking ties deterministically by archive ID), and let $T_i$ be candidate $i$'s finish time. Truncation regret at horizon $h$ is
+\begin{equation}
+  D_k(h)=\min_{i\in A_k(h)} T_i-\min_{i\in S} T_i.
+  \label{eq:cost}
+\end{equation}
+
+\begin{proposition}[Hidden-Resource Rank Reversal and Zero-Regret Horizons]
+\label{prop:reversal}
+Suppose candidates $S=S_{\mathrm{early}}\sqcup S_{\mathrm{save}}$ traverse ordered cross-sections $h_a<h_b<h_c$. Candidates in $S_{\mathrm{early}}$ expend a discrete resource quantum before $h_a$, achieving an arrival lead $t_i(h_a)\le t_j(h_a)-\delta$ ($\delta>0$) over every $j\in S_{\mathrm{save}}$ with kinematic spread $\max_{i,j}\|x_i(h_a)-x_j(h_a)\|\le\varepsilon$, but incur a resource deficit that shortens a downstream propulsion burst on $[h_b,h_c]$ by $\Delta\tau$, imposing a time loss $\Gamma(\Delta\tau)>\delta+L\varepsilon$ where $L$ is the Lipschitz constant of suffix traversal time with respect to kinematic state $x(h_a)$. Then:
+(i)~for every $h\in[h_a,h_b]$ and $(i,j)\in S_{\mathrm{early}}\times S_{\mathrm{save}}$, $t_i(h)<t_j(h)$ yet $T_i>T_j$, so top-$k$ split selection with $k\le |S_{\mathrm{early}}|$ retains zero optimal runs and incurs $D_k(h)\ge \Gamma(\Delta\tau)-\delta-L\varepsilon>0$;
+(ii)~extending evaluation to any $h\ge h_c$ after the deficit converts into arrival delay yields $D_k(h)=0$ for all $k\ge 1$ when suffix ordering past $h_c$ is preserved; and
+(iii)~partitioning $S$ at $h_a$ by a causal observable signature $\sigma(h_a)$ that separates $S_{\mathrm{early}}$ from $S_{\mathrm{save}}$ with quota $k_{\sigma}\ge 1$ guarantees $D_k(h_a)=0$ if $t_j(h_a)$ is order-preserving within $S_{\mathrm{save}}$, whereas intra-stratum trade-offs in uncommitted continuous charge $p(h_a)\notin\sigma(h_a)$ can still induce $D_k(h_a)>0$ until tank commitment.
+\end{proposition}
+\begin{proof}
+By Lipschitz continuity of the suffix flow from kinematic state $x(h_a)$ under matched resource schedules, kinematic variation contributes at most $L\varepsilon$ past $h_a$. For $(i,j)\in S_{\mathrm{early}}\times S_{\mathrm{save}}$, no burst shortening occurs before $h_b$, maintaining $t_i(h)<t_j(h)$ on $[h_a,h_b]$, whereas past $h_c$ the shortened burst adds $\Gamma(\Delta\tau)$, giving $T_i-T_j\ge \Gamma(\Delta\tau)-\delta-L\varepsilon>0$ and proving (i)--(ii). Under causal stratification $\sigma(h_a)$, $A_{k_{\mathrm{save}}}(h_a\mid S_{\mathrm{save}})\neq\emptyset$ bypasses $S_{\mathrm{early}}$, yielding $D_k(h_a)=0$ under intra-stratum monotonicity, while unobserved continuous $p(h_a)$ reduces to (i) within $S_{\mathrm{save}}$, proving (iii).
+\end{proof}
+
+\subsection{Complete Pairwise Reversal and Multi-Action Timing Coupling}
+\label{sec:events}
+Proposition~\ref{prop:reversal} manifests starkly in the archived bridge search around $90.224\secs$ parent \texttt{194g1} ($44$ clean finishers: $24$ using four \ex{} bursts vs.\ $20$ adding a fifth burst at Lap-2 bridge step $8{,}870$). At hairpin exit $10{,}310$, challenger \texttt{245g1} leads by $+47.59\ms$ within $6.7\,\mathrm{mm}$ laterally and $0.011\kmh$, but holds $284.81$ \ex{} units before the final climb versus $632.73$ for \texttt{194g1}, shortening its last burst from $110$ to $66$ steps ($880\to 528\ms$). At climb section $10{,}585$, \texttt{245g1} is already $14.70\kmh$ slower yet remains $+35.00\ms$ ahead in split time before reversing to $-14.52\ms$ by first jump $10{,}713$ and losing by $80\ms$ ($90.304\secs$; Figure~\ref{fig:reversal}). Across the entire cohort (Table~\ref{tab:reversal}), \textbf{all $20\times 24=480$ cross-group pairs reverse}. Keeping $k=20$ at $10{,}310$ or $10{,}585$ retains $0/6$ winners ($D_{20}=80\ms$); extending $+128$ steps ($1.024\secs$) to $10{,}713$ retains $5/6$ winners ($D_{20}=0\ms$), and causal $10+10$ stratification by \ex{} use at $8{,}870$ restores $D_{20}=0\ms$ ($3/6$ winners) right at $10{,}310$ (though only $8\ms$ / $0/6$ at $8{,}950$ due to pre-corner ties).
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.50\linewidth}
+\centering
+\begin{tikzpicture}[x=1.02cm,y=0.0175cm,font=\scriptsize]
+  \node[anchor=west,text=ink,font=\scriptsize\bfseries] at (-.55,84) {Lead relative to parent \texttt{194g1} (ms)};
+  \foreach \val in {-75,-50,-25,0,25,50}{
+    \draw[slate!18] (-.44,\val)--(5.44,\val);
+    \node[left,text=slate] at (-.45,\val) {$\val$};
+  }
+  \foreach \x/\h/\txt in {0/19.42/+19.42,1/47.59/+47.59,2/35.00/+35.00}{
+    \fill[sea] (\x-.27,0) rectangle (\x+.27,\h);
+    \node[above,text=sea,font=\scriptsize\bfseries] at (\x,\h) {$\txt$};
+  }
+  \foreach \x/\h/\txt in {3/-14.52/-14.52,4/-51.81/-51.81,5/-73.67/-73.67}{
+    \fill[rust] (\x-.27,0) rectangle (\x+.27,\h);
+    \node[below,text=rust,font=\scriptsize\bfseries] at (\x,\h) {$\txt$};
+  }
+  \draw[slate,semithick] (-.44,0)--(5.44,0);
+  \foreach \x/\tag in {0/{Bridge},1/{Hairpin},2/{Climb},3/{Jump 1},4/{Turn},5/{Gate}}
+    \node[below,text=ink] at (\x,-98) {\tag};
+  \foreach \x/\tag in {0/{8,950},1/{10,310},2/{10,585},3/{10,713},4/{10,981},5/{Finish}}
+    \node[below,text=slate,font=\tiny] at (\x,-118) {\tag};
+\end{tikzpicture}
+\caption{Split-time reversal of extra-\ex{} run \texttt{245g1} ($90.304\secs$) vs.\ parent \texttt{194g1} ($90.224\secs$) across Lap-2 checkpoints.}
+\label{fig:reversal}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}
+\centering
+\begin{tikzpicture}[x=.46cm,y=.42cm,font=\scriptsize]
+ \foreach \dx/\lap in {0/1,7.1/2}{
+  \begin{scope}[shift={(\dx,0)}]
+  \node[font=\scriptsize\bfseries,text=ink] at (2,5.65) {Lap \lap};
+  \foreach \j/\lab in {0/{-2},1/{-1},2/{0},3/{+1},4/{+2}}{
+    \node[text=slate,font=\tiny] at (\j,4.88) {$\lab$};
+    \node[text=slate,font=\tiny] at (-.95,4-\j) {$\lab$};
+  }
+  \foreach \i in {0,...,4}{
+    \foreach \j in {0,...,4}{
+      \pgfmathtruncatemacro{\hit}{(\i<\lap+2)&&(\j<4)}
+      \pgfmathtruncatemacro{\refill}{((\i==2)&&(\j==2))||((\lap==2)&&(\i==3)&&((\j==2)||(\j==3)))}
+      \ifnum\refill=1
+        \fill[sea] (\j-.47,4-\i-.47) rectangle (\j+.47,4-\i+.47);
+        \node[text=white,font=\scriptsize\bfseries] at (\j,4-\i) {R};
+      \else\ifnum\hit=1
+        \fill[ink!13] (\j-.47,4-\i-.47) rectangle (\j+.47,4-\i+.47);
+        \node[text=ink] at (\j,4-\i) {B};
+      \else
+        \fill[black!5] (\j-.47,4-\i-.47) rectangle (\j+.47,4-\i+.47);
+        \node[text=slate] at (\j,4-\i) {$-$};
+      \fi\fi
+    }
+  }
+  \draw[black,thick] (1.52,1.52) rectangle (2.48,2.48);
+  \end{scope}
+ }
+ \node[rotate=90,text=ink,font=\scriptsize] at (-1.95,2) {4th boost shift};
+ \node[text=ink,font=\scriptsize] at (5.5,-1.05) {5th boost shift ($8\ms$ steps)};
+\end{tikzpicture}
+\caption{$5\times 5$ short-boost timing sweep on \texttt{1060t1}: \texttt{B} fires both boosts ($26/48$ edits); \texttt{R} also preserves scheduled nitro and refill ($2/48$).}
+\label{fig:grid}
+\end{minipage}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Bridge cohort ranges ($N=44$) and retrospective $k=20$ retention across checkpoints ($6$ winners at $90.224\secs$).}
+\label{tab:reversal}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{\hspace{14pt}}lrrr@{}}
+\toprule
+Group metric & $4\times$\ex{} ($n=24$) & $5\times$\ex{} ($n=20$) & Selection plane & Best (s) & $D_{20}$ (ms) & Winners (Strat.)\\
+\midrule
+Hairpin lead (10,310) & $-0.46..+1.78\ms$ & $+47.37..+47.59\ms$ & Bridge (8,950) & 90.304 & 80 & 0/6 (8\,ms, 0/6)\\
+Last \ex{} duration & $880\ms$ & $528\ms$ & Hairpin (10,310) & 90.304 & 80 & 0/6 (\textbf{0\,ms, 3/6})\\
+First jump lead (10,713) & $-1.05..+1.06\ms$ & $-19.79..-14.52\ms$ & Climb (10,585) & 90.304 & 80 & 0/6 (\textbf{0\,ms, 3/6})\\
+Recorded finish & $90.224..90.288\secs$ & $90.304..90.488\secs$ & Jump 1 (10,713) & \textbf{90.224} & \textbf{0} & \textbf{5/6} (0\,ms, 3/6)\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+To isolate pure command timing from steering changes, Figure~\ref{fig:grid} shifts the fourth and fifth climb short boosts independently by $\{-2,-1,0,+1,+2\}$ steps on $90.192\secs$ parent \texttt{1060t1} ($50$ runs from rest). Excluding the two unchanged centers, \textbf{$26/48$ edits} fire both intended short boosts, yet \textbf{only $2/48$} also preserve the downstream nitro trigger and tank refill at their scheduled steps---including a synergistic Lap-2 $(+1,+1)$ shift that single-variable sweeps miss.
+
+\subsection{Full-Archive Multi-Cohort Evaluation and Delayed Tank Commitment}
+\label{sec:multicohort}
+To eliminate post-hoc case selection, we evaluated \emph{every} multi-finisher \vnum{61}--\vnum{66} cohort in the search archive ($24$ cohorts, $1{,}842$ verified two-lap finishers, $2{,}554$ cross-section evaluations) under a single uniform retention budget $k=\max(5,\lfloor N/3\rfloor)$ and a single parameter-free, zero-lookahead causal resource signature $\sigma(h)=(n_{\mathrm{EX}}^{\le h},n_{\mathrm{Nitro}}^{\le h},n_{\mathrm{SB}}^{\le h},n_h,c_{\mathrm{wall}}^{\le h})$ recording cumulative triggers, ready tanks, and wall contacts up to plane $h$ (Table~\ref{tab:cohorts}).
+
+Two structural findings emerge. First, \textbf{$16/24$ cohorts ($66.7\%$, $1{,}226$ runs across $1{,}683$ planes)} exhibit $D_k(h)=0\ms$ at every cross-section: when local edits preserve the downstream discrete resource schedule, short-horizon pruning is both safe and compute-optimal. Second, \textbf{$8/24$ cohorts ($33.3\%$, $210$ plane evaluations, $5{,}072\ms$ cumulative regret)} lose \textbf{$100\%$ ($0/n^*$) of their fastest finishers} at intermediate checkpoints across both Lap~1 (\texttt{v61-first-ex}, failing from step $4{,}340$ to $7{,}622$) and Lap~2 (\texttt{v61-bridge}, \texttt{v64-downhill}, \texttt{v66-flight}, \texttt{v61-descent}, \texttt{v61-second-climb}, \texttt{v63-exit}, \texttt{v64-relay}). Zero-lookahead causal stratification $\sigma(h)$ reduces cumulative multi-cohort regret by \textbf{$41.6\%$} ($5{,}072\to 2{,}960\ms$) without extra simulation, while exposing the exact continuous-charge boundary predicted by Proposition~\ref{prop:reversal}(iii): in \texttt{v66-flight} ($N=80,k=26$), fast loser \texttt{1069l1} ($90.216\secs$) leads winner \texttt{1061a1} ($90.192\secs$) at step $10{,}971$ by $+2.19\ms$ and $+7.88\kmh$ with identical discrete signature $\sigma(10{,}971)$, but at step $11{,}043$ holds $0$ ready tanks ($5{,}512.7$ uncommitted pending drift charge) whereas \texttt{1061a1} commits $1$ ready tank to fire the final straightaway nitro. Simulating $67$ steps further to $11{,}038$ resolves $D_{26}$ to $0\ms$.
+
+\begin{table}[t]
+\centering
+\caption{Uniform horizon-regret audit across all $24$ multi-finisher archive cohorts ($1{,}842$ clean two-lap runs, $2{,}554$ cross-sections; $k=\max(5,\lfloor N/3\rfloor)$). All $8$ reversing cohorts are listed individually alongside the $16$ zero-regret cohorts.}
+\label{tab:cohorts}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+Cohort(s) & Runs $N$ & Keep $k$ & Best (s) ($n^*$) & Worst plane & $D_k$ (Winners) & Strat.\ $D_k$ & Resolved plane\\
+\midrule
+\texttt{v61-bridge} & 44 & 14 & 90.224 (6) & 8,950..10,610 & 80\,ms (0/6) & 8\,ms (0\,ms @10,310) & 10,713\\
+\texttt{v64-downhill} & 43 & 14 & 90.192 (16) & 9,973..10,312 & 40\,ms (0/16) & 40\,ms (pending charge) & 10,374\\
+\texttt{v66-flight} & 80 & 26 & 90.192 (7) & 10,971..11,010 & 16\,ms (0/7) & 16\,ms (tank commit) & 11,038\\
+\texttt{v61-first-ex} (Lap 1) & 17 & 5 & 90.208 (1) & 4,340..7,622 & 16\,ms (0/1) & 16\,ms (phase shift) & 7,684\\
+\texttt{v61-descent} & 82 & 27 & 90.208 (16) & 9,219..10,750 & 8\,ms (0/16) & 8\,ms & 10,772\\
+\texttt{v61-second-climb} & 58 & 19 & 90.208 (15) & 10,437..10,442 & 8\,ms (0/15) & 8\,ms & 10,475\\
+\texttt{v63-exit} & 85 & 28 & 90.200 (11) & 10,981..10,990 & 8\,ms (0/11) & 8\,ms & 11,018\\
+\texttt{v64-relay} & 130 & 43 & 90.192 (23) & 7,819..8,019 & 8\,ms (0/23) & 8\,ms & 8,034\\
+16 schedule-invariant cohorts & 1,303 & 429 & 90.192..90.224 & All 1,683 planes & \textbf{0\,ms} (all $\ge 1$) & \textbf{0\,ms} & Immediate\\
+\midrule
+\textbf{Archive total (24 cohorts)} & \textbf{1,842} & --- & \textbf{90.192} & 2,554 evals & 5,072\,ms cum. & \textbf{2,960\,ms ($-41.6\%$)} & \textbf{0\,ms past commit}\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\section{Cross-Implementation Determinism, Throughput, and Replay Verification}
+\label{sec:engine}
+
+High-throughput trajectory search relies on native C++20/Metal/CUDA dynamics ports~\cite{todorov2012mujoco,freeman2021brax}, raising a foundational verification question: does an independent runtime reproduce every scored physical state? We replayed $70$ search trajectories and $11$ imported benchmarks (\texttt{WR00}--\texttt{WR10}, totaling $81$ runs and $918{,}040$ step boundaries) in both the TypeScript/Node.js reference runtime and our C++20 engine, checking $14$ step-end quantities via exact IEEE-754 float comparison, alongside the exporter's edge-canonicalization pass (Table~\ref{tab:engines}).
+
+\paragraph{Arithmetic contraction, throughput, and latent-state divergence.}
+Floating-point contraction (fused multiply-add, FMA) alters intermediate rounding~\cite{goldberg1991every,monniaux2008pitfalls}. Compiled with Apple Clang~21 (\texttt{arm64}) at \texttt{-O3} \emph{without} \texttt{-ffp-contract=off}, C++20 diverges from the contraction-off build in velocity at step~$11$ (\texttt{WR00}) and step~$10$ (\vnum{66}), in position at steps~$39$ and $32$, and fails to finish either race. With \texttt{-ffp-contract=off}, C++20 matches Node.js \textbf{exactly across all $81/81$ runs} on position, velocity, \ex{} gauge, propulsion mode, drift/\ex{}/charger flags, lap, and finish ($0\,\mathrm{m}$ error); the $7$ collision-counter differences (\texttt{WR03}--\texttt{WR09} at step~$3{,}160$) reflect a $2\secs$ event-grouping window in Node.js versus per-hit counting in C++ on identical motion. Canonicalization alters packed bytes in $52/81$ runs with zero effect on all $14$ outputs. On the same Apple M1~Pro, C++20 (\texttt{-ffp-contract=off}) executes \textbf{$473{,}618$ steps/s on $1$ core} ($33.1\times$ over Node.js at $14{,}299$ steps/s) and \textbf{$1{,}604{,}551$ steps/s across $10$ cores} ($142.3$ two-lap races/s, $112.2\times$ speedup). Finally, applying \texttt{transduceTick} unconditionally a second time to five already-valid sequences reveals why checkpoint verification must inspect latent discrete state: on \vnum{66}, $18$ edited steps alter dual-boost state at step~$5{,}882$ ($6$ vs.\ $8$) without changing trajectory or $90.192\secs$ finish, whereas on \vnum{61} an internal state discrepancy at step~$5{,}884$ precedes the first position divergence at step~$7{,}683$ by \textbf{$1{,}799$ steps ($14.39\secs$)} and prevents completion.
+
+\begin{table}[t]
+\centering
+\caption{Step-boundary replay verification ($81$ runs, $918{,}040$ steps) and local Apple M1~Pro throughput.}
+\label{tab:engines}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llr@{\hspace{14pt}}lrr@{}}
+\toprule
+Engine comparison (vs.\ raw Node.js) & Quantities checked & Exact runs & Runtime (\texttt{-ffp-contract=off}) & Steps/s & Speedup\\
+\midrule
+C++20 (\texttt{-ffp-contract=off}) & Pose \& velocity (6 scalars) & \textbf{81/81} & Node.js v26.12.0 reference & 14,299 & $1.0\times$\\
+C++20 (\texttt{-ffp-contract=off}) & \ex{}, mode, 3 flags, lap, finish & \textbf{81/81} & C++20 (1 CPU core) & 473,618 & $33.1\times$\\
+C++20 (\texttt{-ffp-contract=off}) & Result collision counter & 74/81 & C++20 (10 CPU cores) & \textbf{1,604,551} & $\mathbf{112.2\times}$\\
+Node.js after canonicalization & All 14 step-end quantities & \textbf{81/81} & C++20 default FMA (\vnum{66}) & \multicolumn{2}{r}{Diverges at step 10}\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\section{State Aliasing in Closed-Loop Imitation under Start Perturbations}
+\label{sec:neural}
+
+To test whether state-feedback policies recover from perturbations where fixed open-loop sequences fail, we evaluated saved neural controllers against their exact teacher sequences from matched lateral start offsets on two tasks: (i) vehicle \texttt{1587} ($16\ms$ step, automatic dual boost, \texttt{pet800} launch $4{,}755.56$ reconstructed from i5gs poses, kept strictly separate from stock $3{,}955.56$ and diagnostic $5{,}340$) and (ii) stock vehicle \texttt{1636} ($8\ms$ task of \S\ref{sec:system}, teacher \texttt{WR01} at $91.296\secs$). Both full-race networks omit elapsed time and encode centerline progress $s$ (in metres) via multiscale Fourier features~\cite{rahaman2019spectral,tancik2020fourier}:
+\begin{equation}
+  \gamma_K(s)=\left(\sin(2^k\phi),\cos(2^k\phi)\right)_{k=0}^{K-1},\qquad \phi=2\pi s/8{,}000,
+  \label{eq:fourier}
+\end{equation}
+feeding a $71$-input MLP ($K=10$) for \texttt{1587} and a $90$-input residual MLP ($K=12$, three $256$-unit layers) trained via Spatial-Tube DAgger for \texttt{1636} (Appendix~\ref{app:imitation}).
+
+\paragraph{Paired completions and forensic trace of the step-1,099 crash.}
+Spatial-Tube DAgger is essential even on the nominal line: on centered stock \texttt{1636}, Round~0 behavior cloning accumulates $581$ action disagreements and crashes hard at step~$4{,}311$ ($2{,}614.9\,\mathrm{m}$), whereas Round~7 Tube-DAgger matches \texttt{WR01} with $0$ disagreements ($91.296\secs$, $3$ grazes; \texttt{1587} reproduces all $6{,}213$ teacher masks in $99.408\secs$). Yet across paired lateral start perturbations (Table~\ref{tab:neural}), \textbf{neither full-race policy rescues a single failed start} ($0/4$ on \texttt{1587}, $0/10$ on \texttt{1636}), while short-course policies merely match the inherent open-loop tube of the fixed sequence ($25/25$ and $12/14$). Remarkably, on $7/10$ displaced \texttt{1636} starts ($-0.10..-0.03,+0.01,+0.06..+0.15\,\mathrm{m}$), the policy crashes \emph{earlier} than fixed \texttt{WR01} (step~$1{,}099$ or $1{,}100$ at $625.8\,\mathrm{m}$ vs.\ step~$1{,}285$, $-1{,}488\ms$), delaying impact only at $-0.01\,\mathrm{m}$ ($+944\ms$). Step-by-step tracing reveals a sharp state-aliasing mechanism~\cite{dehaan2019causal}: in all seven early-crash runs, the policy emits \textbf{identical actions to the teacher for $1{,}019$ consecutive steps ($0..1{,}018$)}; at step~$1{,}019$, a $12.0$--$19.7\,\mathrm{cm}$ position offset aliases the spatial Fourier phase into firing Left steer ($\text{mode }1$ vs.\ neutral $0$) early, latching drift prematurely so that by step~$1{,}023$ it misses the teacher's stacked Right-over-Left counter-steer and short-boost tap (\texttt{physicsState} drops $2\to 0$), driving unboosted into the outer wall $76$ steps later.
+
+\begin{table}[t]
+\centering
+\caption{Paired clean completions (Fixed open-loop teacher vs.\ Learned closed-loop policy) across lateral start offsets.}
+\label{tab:neural}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllrrl@{}}
+\toprule
+Vehicle & Horizon & Lateral start offsets (m) & Fixed & Learned & Diagnostic outcome\\
+\midrule
+1587 (\texttt{pet800}) & First 2 bends & 25 offsets in $[-0.325,+0.405]$ & 25/25 & 25/25 & Round 0 BC; all 25 finish times identical\\
+1587 (\texttt{pet800}) & First 5 bends & 14 offsets in $[-0.32,+0.42]$ & 12/14 & 12/14 & Both fail at $-0.32\,\mathrm{m}$ and $-0.20\,\mathrm{m}$\\
+1587 (\texttt{pet800}) & Full 2 laps & Center ($0.00$) / $\pm 0.01,\pm 0.03$ & 1/1, 0/4 & 1/1, 0/4 & Center exact ($6{,}213$ steps, $99.408\secs$)\\
+1636 (stock) & Full 2 laps & Center ($0.00$) (Round 0 BC $\to$ Round 7) & 1/1 & 0/1 $\to$ \textbf{1/1} & BC crashes @4,311; R7 exact ($91.296\secs$)\\
+1636 (stock) & Full 2 laps & $\pm 0.01,\pm 0.03,\pm 0.06,\pm 0.10,\pm 0.15$ & 0/10 & 0/10 & 7/10 alias @1,019 $\to$ crash @1,099--1,100\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\section{Related Work, Limitations, and Conclusion}
+\label{sec:related}
+
+\paragraph{Related work.}
+Time-optimal racing and hybrid energy management study how limited energy stores shape velocity profiles via Pontryagin or convex-MPC formulations~\cite{limebeer2014optimal,salazar2017time,liniger2015optimization}, whereas deep RL achieves superhuman closed-loop racing on continuous actuators~\cite{fuchs2021super,wurman2022outracing,kaufmann2023champion}. In discrete/hybrid combinatorial spaces~\cite{goebel2009hybrid,posa2014direct,mankowitz2023faster}, receding-horizon planners and MCTS rely on terminal value approximations whose errors induce horizon traps~\cite{mayne2000constrained,ramanujan2010synthetic,williams2017information,schrittwieser2020mastering,hansen2024tdmpc2}; our archive-wide $D_k(h)$ audit directly quantifies this trap for depletable propulsion gauges. Methodologically, our solver bridges checkpoint-archive exploration~\cite{ecoffet2021first}, LNS repair~\cite{shaw1998using}, quality-diversity archiving over join phases~\cite{mouret2015illuminating,fontaine2020covariance}, and derivative-free evolution/cross-entropy search~\cite{rubinstein1999cross,hansen2001completely}. Our replay audit extends high-throughput physics simulation~\cite{todorov2012mujoco,freeman2021brax} with strict cross-language floating-point contraction verification~\cite{goldberg1991every,monniaux2008pitfalls}, while our paired offset protocol connects Fourier-feature imitation~\cite{rahaman2019spectral,tancik2020fourier,ross2011reduction,laskey2017dart} to causal confusion~\cite{dehaan2019causal} and feedback funnel stabilization~\cite{majumdar2017funnel}.
+
+\paragraph{Limitations.}
+Our empirical evidence covers one primary track (\course) and factory vehicle (\texttt{1636}) in KartSim without official PC-client validation. While \vnum{66} maintains propulsion boost across $99.90\%$ of control steps ($11{,}263/11{,}274$) and exhibits $<3\ms$ cross-lap residual in $13/23$ post-start sectors (Appendices~\ref{app:physics}--\ref{app:sectors}), feasible trajectories provide an upper bound rather than a certified global lower bound over all topological lines. Moreover, the lateral perturbation grids in \S\ref{sec:neural} served as model-selection validation sets rather than unseen test distributions.
+
+\paragraph{Conclusion.}
+Optimizing hybrid trajectories from $90.984\secs$ to $90.192\secs$ demonstrates that short-horizon split times systematically invert rankings whenever edits alter downstream propulsion resources ($8/24$ archive cohorts, losing $100\%$ of optimal finishers). Extending rollouts through resource commitment---or stratifying candidates by zero-lookahead causal resource signatures ($-41.6\%$ regret)---prevents premature pruning, while pairing state-dependent search repair with contraction-locked (\texttt{-ffp-contract=off}) cross-engine verification and fixed-input perturbation baselines turns fast trajectories into falsifiable scientific evidence.
+
+\bibliographystyle{abbrvnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+\section{Vehicle Settings and Join-Scoring Details}
+\label{app:physics}
+
+\begin{table}[h]
+\centering
+\caption{Parameters loaded for factory vehicle \texttt{1636}, speed grade 7. Force parameters and gauge units follow the simulator. Displayed coefficients are rounded.}
+\label{tab:params}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llr@{}}
+\toprule
+Quantity & Field or calculation & Value\\
+\midrule
+Launch & \texttt{startForwardAccelSpeed} & 3,955.56\\
+Base drive & \texttt{forwardAccel} & 2,304\\
+Drift escape & \texttt{driftEscapeForce} & 4,928\\
+Nominal nitro duration & \texttt{normalBoosterTime} & 3,107 ms\\
+Short boost & $1.534\times 1.42$ & $2.17828\times$\\
+Transformed nitro & \texttt{transAccelFactor} & $1.85978\times$\\
+Transformed dual boost & $1.85978\times 1.07$ & $1.98996\times$\\
+Gauge per nitro tank & \texttt{driftMaxGauge} & 3,740\\
+Charger activation & \texttt{chargerSystemBoosterUseCount} & 4 uses\\
+\ex{} threshold & \texttt{instAccelGaugeMinUsable} & 208\\
+\ex{} capacity & \texttt{instAccelGaugeLength} & 1,040\\
+Wall award threshold & \texttt{instAccelGaugeMinVelLoss} & $50\kmh$\\
+Wall award cooldown & \texttt{instAccelGaugeCooldownTime} & 3,000 ms\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Force and timing.}
+With forward drive engaged, the brief drift-escape mode substitutes a larger drive parameter (\texttt{driftEscapeForce} $=4{,}928$) when drift and trigger phases are inactive, ground speed exceeds $15\,\mathrm{m/s}$, and $|v_{\mathrm{lateral}}|>1.2|v_{\mathrm{forward}}|$ in the vehicle frame; these conditions can switch across $2\ms$ substeps. When \ex{} is active, the engine applies an acceleration multiplier of $1.29$, doubled while displayed speed is below $200\kmh$. The four \vnum{66} activations begin at displayed speeds of $253.85$, $195.11$, $246.22$, and $196.28\kmh$; because speed is checked continuously during the burst, initial speed alone does not determine the high-multiplier duration.
+
+\paragraph{Scoring a join.}
+For the resource deficit term of Eq.~\eqref{eq:lock12d}, let $c,p$ denote committed and pending nitro charge. The solver defines $B=3740n+\min(3740,c+0.85p)+b$, where $b$ equals $1.15$ times remaining nitro milliseconds (plus $1{,}100$ if dual boost is armed or active), $1{,}800$ times remaining nonnegative short-boost seconds during short boost, and $0$ otherwise. Let $u=\widehat G$ from Eq.~\eqref{eq:gain}, $d=\pos{G_{\mathrm{target}}-u}$, and $u_0$ be the preceding lead. The ordinary and recovery search branches define
+\begin{equation}
+  P_{\mathrm{gain}}=
+  \begin{cases}
+    14d^2-0.60u & \text{ordinary join (rejecting } u<0.8\ms\text{)},\\
+    10d^2+32\pos{u_0-0.30-u}^2-2.40u & \text{recovery join (permitting } u\ge -240\ms\text{)}.
+  \end{cases}
+\end{equation}
+The complete mode-discrepancy penalty $P_{\mathrm{mode}}$ is implemented in \path{cuda_bridge1636.cu}.
+
+\paragraph{Propulsion duty cycle.}
+Across the $11{,}274$ step-end states of \vnum{66}, we observed $186$ launch, $4{,}559$ short-boost, $2{,}927$ nitro, $3{,}591$ dual-boost, and $11$ unboosted states (indices $186$, $5{,}803$, and $10{,}971$--$10{,}979$), corresponding to a $99.90\%$ boosted duty cycle. High boost occupancy does not guarantee time optimality, as wider cornering arcs or suboptimal yaw angles still cost traversal time.
+
+\clearpage
+\section{Cross-Lap Sector Comparison}
+\label{app:sectors}
+
+We replayed \vnum{66} and accumulated three-dimensional arc length along the $227$ scene-centerline vertices. Every $150\,\mathrm{m}$ through $3{,}600\,\mathrm{m}$, we constructed a vertical cross-section plane normal to the horizontal centerline tangent and linearly interpolated the first sequential forward crossing within $20\,\mathrm{m}$ (maximum observed lateral offset $14.19\,\mathrm{m}$), using Eq.~\eqref{eq:finish_gate} at both lap boundaries.
+
+\begin{table}[h]
+\centering
+\caption{Interpolated sector times in milliseconds for \vnum{66}. Negative differences favor Lap~2. The final sector spans $171.54\,\mathrm{m}$. Sector entries and differences are rounded independently after computing totals.}
+\label{tab:sectors}
+\small
+\setlength{\tabcolsep}{8pt}
+\begin{tabular*}{.95\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Centerline interval (m) & Lap 1 (ms) & Lap 2 (ms) & Lap 2 $-$ Lap 1 (ms)\\
+\midrule
+0--150 & 2,822.39 & 1,859.12 & $-963.27$ \\
+150--300 & 1,761.09 & 1,737.08 & $-24.01$ \\
+300--450 & 1,723.69 & 1,709.40 & $-14.29$ \\
+450--600 & 1,690.33 & 1,679.87 & $-10.46$ \\
+600--750 & 1,629.29 & 1,630.27 & $+0.98$ \\
+\addlinespace[2pt]
+750--900 & 1,640.74 & 1,642.61 & $+1.87$ \\
+900--1,050 & 1,907.87 & 1,891.96 & $-15.90$ \\
+1,050--1,200 & 1,695.70 & 1,684.05 & $-11.65$ \\
+1,200--1,350 & 1,636.57 & 1,626.59 & $-9.98$ \\
+1,350--1,500 & 1,744.53 & 1,745.90 & $+1.37$ \\
+\addlinespace[2pt]
+1,500--1,650 & 1,930.26 & 1,927.74 & $-2.52$ \\
+1,650--1,800 & 1,904.02 & 1,903.24 & $-0.78$ \\
+1,800--1,950 & 1,799.00 & 1,795.82 & $-3.18$ \\
+1,950--2,100 & 1,883.58 & 1,886.26 & $+2.68$ \\
+2,100--2,250 & 1,934.18 & 1,933.59 & $-0.60$ \\
+\addlinespace[2pt]
+2,250--2,400 & 1,829.01 & 1,830.85 & $+1.85$ \\
+2,400--2,550 & 1,765.38 & 1,767.52 & $+2.14$ \\
+2,550--2,700 & 1,713.84 & 1,713.03 & $-0.81$ \\
+2,700--2,850 & 1,738.46 & 1,737.88 & $-0.58$ \\
+2,850--3,000 & 1,758.61 & 1,764.49 & $+5.88$ \\
+\addlinespace[2pt]
+3,000--3,150 & 1,754.24 & 1,750.82 & $-3.42$ \\
+3,150--3,300 & 1,710.30 & 1,705.29 & $-5.01$ \\
+3,300--3,450 & 1,927.74 & 1,929.50 & $+1.76$ \\
+3,450--3,600 & 1,618.07 & 1,589.18 & $-28.88$ \\
+3,600--3,771.54 & 2,111.24 & 2,113.34 & $+2.10$ \\
+\midrule
+Interpolated total & 45,630.12 & 44,555.40 & $-1{,}074.72$\\
+Recorded step clock & 45,632.00 & 44,560.00 & $-1{,}072.00$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The standing start accounts for most of the $987.27\ms$ Lap-2 advantage over $0$--$300\,\mathrm{m}$. Across the remaining $23$ sectors, Lap~2 leads by $87.45\ms$ total, with $|\Delta|<3\ms$ in $13$ sectors. The largest post-start gap ($-28.88\ms$ on $3{,}450$--$3{,}600\,\mathrm{m}$) is a natural candidate for cross-lap steering transplantation, provided the recipient lap's actual entry speed, heading, and gauge state are retained and simulated through the finish gate rather than summed additively across mismatched boundary states.
+
+\clearpage
+\section{Reproduction Protocol}
+\label{app:repro}
+
+The verification supplement (\path{anc/verification/} in submission archives or \path{verification.zip} in the project tree) contains standalone table-verification scripts, SHA-256 manifests, and full simulation audit harnesses. Recompute all reported tables and statistical assertions directly from the packaged evidence (requiring only Python~3, with no simulator assets or GPU):
+\begin{quote}
+\small\ttfamily
+python3 verification/tools/check\_tables.py
+\end{quote}
+
+\paragraph{Full trajectory and cross-engine replay checks.}
+Re-executing the raw physics replays from source requires the \ifanon{anonymized benchmark repository}{\texttt{Popkart-lab} checkout}, local track resources, saved trajectories, KartSim revision \texttt{c964a6e7}, Node.js v26.12.0, and Apple Clang~21 (\texttt{arm64}). From the project root:
+\begin{quote}
+\small\ttfamily
+node --import ./apps/training-lab/src/bootstrap.mjs \textbackslash\\
+\hspace*{1em}experiments/highway/native/verify-and-save-1636.mjs \textbackslash\\
+\hspace*{1em}results/wr-1636/record-1636-cuda-v66.trajectory.json
+\end{quote}
+verifies \vnum{66} ($90{,}192\ms$, $0.000000\,\mathrm{m}$ two-pass endpoint error; substituting \path{wr00-1m30s984-stock1636.trajectory.json} verifies the $90{,}984\ms$ baseline, while \path{wr00_ticks.bin} corresponds to \path{record-1636-macro-v1.trajectory.json} at the same $90{,}984\ms$ clock score; native route-plane interpolation gives $90{,}185.421\ms$ for \vnum{66}, whereas Table~\ref{tab:finish} uses the directed finish-gate triangle for all runs).
+
+To regenerate the single-cohort and $24$-cohort horizon audits, C++20 contraction/transducer/prospective repair ablations, cross-lap sector crossings, and step-$1{,}099$ neural state-aliasing traces from source:
+\begin{quote}
+\small\ttfamily
+python3 verification/tools/cases.py\\
+python3 verification/tools/cohorts.py\\
+python3 verification/tools/recheck.py\\
+node --import ./apps/training-lab/src/bootstrap.mjs \textbackslash\\
+\hspace*{1em}verification/tools/sectors.mjs
+\end{quote}
+Here \path{recheck.py} compiles \path{native-check.cpp}, \path{transducer.cpp.in}, and \path{prospective.cpp.in} with \texttt{-std=c++20 -O3 -ffp-contract=off}, runs the $81$-trajectory Node.js/C++20 audit, evaluates unconditional second-pass \texttt{transduceTick} on \vnum{60}, \vnum{61}, \vnum{63}, \vnum{65}, and \vnum{66} (modifying $54,40,20,20$, and $18$ steps, respectively, where \vnum{60} and \vnum{61} fail to finish within the original input length while \vnum{63}, \vnum{65}, and \vnum{66} retain their clock scores), executes the controlled repair and equal-budget search ablations (Table~\ref{tab:prospective}), and reloads both saved neural policies alongside the step-$1{,}019\to 1{,}099$ divergence trace.
+
+\section{Imitation Protocol and Per-Offset Diagnostic Outcomes}
+\label{app:imitation}
+
+\paragraph{Action representations and aggregation rules.}
+For vehicle \texttt{1587}, the teacher reconstructed from the i5gs pose recording emits $16\ms$ key bitmasks (where masks $29$ and $61$ encode overlapping Left+Right counter-steer with throttle and drift, plus booster in $61$). Initial behavior cloning weights mask transitions by $3.5\times$, nitro frames by $6\times$, and \ex{} frames by $8\times$; subsequent spatial aggregation rounds query the demonstration action matched within $1.5\,\mathrm{m}$ ($6{,}268$-step rollout cap; centered rollout finishes in $6{,}213$ steps $=99.408\secs$ clock, $99.395\secs$ gate-interpolated). Short-course \texttt{1587} models ($60$- and $68$-input encoders from \path{review-20261212/pet800.json}) selected rounds~0 and 2, whereas full-course models selected rounds~5 (\texttt{1587}) and 7 (\texttt{1636}).
+
+For stock vehicle \texttt{1636}, the $90$-input residual MLP predicts $5$-state canonical steering ($0$: neutral, $1$: left, $2$: right, $3$: left-over-right overlap, $4$: right-over-left overlap), held drift, and gated short-boost, nitro, and \ex{} pulses ($12{,}200$-step cap against raw \texttt{WR01} edges). During Tube-DAgger collection across training offsets $\{-0.14,-0.09,-0.05,-0.02,0,+0.02,+0.05,+0.09,+0.14\}\,\mathrm{m}$ ($3.0\,\mathrm{m}$ tube at center, $2.5\,\mathrm{m}$ on offsets, up to $10$ post-violation frames), steering targets incorporate PD lateral-error correction. Table~\ref{tab:hits} details all $10$ validation offsets, linking each early crash at steps~$1{,}099$--$1{,}100$ directly to the identical step-$1{,}019$ spatial-aliasing divergence analyzed in \S\ref{sec:neural}.
+
+\begin{table}[h]
+\centering
+\caption{Per-offset first hard crash and first teacher-action divergence on stock \texttt{1636} (positive change delays crash).}
+\label{tab:hits}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrr@{}}
+\toprule
+Start offset (m) & Fixed crash step & Learned crash step & Change (ms) & First action diff (step) & Aliasing distance @1,019\\
+\midrule
+$-0.15$ & 1,809 & 1,809 & $0$ & $>1{,}105$ & Nominal drift preserved\\
+$-0.10$ & 1,285 & 1,100 & $-1{,}480$ & 1,019 & $0.197\,\mathrm{m}$ (early Left steer)\\
+$-0.06$ & 1,285 & 1,099 & $-1{,}488$ & 1,019 & $0.166\,\mathrm{m}$ (early Left steer)\\
+$-0.03$ & 1,285 & 1,099 & $-1{,}488$ & 1,019 & $0.148\,\mathrm{m}$ (early Left steer)\\
+$-0.01$ & 3,443 & 3,561 & $+944$ & $>1{,}105$ & Nominal drift preserved\\
+$+0.01$ & 1,285 & 1,099 & $-1{,}488$ & 1,019 & $0.127\,\mathrm{m}$ (early Left steer)\\
+$+0.03$ & 1,095 & 1,095 & $0$ & $>1{,}095$ & Hits inner wall @1,095\\
+$+0.06$ & 1,285 & 1,099 & $-1{,}488$ & 1,019 & $0.120\,\mathrm{m}$ (early Left steer)\\
+$+0.10$ & 1,285 & 1,099 & $-1{,}488$ & 1,019 & $0.125\,\mathrm{m}$ (early Left steer)\\
+$+0.15$ & 1,285 & 1,099 & $-1{,}488$ & 1,019 & $0.152\,\mathrm{m}$ (early Left steer)\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\end{document}

@@ -1,0 +1,581 @@
+\documentclass[10pt]{article}
+% Options: [preprint] (default), [final] (camera-ready), [anon] (double-blind review)
+\usepackage[preprint]{neurips_2026}
+
+\usepackage{amsmath,amsthm,mathtools}
+\usepackage{booktabs,multirow,array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\def\UrlBreaks{\do\/\do-\do\_\do\.}
+
+% Theorem & Proposition environments
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+% Portable, zero-dependency NeurIPS/ICLR algorithm box
+\newcounter{algocounter}
+\newenvironment{algobox}[1]{%
+  \refstepcounter{algocounter}%
+  \par\vspace{0.6em}\noindent
+  \begin{minipage}{\textwidth}
+  \hrule height 0.9pt
+  \vspace{3pt}
+  \noindent\textbf{Algorithm~\thealgocounter:} #1
+  \vspace{2pt}
+  \hrule height 0.5pt
+  \vspace{4pt}\small
+}{%
+  \vspace{3pt}
+  \hrule height 0.9pt
+  \end{minipage}\par\vspace{0.6em}
+}
+
+\title{Breaking the Sub-Millisecond Chaos Barrier:\\
+Bit-Exact GPU Simulation, State-Machine-Isomorphic Evolutionary Control, and Physical Optimality Bounds in High-Speed Hybrid Racing}
+
+\author{%
+  Popkart-Lab Research Team \\
+  Autonomous Control \& Deterministic Physics Verification Group \\
+  \texttt{https://github.com/popkart-lab}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Discovering superhuman control trajectories in high-speed racing games is often treated as smooth continuous control, yet production competitive engines (\emph{e.g.}, \textsc{KartSim}) are \emph{chaotic hybrid dynamical systems} that couple 3D rigid-body/raycast vehicle physics ($2\,\text{ms}$ substeps) with non-smooth discrete finite-state automata ($8\,\text{ms}$ keyboard edge streams, stacked counter-steer chords, Boolean drift-cooldown gates, velocity-loss-gated wall-graze energy impulses, and catastrophic throttle-release boost cancellation). Over an $11,274$-tick ($90.2\,\text{s}$) two-lap race, even a $1\text{-ULP}$ floating-point fused multiply-add (FMA) discrepancy or a $1\,\text{cm}$ spatial perturbation triggers exponential Lyapunov divergence and silent latch inversions, causing naive reinforcement learning, behavior cloning, and open-loop trajectory optimization to stall prematurely.
+
+We present an end-to-end systems and algorithmic framework that overcomes this chaos barrier and pushes unmodified stock time-trial performance to within $\sim\!0.1\%$ of theoretical physical saturation. First, we engineer a cross-architecture \textbf{$0\text{-ULP}$ bit-exact physics engine} spanning reference TypeScript/Node.js, multi-core C++20, Apple Metal~4, and multi-GPU CUDA (Ada \texttt{sm\_89}, Hopper \texttt{sm\_90}, Blackwell \texttt{sm\_120}), achieving \textbf{$4.945\times 10^9$ ticks/s} ($31,900\times$ speedup) with \textbf{$0/420$ state-byte divergence} across $45,492$ substeps and $0.000000\,\text{m}$ independent leaderboard verification. Second, we introduce \textbf{State-Machine-Isomorphic Evolutionary Control}, combining $0\text{-ULP}$-transparent deferred action transducers, phantom-drift landmine disarming ($1,677$ redundant edges stripped losslessly), decoupled $\{0,1,4\}$ steering/drift cross-lap transplantation, $12\text{D}$ orthogonal state-lock surgical bridges, and per-tick ghost-car pace guards that eliminate reward-hacking slow survivors. Across $66$ verified milestones and $>4\times 10^{10}$ GPU ticks on \texttt{village\_R01} (\emph{Urban Highway}, stock vehicle \texttt{1636}), our solver lowers the two-lap record from the imported $1{:}30.984$ ($90,983.61\,\text{ms}$) baseline by \textbf{$-798.19\,\text{ms}$ ($100$ discrete $8\,\text{ms}$ frames)} to \textbf{$1{:}30.192$} ($90,185.421\,\text{ms}$ exact 3D finish-plane crossing; $\text{L1 } 45.632\,\text{s} / \text{L2 } 44.560\,\text{s}$), reaching \textbf{$99.90\%$ active thrust duty cycle} and \textbf{$99.63\%$ of the $2\text{D}$ taut-string geometric shortest path}. Third, for closed-loop neural distillation, we show that clock-free \textbf{Multi-Frequency Fourier Spatial Encoding} paired with \textbf{Clean Tube-DAgger} resolves severe spectral bias, lifting unseen holdout closed-loop survival from \textbf{$0.0\%$ ($0/14$) to $100.0\%$ ($25/25$)} on multi-bend benchmarks while faithfully reproducing full two-lap $8\,\text{ms}$ trajectories. Finally, we formalize deterministic input-edge leaderboard verification against state-spoofing and physics-exploit attacks.
+\end{abstract}
+
+% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+% ============================================================================
+
+High-speed autonomous racing has emerged as a premier proving ground for decision-making at the limits of handling, yielding milestone breakthroughs in realistic track racing (\emph{Gran Turismo Sophy}~\cite{wurman2022outracing,fuchs2021super}) and agile quadrotor flight~\cite{kaufmann2023champion}. However, a fundamental structural gap separates classical continuous-control benchmarks from competitive arcade-physics esport engines such as \emph{PopKart} (\textsc{KartSim}). In standard continuous control, the plant dynamics $\dot{x} = f(x, u)$ are locally Lipschitz in continuous pedal and steering inputs $u \in [-1, 1]^d$, so small policy perturbations induce bounded trajectory deviations. By contrast, competitive \textsc{KartSim} time-attack racing is governed by a \textbf{tightly coupled hybrid dynamical system}~\cite{goebel2009hybrid}:
+\begin{equation}
+  (x_{t+1}, q_{t+1}) = \Phi\bigl(x_t, q_t, \mathcal{E}_t\bigr), \qquad \mathcal{E}_t = \bigl((a_{t,1}, d_{t,1}), \dots, (a_{t,m_t}, d_{t,m_t})\bigr),
+  \label{eq:hybrid_plant}
+\end{equation}
+where $x_t \in \mathbb{R}^{n_c}$ denotes continuous 3D rigid-body, suspension-raycast, tire-slip, and gauge variables integrated across four $\delta t = 2\,\text{ms}$ substeps per $\Delta t = 8\,\text{ms}$ control tick; $q_t \in \mathcal{Q}$ denotes a discrete finite-state vector encoding keyboard chord latches, drift-trigger/cooldown timers, active boost modes, and wall-charge counters; and $\mathcal{E}_t$ is an ordered variable-length sequence of raw key-down/key-up edges ($m_t \le 64$) dispatched instantaneously at tick boundary $t$.
+
+\paragraph{Why Long-Horizon Hybrid Racing Defeats Naive Search and Imitation.}
+Attempting to discover world-record trajectories or distill closed-loop policies over $H \approx 11,300$ ticks ($90.2\,\text{s}$, $7,543.08\,\text{m}$ over two laps of \texttt{village\_R01}) exposes four compounding failure modes that we encountered and systematically diagnosed during our experimental campaign:
+\begin{enumerate}
+  \item \textbf{Sub-ULP Hardware Divergence \& Lyapunov Chaos Barrier:} Because discrete transitions in $q_t$ (\emph{e.g.}, drift initiation gated on Boolean $\texttt{driftDecay} \le 0$, or high-thrust crab-drifting gated on $|\beta_t| > \arctan(1.2) \approx 50.19^\circ$) act as discontinuous step functions on continuous floats, enabling standard compiler FMA contraction (\texttt{clang++ -O3} without \texttt{-ffp-contract=off}, or CUDA \texttt{nvcc} without \texttt{--fmad=false}) alters a single float rounding near $t = 1,200$, causing total trajectory divergence and wall crashes well before Lap~2. Even under bit-exact physics, any open-loop perturbation producing $\ge 1\,\text{cm}$ spatial displacement at $t < 9,800$ suffers catastrophic survival collapse under an unmodified downstream edge tape.
+  \item \textbf{Discrete State-Machine Cliffs \& Latent Edge Landmines:} A single $8\,\text{ms}$ throttle-release edge (\texttt{forward-up}, action $(2,0)$) intended to trigger a drift short-boost ($b_{50} > 0$) instantaneously destroys up to $3,100\,\text{ms}$ of active Nitro or Dual Boost if upstream speedup shifts arrival by one tick before $b_{50}$ opens. Similarly, a $1\text{--}2$ tick upstream gain causes scheduled \texttt{EX} triggers (action~$8$) to arrive at $\texttt{instantGauge} = 997 < 1000$, silently dropping a $2.58\times$ thrust burst. Worse, evolutionary histories accumulate hundreds of zero-effect ``phantom'' \texttt{Shift} (\texttt{Drift}) press-release intervals during cooldown windows that detonate into unintended drifts whenever upstream timing shifts.
+  \item \textbf{Evolutionary Reward Hacking at High Horizons:} Under naive distance-before-crash fitness, candidates that drop a boost and cruise $30\,\text{km/h}$ slower navigate tight hairpins effortlessly, outliving $300{+}\,\text{km/h}$ record-pace trajectories and evicting them from elite pools---or crashing into the finish archway pillar $5\,\text{cm}$ before the 3D finish plane to inflate arc-length progress ($7,576.6\,\text{m} > 7,543.1\,\text{m}$) without legally finishing.
+  \item \textbf{Spectral Bias \& Post-Collision Contamination in Imitation Learning:} Standard Behavior Cloning (BC) with scalar track arc-length achieves $98.0\%$ per-frame classification accuracy yet \textbf{$0.0\%$ ($0/14$)} closed-loop survival on perturbed starting offsets due to low-frequency MLP spectral bias~\cite{rahaman2019spectral,tancik2020fourier} across sharp $8\text{--}16\,\text{ms}$ chord switches; naive DAgger~\cite{ross2011reduction} incorporating post-scrape recovery states degrades survival from $50\%$ back to $0\%$.
+\end{enumerate}
+
+\paragraph{Contributions.}
+This paper chronicles our complete research progression---spanning clean-slate architectural refactoring, cross-platform $0\text{-ULP}$ GPU acceleration, $66$ verified world-record breakthroughs, closed-loop neural distillation, and physical lower-bound proofs---and makes four contributions:
+\begin{itemize}
+  \item \textbf{Cross-Architecture $0\text{-ULP}$ Bit-Exact Physics Suite (\S\ref{sec:engine}):} We construct bit-identical implementations of \textsc{KartSim} vehicle and collision physics across Node.js, multi-core C++20 ($4.56\,\text{M}$ ticks/s), Apple Silicon Metal~4 ($52.69\,\text{M}$ ticks/s via Cody--Waite + Dekker error-free \texttt{fma} $\exp$), and multi-GPU CUDA ($4.945\,\text{B}$ ticks/s; $31,900\times$ over Node.js), achieving $0/420$ byte discrepancy across $45,492$ substeps and $0.000000\,\text{m}$ two-pass verification on the public \texttt{kartweb.app} AI leaderboard validator.
+  \item \textbf{State-Machine-Isomorphic Evolutionary Control (\S\ref{sec:method}):} We design a $0\text{-ULP}$-transparent action transducer (\texttt{transduceTick}), lossless edge canonicalizer and phantom-drift disarmer, decoupled $\{0,1,4\}$ cross-lap steering/drift transplantation, $12\text{D}$ orthogonal state-lock surgical bridges, and per-tick ghost-car clock-time pace guards (\texttt{dChampProg}) with progressive stage-relay re-splicing. This unlocks $66$ consecutive verified breakthroughs on unmodified stock vehicle \texttt{1636}, slashing two-lap time from $1{:}30.984$ to \textbf{$1{:}30.192$ ($90,185.421\,\text{ms}$ exact 3D gate crossing; $\Delta = -798.19\,\text{ms}$)}.
+  \item \textbf{Fourier Spatial Encoding \& Clean Tube-DAgger Distillation (\S\ref{sec:neural}):} We prove empirically that replacing scalar station coordinates with multi-frequency Fourier track harmonics and filtering online expert queries through a zero-collision spatial tube ($c_t = 0 \land d_\perp < 1.5\,\text{m}$) lifts unseen holdout closed-loop completion from \textbf{$0/14$ ($0\%$) to $25/25$ ($100\%$)} ($40/41 = 97.6\%$ wide extrapolation) and distills full two-lap $8\,\text{ms}$ policies without timing degradation.
+  \item \textbf{Carnot-Style Physical Optimality Bounds \& Leaderboard Security Audit (\S\ref{sec:experiments}--\ref{sec:security}):} Using $>4\times 10^{10}$ GPU ticks of targeted ablation and macro-beam search, we establish tight geometric ($99.63\%$ of $2\text{D}$ taut-string lower bound), thrust-duty ($99.90\%$), and energy-conservation bounds showing \texttt{CUDA~v66} lies within $20\text{--}70\,\text{ms}$ of the theoretical stock ceiling while proving sub-$1{:}29.88$ infeasible without non-stock physics patches. We also document a taxonomy of $7$ falsified community/heuristic hypotheses and formalize tamper-evident input-edge verification for deterministic esport leaderboards.
+\end{itemize}
+
+% ============================================================================
+\section{Hybrid Dynamical System and Benchmark Formulation}
+\label{sec:system}
+% ============================================================================
+
+\subsection{Continuous Vehicle Dynamics and Non-Smooth Thrust Regimes}
+We study the flagship benchmark track \texttt{village\_R01} (\emph{Urban Highway}, nominal centerline length $L_1 = 3,771.540\,\text{m}$ per lap, $L_2 = 7,543.081\,\text{m}$ for standard $2$-lap time attack, $2,997$ static collision triangles indexed in a $268 \times 294$ uniform spatial grid) under Chinese-server speed grade~$7$ (\texttt{p3553} resource specification). At each $\Delta t = 8\,\text{ms}$ control tick (or $16\,\text{ms}$ in legacy replay distillation), the physics kernel executes four $\delta t = 2\,\text{ms}$ substeps integrating 3D rigid-body pose $(p_t, R_t) \in \mathbb{R}^3 \times \mathrm{SO}(3)$, linear/angular velocities $(v_t, \omega_t)$, four-wheel raycast suspension contacts, Separating Axis Theorem (SAT) oriented-bounding-box wall collisions, and longitudinal/lateral tire forces.
+
+Crucially, longitudinal propulsive force $F_{\text{drive}}(x_t, q_t)$ is governed by two multiplicative non-smooth mechanisms that dominate lap-time optimality:
+\begin{enumerate}
+  \item \textbf{Discrete Boost State Hierarchy ($q^{\text{ps}}_t \in \{0, 1, 2, 3, 10\}$):} Let $b(q^{\text{ps}}_t)$ denote the effective thrust multiplier of the active propulsion state on stock vehicle \texttt{1636} (\emph{Light Knight XUN}, \texttt{engineGrade = 9}, nominal Nitro duration $T_{\text{nit}} = 3,112\,\text{ms}$):
+  \begin{equation}
+    \begin{aligned}
+      b(0) &= 1.000\text{ (unboosted)}, &\qquad b(3) &= 1.8598\text{ (Nitro)}, \\
+      b(10) &= 1.9900\text{ (Dual Boost)}, &\qquad b(2) &= 1.534 \times 1.42 = 2.1783\text{ (Short-Boost)}.
+    \end{aligned}
+    \label{eq:boost_hierarchy}
+  \end{equation}
+  Counterintuitively, a $500\,\text{ms}$ post-drift Short-Boost ($q^{\text{ps}}_t = 2$, window $b_{44} \in (0, 0.5\,\text{s}]$) delivers \textbf{$+17.1\%$ higher thrust} than normal Nitro ($q^{\text{ps}}_t = 3$) and \textbf{$+9.5\%$ higher thrust} than Dual Boost ($q^{\text{ps}}_t = 10$). Moreover, triggering \texttt{EX} (\emph{Exceed} instant acceleration, action~$8$, requiring $\texttt{instantGauge} \ge 1000$) superimposes an additional $1.29\times$ thrust multiplier---and doubles to a \textbf{$2.58\times$ super-burst} when activated below the low-speed threshold $v_{\text{disp}} < 200\,\text{km/h}$.
+  \item \textbf{The $50.19^\circ$ Crab-Boost Slip Threshold (\texttt{oneSubstepDrift}):} Let $v_\parallel = v_t \cdot \hat{f}_t$ and $v_\perp = v_t \cdot \hat{r}_t$ denote body-frame forward and rightward velocities, with slip angle $|\beta_t| = \arctan(|v_\perp|/|v_\parallel|)$. Whenever active drift and trigger phases have terminated ($\neg\texttt{activeDrift} \land \neg\texttt{triggerPhase}$) yet residual lateral slip satisfies
+  \begin{equation}
+    |v_\perp| > 1.2\,|v_\parallel| \iff |\beta_t| > \arctan(1.2) \approx 50.194^\circ,
+    \label{eq:crab_threshold}
+  \end{equation}
+  the substep enters \texttt{oneSubstepDrift}, elevating base drive force from $\texttt{forwardAccel} = 2,304$ to $\texttt{driftEscapeForce} = 4,916$ ($2.134\times$) while maintaining high-speed cornering curvature ($R \approx 88.5\,\text{m}$) and refreshing the post-drift instant-boost window $b_{50} \in (0, 0.5\,\text{s}]$ upon exit (provided $\texttt{driftTailLatch} = \texttt{true}$). Conversely, drifting at moderate slip $|\beta_t| \approx 32^\circ$ incurs severe lateral scrub without activating \eqref{eq:crab_threshold}, losing $>40\,\text{km/h}$.
+\end{enumerate}
+
+\subsection{Discrete Input Automaton, Stacked Chords, and Charger Wall-Graze Mechanics}
+Player or agent inputs enter solely through \texttt{DrivingInputAccumulator}, which processes ordered edges $(a, d) \in \{0,\dots,8\} \times \{\texttt{false}, \texttt{true}\}$ representing \texttt{SteerLeft} ($0$), \texttt{SteerRight} ($1$), \texttt{Forward} ($2$), \texttt{Reverse} ($3$), \texttt{Drift/Shift} ($4$), \texttt{Booster/Ctrl} ($5$), and \texttt{Exceed/Space} ($8$):
+\begin{itemize}
+  \item \textbf{Stacked Counter-Steer Chords (\texttt{29} / \texttt{61}) and Boolean Cooldown Gates:} Releasing the active steering key during a drift immediately dispatches \texttt{drift-stop}, collapsing slip angle. Executing an instantaneous counter-steer snap (\emph{e.g.}, $+51^\circ \to -46^\circ$ S-bend transition) without aborting drift requires \emph{overlapping} both left and right keys simultaneously with throttle and \texttt{Shift} (bitmask $29 = \texttt{W+L+R+Shift}$, or $61$ with \texttt{Ctrl}) so \texttt{rawSteer} flips sign while $\texttt{leftHeld} \land \texttt{rightHeld}$ prevents \texttt{drift-stop}. Conversely, initiating a new drift via \texttt{updateDriftChord} is gated on the hard Boolean predicates $\texttt{rawDriftHeld} \allowbreak\land (\texttt{rawSteer} \neq 0) \allowbreak\land \neg\texttt{driftStartedThisHold} \allowbreak\land (\texttt{driftDecay} \le 0)$, where $\texttt{driftDecay}$ counts down $0.400\,\text{s}$ after each $0.200\,\text{s}$ trigger phase.
+  \item \textbf{Throttle-Release Boost-Cancellation Hazard:} Emitting $(2, \texttt{false})$ (\texttt{forward-up}) immediately zeroes $q^{\text{ps}}_t \to 0$ and wipes all remaining $\texttt{stateRemainingMs}$. Only when $b_{50} > 0$ does the paired tap $(2, \texttt{false}), (2, \texttt{true})$ transition cleanly into Short-Boost ($q^{\text{ps}}_t = 2$); if $b_{50} = 0$, the same $2$-edge tap commits ``boost suicide.''
+  \item \textbf{Velocity-Loss-Gated Charger Wall Grazes:} Every $4$ Nitro pops activate \texttt{chargerActive} on vehicle \texttt{1636}. If, while \texttt{chargerActive} is armed, the kart makes glancing wall contact \emph{at a moment where cumulative $500\,\text{ms}$ speed loss satisfies $\Delta v_{500\,\text{ms}} \ge 50.0\,\text{km/h}$} (parameter \path{instAccelGaugeMinVelLoss}), the collision awards $+250\,\text{EX}$ gauge ($25\%$ of a full \texttt{EX} bar) with $<1\,\text{km/h}$ contact speed loss (\emph{charger graze}), without incrementing \texttt{hardCrashes}.
+\end{itemize}
+
+\subsection{Strict Physical Profile Separation and Leaderboard Compliance}
+A critical methodological lesson from early experiments is \textbf{strict physical profile isolation}. Auditing legacy replay \texttt{village\_R01\_7.ksv} (vehicle \texttt{1587}, player \texttt{i5gs}, $1{:}34.946$) revealed undecoded equipment slots (\texttt{equ11=1}, \texttt{equ12=31}) granting $+800$ launch thrust ($\texttt{startForwardAccelSpeed} = 4,755.56$, profile \texttt{pet800}) over pure stock ($3,955.56$, where $1.1\,\text{s}$ launch speed is $211$ vs.\ $290\,\text{km/h}$, delaying the first Nitro tank by $2.6\,\text{s}$). Mixing diagnostic launch fits (\texttt{fittedGarage}, $5,340.00$) with stock physics produces trajectories that diverge at Turn~1 on unmodified verifiers.
+
+All world-record optimization on \texttt{1636} therefore enforces the exact \texttt{kartweb.app} AI leaderboard specification: (i) unmodified factory \texttt{stock-1636} ($\texttt{startForwardAccelSpeed} = 3,955.5559$, zero \texttt{race.build} tuning); (ii) $\texttt{dualBoostAuto} = \texttt{false}$ (all Dual Boosts emitted as explicit key edges); (iii) zero air-walls, $\texttt{hardCrashes} = 0$, $\texttt{autoResets} = 0$, $\texttt{startOffset} = 0\,\text{m}$; (iv) $m_t \le 64$ edges per $8\,\text{ms}$ tick; and (v) independent two-pass replay through unmodified official \textsc{KartSim} with $0.000000\,\text{m}$ 3D endpoint discrepancy. Importantly, official race completion triggers on the 3D finish-gate plane crossing
+\begin{equation}
+  p_{t-1,z} > z_{\text{sf}} \;\land\; p_{t,z} \le z_{\text{sf}}, \qquad z_{\text{sf}} = -520.68634\,\text{m}, \; p_{t,x} \in [130.5, 156.5], \; p_{t,y} \in [24.0, 33.0],
+  \label{eq:finish_gate}
+\end{equation}
+making the exact continuous sub-tick gate time $T_{\text{gate}} = 8t - 8\,(z_{\text{sf}} - p_{t,z})/(p_{t-1,z} - p_{t,z})$ strictly monotone with discrete $8\,\text{ms}$ frame boundaries ($T_{\text{gate}} \le 90,184.000\,\text{ms} \iff \text{tick } 11,273$ finish).
+
+% ============================================================================
+\section{Cross-Architecture 0-ULP Bit-Exact Simulation Engine}
+\label{sec:engine}
+% ============================================================================
+
+Evaluating a single $11,373$-tick two-lap rollout in the reference Node.js/TypeScript \textsc{KartSim} runtime requires $41.3\,\text{ms}$ ($24.2$ races/s on one core), rendering billion-tick evolutionary and beam searches infeasible. However, naive GPU porting with fast-math approximations is fatal: any $1\text{-ULP}$ drift across $45,492$ substeps invalidates open-loop edge streams upon replay in the authoritative Node.js verifier.
+
+\begin{table}[t]
+  \centering
+  \caption{Cross-architecture $0\text{-ULP}$ bit-exact simulation engines on \texttt{village\_R01} ($2$ laps, $11,373$ ticks / $45,492$ substeps on \texttt{WR00}). Every engine reproduces the authoritative Node.js verifier with exact $0.0000000\,\text{m}$ 3D position parity, $0.000000\,\text{m/s}$ velocity parity, and identical collision/graze counts.}
+  \label{tab:engines}
+  \vspace{2pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llrrrr@{}}
+    \toprule
+    \textbf{Engine / Backend} & \textbf{Precision \& Determinism Flags} & \textbf{Races / s} & \textbf{8\,ms Ticks / s} & \textbf{Speedup} & \textbf{Max Pos / Byte Err} \\
+    \midrule
+    Node.js / V8 (\textsc{KartSim} ref.) & IEEE-754 \texttt{Math.fround} FP32 & $24.2$ & $1.55 \times 10^5$ & $1.0\times$ & Reference ($0\,\text{m}$) \\
+    C++20 Native (10-core M1 Pro) & \texttt{clang++ -O3 -ffp-contract=off} & $400.9$ & $4.56 \times 10^6$ & $29.4\times$ & $0.0000000\,\text{m}$ ($0\,\text{B}$) \\
+    Metal~4 GPU (16-core M1 Pro) & \texttt{-fno-fast-math}, Dekker \texttt{exp\_f32} & $7,615$ & $5.27 \times 10^7$ & $340\times$ & $0.0000000\,\text{m}$ ($0\,\text{B}$) \\
+    CUDA Multi-GPU ($4\times$ RTX 4090) & \texttt{sm\_89 --fmad=false -ftz=false} & $434,816$ & $4.95 \times 10^9$ & $31,900\times$ & $0.0000000\,\text{m}$ ($0/420\,\text{B}$) \\
+    CUDA Multi-GPU ($4\times$ Pro 6000 BW) & \texttt{sm\_120 --fmad=false -prec-sqrt} & $>450,000$ & $>5.10 \times 10^9$ & $>33,000\times$ & $0.0000000\,\text{m}$ ($0/420\,\text{B}$) \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\paragraph{Achieving $0/420$-Byte Cross-Vendor Parity.}
+We ported the complete \textsc{KartSim} vehicle, input, suspension, SAT OBB wall-collision, and M\"oller--Trumbore raycast pipeline into a cache-resident $927\,\text{KB}$ geometry binary and a compact $420$-byte Plain-Old-Data (POD) \texttt{KartState} struct across C++20 (\texttt{sim1636.hpp}), Apple Metal~4 (\texttt{sim1636.metal}), and CUDA (\texttt{sim1636\_cuda.cuh}). Achieving exact $0\text{-ULP}$ equivalence across x86-64, ARM64, Apple GPU, and NVIDIA Ada, Hopper, and Blackwell GPUs required resolving three subtle numerical hazards~\cite{goldberg1991every}:
+\begin{enumerate}
+  \item \textbf{Disabling FMA Contraction:} Modern compilers fuse $a \cdot b + c$ into single-rounding \texttt{fmaf}, whereas V8/JavaScript \texttt{Math.fround} performs two separate IEEE-754 round-to-nearest-even operations. Without \texttt{-ffp-contract=off} (Clang/GCC) and \texttt{--fmad=false} (NVCC), trajectories diverge at $t = 1,200$ and fail to finish.
+  \item \textbf{Subnormal Preservation \& Exact Division/Sqrt:} Enforcing \texttt{-ftz=false}, \texttt{-prec-div=true}, and \texttt{-prec-sqrt=true} on CUDA prevents denormal flushing in near-zero suspension damping and angular-velocity decay.
+  \item \textbf{Error-Free Transcendental $\exp$ on Metal GPUs:} Metal's hardware \texttt{exp(float)} differs by $1\text{--}2\,\text{ULP}$ from libm \texttt{expf} in drift-decay attenuation. Replacing it with Cody--Waite range reduction $x = k\ln 2 + r$ plus a degree-$6$ minimax polynomial evaluated via Dekker error-free \texttt{fma} Horner steps (\path{exp_exact_f32}) restored $0.0000000\,\text{m}$ parity across all $45,492$ substeps (Table~\ref{tab:engines}).
+\end{enumerate}
+
+Because \texttt{KartState} occupies only $420$ bytes, precomputing per-tick state checkpoints for an entire $11,274$-tick race consumes just $4.7\,\text{MB}$ (fitting entirely in CPU L3 or GPU L2 cache). Consequently, local coordinate-descent and surgical bridge solvers evaluate candidate mutations from $\texttt{ckpt}[t_0]$ in $15\,\text{ns}$ snapshot copy time without re-simulating frozen prefixes $[0, t_0)$.
+
+% ============================================================================
+\section{State-Machine-Isomorphic Evolutionary Control}
+\label{sec:method}
+% ============================================================================
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+    font=\scriptsize,
+    box/.style={draw=black!75, rounded corners=3pt, thick, align=center, minimum height=0.82cm, inner sep=4pt},
+    arr/.style={-{Stealth[length=2.2mm,width=1.6mm]}, thick, draw=black!75}
+  ]
+    % Top row: Pipeline stages
+    \node[box, fill=blue!7, minimum width=2.45cm] (seed) at (0,0) {\textbf{1. Champion Tape}\\$0\text{-ULP}$ Phantom-Drift\\Disarm ($-1,677$ edges)};
+    \node[box, fill=teal!8, minimum width=2.75cm] (bridge) at (3.25,0) {\textbf{2. 4-Species GPU Bridge}\\Decoupled $\{0,1,4\}$ Donor\\+ State-Restoring Mutator};
+    \node[box, fill=orange!10, minimum width=2.85cm] (trans) at (6.75,0) {\textbf{3. Isomorphic Transducer}\\\texttt{transduceTick}: \texttt{exTTL},\\\texttt{nTTL}, \texttt{dTTL}, \texttt{sbTTL} Guard};
+    \node[box, fill=purple!8, minimum width=2.85cm] (eval) at (10.35,0) {\textbf{4. HBM3 Sim \& Guards}\\$12\text{D}$ Lock / Ghost-Car\\\texttt{dChampProg} + 3D \texttt{sfZ} Gate};
+
+    % Bottom row: Relay + Verifier + Distillation
+    \node[box, fill=yellow!14, minimum width=3.55cm] (relay) at (3.55,-1.55) {\textbf{5. Progressive Stage-Relay}\\Energy-Conserving Anchor Freeze\\+ Spatial \texttt{reconcileStates} Re-Splice};
+    \node[box, fill=green!10, minimum width=3.65cm] (verify) at (8.05,-1.55) {\textbf{6. 2-Pass Authoritative Verifier}\\\texttt{coord1636} Exhaustive Polish +\\Node.js \textsc{KartSim} $0.000000\,\text{m}$ Audit};
+    \node[box, fill=gray!12, minimum width=2.30cm] (neural) at (11.50,-1.55) {\textbf{7. Neural Student}\\Fourier + Clean\\Tube-DAgger};
+
+    \draw[arr] (seed) -- (bridge);
+    \draw[arr] (bridge) -- (trans);
+    \draw[arr] (trans) -- (eval);
+    \draw[arr] (eval.south) |- ($(relay.east)+(0,0.12)$);
+    \draw[arr] (relay.north) -- (bridge.south);
+    \draw[arr] (eval.south) -- ($(verify.north)+(0.65,0)$);
+    \draw[arr] (verify) -- (neural);
+    \draw[arr, dashed, draw=blue!65!black] (verify.south) -- ++(0,-0.34) -| (seed.south);
+  \end{tikzpicture}%
+  }
+  \caption{Architecture of the \textsc{Popkart-Lab} $0\text{-ULP}$ hybrid trajectory discovery and distillation pipeline. Every candidate mutation passes through the state-machine-isomorphic transducer (\texttt{transduceTick}) on GPU, is filtered by per-tick ghost-car clock-time pace guards (\texttt{dChampProg}), and must pass independent two-pass Node.js \textsc{KartSim} $0.000000\,\text{m}$ verification and lossless $\le 64$-edge canonicalization before updating the champion seed.}
+  \label{fig:pipeline}
+\end{figure}
+
+With a $4.95\,\text{B}$ tick/s $0\text{-ULP}$ simulator in hand, we first tested standard large-scale open-loop search on the imported leaderboard record \texttt{WR00} ($1{:}30.984$, $90,983.610\,\text{ms}$): $5\times 10^8$ CPU rollouts, $3.2\times 10^9$ Metal GPU beam ticks, and $1.03\times 10^7$ full-race CUDA LNS rollouts yielded only $-0.302\,\text{ms}$ ($90,983.309\,\text{ms}$). Diagnosing \emph{why} brute-force compute stalled at $-0.30\,\text{ms}$ led to the four algorithmic pillars of our solver (\texttt{cuda\_bridge1636}, Figure~\ref{fig:pipeline}).
+
+\subsection{Disarming Discrete Landmines and Lossless Edge Canonicalization}
+\paragraph{Zero-ULP Phantom-Drift Disarming.}
+Auditing evolved trajectories revealed $752$ \texttt{Shift} press-release intervals ($1,677$ action-$4$ edges) that had accumulated during $\texttt{driftDecay} > 0$ or $\texttt{rawSteer} = 0$ windows where neither \texttt{activeDrift}, \texttt{triggerPhase}, nor \texttt{delayedDriftRequest} ever engaged. On the parent trajectory these intervals are bit-identical no-ops, but shifting upstream arrival by even $8\,\text{ms}$ causes $\texttt{driftDecay}$ to expire early, turning phantom \texttt{Shift} holds into catastrophic straightaway spinouts (including right before the finish gate at $t \in [11189, 11237]$). Embedding an automated \texttt{rebuildTrace()} pass that strips every zero-effect action-$4$ hold and zero-effect sub-threshold action-$8$ spam---verified locally and end-to-end for exact $0\text{-ULP}$ state equivalence---eliminated these landmines permanently.
+
+\paragraph{Chord-Automaton-Isomorphic Edge Canonicalization.}
+Repeated crossover and compression can pack $>64$ redundant edges onto a single tick (\emph{e.g.}, $68$ edges at frame $7,417$ in early \texttt{CUDA~v38}), triggering \texttt{kartweb.app} validator rejection. We model the exact $8$-tuple chord automaton $\sigma = (\texttt{L}, \texttt{R}, \texttt{rawSteer}, \texttt{rawDrift}, \texttt{started}, \texttt{derived}, \texttt{activeOp}, \texttt{triggered})$ in \texttt{canonicalizeTickEdges} and greedily prune single edges and adjacent pairs whose removal preserves $\sigma_{\text{end}}$ identically, compressing peak per-tick edge count to $m_t \le 11$ (well below the $64$-edge cap) with $0.000000\,\text{m}$ drift.
+
+\subsection{State-Machine-Isomorphic Action Transduction (\texttt{transduceTick})}
+In an open-loop edge tape, boost and \texttt{EX} triggers are tied to fixed tick indices $t$, whereas physically they are \emph{state-triggered events} intended to fire as soon as a discrete guard opens. Whenever an upstream mutation saves $\Delta T = 8g\,\text{ms}$, fixed-index downstream edges fire prematurely against closed state guards. We resolve this inside the GPU simulation loop via a $0\text{-ULP}$-transparent causal transducer $\tilde{\mathcal{E}}_t = \mathcal{T}(x_t, q_t, \mathcal{E}_t, \tau_t)$ with bounded time-to-live (TTL) registers $\tau_t = (\tau^{\text{nit}}, \tau^{\text{dual}}, \tau^{\text{ex}}, \tau^{\text{sb}})$:
+\begin{enumerate}
+  \item \textbf{Zero-Suicide Short-Boost Guard \& $b_{44} \le b_{50}$ Last-Chance Rescue:} Across all $11,274$ ticks of our champion trajectories, $100\%$ ($69/69$) of non-Nitro same-tick $(2,0),(2,1)$ taps occur while $b_{50} > 0$, and under \textsc{KartSim} timer algebra $b_{44} \le b_{50}$ holds identically. Whenever $\mathcal{E}_t$ contains $(2,0),(2,1)$ while $b_{50} \le 0$ \emph{and no ready Nitro tank is being popped} ($\neg(\texttt{has5Dn} \land \texttt{slot}_0 = 6)$, which crucially catches compound ticks carrying a residual $(5,1)$ edge when $\texttt{slot}_0 = -1$, such as $t = 9,392$), \texttt{transduceTick} strips $(2,0)$ to prevent boost-cancel suicide and latches $\tau^{\text{sb}} = 26$, firing $(2,1)$ the exact tick $b_{50} > 0$ opens. Conversely, if $0 < b_{50} \le 0.0161\,\text{s}$ ($2$ ticks from expiry) during $q^{\text{ps}}_t \in \{0,2\}$ with no scheduled tap, it auto-rescues the expiring Short-Boost.
+  \item \textbf{Deferred Nitro, Dual-Window, and \texttt{EX} Latches:} When $(8,1)$ arrives at $640 \le \texttt{instant\-Gauge} < 1000$, it is stripped and latched ($\tau^{\text{ex}} = 180$) to fire on the exact tick $\texttt{instant\-Gauge} \ge 1000$; similarly, $(5,1)$ arriving just before tank commitment ($\texttt{comm} + \texttt{pend} \ge 2,850$) or before the Dual Boost window $[t_{\min}, t_{\max}]$ latches $\tau^{\text{nit}} = 90$ or $\tau^{\text{dual}} = 65$ (with last-chance Dual rescue $2$ ticks prior to $t_{\max}$ expiry).
+  \item \textbf{Exact Seam Reconciliation (\texttt{reconcile\-States}):} When splicing a prefix state $s_{\text{cur}}$ onto a reference checkpoint $s_{\text{tgt}}$ at tick $t_{\text{join}}$, naive key matching fails if $s_{\text{cur}}$ holds a ``spent'' \texttt{Shift} latch ($\texttt{rawDriftHeld} \allowbreak\land \texttt{drift\-Started\-This\-Hold}$) while $s_{\text{tgt}}$ holds an ``armed'' latch ($\texttt{rawDriftHeld} \allowbreak\land \neg\texttt{drift\-Started\-This\-Hold}$). \texttt{reconcile\-States} releases unneeded steering keys \emph{before} cycling action~$4$ ($(4,0) \to (4,1)$) so \texttt{update\-Drift\-Chord} never false-fires at the seam, and pops excess saved Nitro tanks when $\texttt{tanks}(s_{\text{cur}}) > \texttt{tanks}(s_{\text{tgt}})$ under active reference boost.
+\end{enumerate}
+Crucially, on any unmodified valid trajectory, $\mathcal{T}$ is an exact identity map ($0\text{-ULP}$ transparent), and every transduced edge sequence $\tilde{\mathcal{E}}_{0:H}$ is baked out as plain keyboard edges and verified in unmodified open-loop \textsc{KartSim} without $\mathcal{T}$ at test time.
+
+\begin{algobox}{State-Machine-Isomorphic Surgical Bridge \& Ghost-Car-Guarded Stage-Relay (\texttt{cuda\_bridge1636})}
+\label{alg:bridge}
+\textbf{Inputs:} Bit-exact champion tape $\mathcal{E}^*_{0:H}$, cached states $\{s^*_t\}_{t=0}^H$, reference progress table $P^*[t] = \texttt{progress}(s^*_t)$, Charger graze stations $\{g_j\}_{j=1}^6$, window $[t_0, t_1]$ or super-prefix donor $\hat{\mathcal{E}}_{0:t_0}$, batch size $B = 32,768$, species $S = 4$.\\
+\textbf{Step 1 ($0\text{-ULP}$ Disarm):} Strip all zero-effect action-$4$ holds and unengaged action-$8$ edges in $\mathcal{E}^*$; verify $0.0000000\,\text{m}$ state parity.\\
+\textbf{Step 2 (4-Species Niche Seeding~\cite{mouret2015illuminating}):} Seed $S=4$ protected GPU elite pools ($32$ elites/species):
+  $\bullet$ \emph{Sp.~0}: exact spatial seam alignment $c_m = \mathrm{matchProgress}(s_{t_0})$ + pre-crash micro-steer nudges;
+  $\bullet$ \emph{Sp.~1}: $-8\,\text{ms}$ seam shift ($c_m + 1$) + decoupled $\{0,1,4\}$ cross-lap/donor steering-drift transplants (\texttt{transplantSteerDriftSegment}, preserving recipient $\{2,3,5,8\}$ energy cadence);
+  $\bullet$ \emph{Sp.~2}: macro Jump-2 left-pre-aim early-drop \& wide-in/fast-out corner arcs;
+  $\bullet$ \emph{Sp.~3}: $-16\,\text{ms}$ ($c_m + 2$) multi-tick phase-compressed slices.\\
+\textbf{Step 3 (Causal State-Restoring GPU Evolution):} For generation $g = 1 \dots G$ across $B$ CUDA threads:
+  (a) Mutate parent via causal window $[t_{\text{foc}} - \Delta, t_{\text{foc}} + 2]$ using state-restoring PWM steering/chord pulses (restoring exact $(\texttt{L},\texttt{R},\texttt{rawSteer},\texttt{rawDrift})$ at pulse end) and non-crossing edge shifts;
+  (b) Roll out $4\times 2\,\text{ms}$ substeps/tick through \texttt{transduceTick}, enforcing per-tick Charger-graze-safe wall-scrape rejection ($\Delta v_{\text{tick}} > 13.5\,\text{km/h}$ outside graze zones) and ghost-car clock-time pace guard $\Delta p_k = \texttt{progress}(s_{t_0+k+1}) - P^*[t_0+k+1] \ge \delta_{\min}$ (killing missed-boost zombies within $\sim\!15$ ticks and pointing $t_{\text{foc}} \leftarrow k - 28$ at the missed boost, or $k - 96$ at missed graze entries);
+  (c) Score bridges by $12\text{D}$ orthogonal lock loss \eqref{eq:lock12d} or endgames by exact 3D finish-plane time $T_{\text{gate}}$ \eqref{eq:finish_gate}.\\
+\textbf{Step 4 (Progressive Stage-Relay \& 2-Pass Verification):} If high-lead prefix ($\ge +1.4\,\text{ms}$) has not yet closed to $z_{\text{sf}}$, freeze farthest energy-conserving non-drift survivor anchor $k_A \ge 200$ ($\Delta E_{\text{boost}} \ge -420$, all grazes hit), spatially re-splice $\mathcal{E}^*_{c_M:H}$ via \texttt{reconcileStates}, and relay to finish. Polish winners with multi-core \texttt{coord1636} and commit iff 2-pass Node.js \textsc{KartSim} confirms $0.000000\,\text{m}$ parity and $m_t \le 64$.
+\end{algobox}
+
+\subsection{12D Orthogonal State-Lock Bridges, Decoupled $\{0,1,4\}$ Transplants, and Ghost-Car Pace Guards}
+\paragraph{12D Orthogonal Longitudinal-Deadband Lock Loss.}
+To optimize an interior segment $[t_0, t_1]$ so that it saves $g \ge 1$ integer ticks ($8g\,\text{ms}$) yet rejoins the downstream tape at $s^*_{t_1}$ without Lyapunov blowup, we decompose 3D position error $\Delta p = p - p^*_{t_1}$ into longitudinal projection $d_\parallel = \Delta p \cdot \hat{f}^*_{t_1}$ (giving true physical time gain $\Delta t_{\text{true}} = 8g + 1000\,d_\parallel / v^*_\parallel$ in ms) and orthogonal cross-track error $d_\perp^2 = \|\Delta p\|^2 - d_\parallel^2$. Applying a $\pm 0.36\,\text{m}$ deadband $d_{\text{exc}} = \max(0, |d_\parallel| - 0.36)$ prevents backward drag against sub-tick gains while strictly locking lateral/heading/velocity/drift/energy state:
+\begin{equation}
+  \begin{aligned}
+    \mathcal{L}_{12\text{D}}(s, s^*_{t_1}, g) &= 145\,d_\perp^2 + 55\,d_{\text{exc}}^2 + 2.4\,\|\Delta v\|^2 + 115\,\|\Delta \hat{f}\|^2 + 6\,\Delta\omega_y^2 \\
+    &\quad + \alpha_E \Delta E_{\text{boost}}^2 + \alpha_{\text{ex}}\Delta E_{\text{ex}}^2 + \Phi_{\text{latch}}(s, s^*_{t_1}) + \Phi_{\text{gain}}(\Delta t_{\text{true}}),
+  \end{aligned}
+  \label{eq:lock12d}
+\end{equation}
+where $\Phi_{\text{latch}}$ penalizes Boolean mismatches in $\texttt{driftDecay} \le 0$, $\texttt{driftTailLatch}$, armed Dual state ($\texttt{db}=6$), and Charger graze count.
+
+\paragraph{Decoupled $\{0,1,4\}$ Geometric Transplant vs.\ $\{2,3,5,8\}$ Energy Cadence.}
+Sector audits between Lap~1 and Lap~2 frequently reveal $15\text{--}33\,\text{ms}$ geometric line advantages on one lap (\emph{e.g.}, Lap~2 Jump-2 early-drop vs.\ Lap~1), yet full-action splicing fails because Nitro/Dual/EX inventories differ across laps. By partitioning the action alphabet into geometric actions $\mathcal{A}_{\text{geo}} = \{0,1,4\}$ and propulsion/energy actions $\mathcal{A}_{\text{eng}} = \{2,3,5,8\}$, \texttt{transplantSteerDriftSegment} grafts donor cornering geometry onto the recipient's exact boost schedule, directly unlocking $+7.34\,\text{ms}$ through $[7,371.5, 7,521.5\,\text{m}]$ to break $1{:}30.192$.
+
+\paragraph{Eliminating Evolutionary Reward Hacking via Per-Tick Ghost-Car Pace Guards.}
+During long-horizon tail healing ($1,200\text{--}6,000$ ticks to finish), we uncovered two severe reward-hacking pathologies: (i) slow missed-boost ``zombies'' ($240\,\text{km/h}$ vs.\ $295\,\text{km/h}$) easily clear downstream hairpins without crashing and outscore fast rockets under naive distance or loose linear pace costs ($0.032\,\text{m/ms} = 115\,\text{km/h}$), evicting record-pace prefixes from elite memory within $80$ generations; and (ii) slow trajectories collide with the finish archway pillar $5\,\text{cm}$ before $z_{\text{sf}}$, inflating arc-length progress to $7,576.6\,\text{m}$ without crossing the finish gate. Uploading the champion's exact per-tick progress vector $P^*[t] = \texttt{progress}(s^*_t)$ ($64\,\text{KB}$ in GPU L2 cache) and enforcing the real-time ghost-car clock guard
+\begin{equation}
+  \Delta p_k \triangleq \texttt{progress}(s_{t_0 + k + 1}) - P^*\bigl[\min(t_0 + k + 1, H^*)\bigr] \ge \delta_{\min} \quad (\delta_{\min} \in [-1.85\,\text{m}, -1.65\,\text{m}]),
+  \label{eq:ghost_guard}
+\end{equation}
+while ranking non-finishing explorers by $\texttt{progress}(s) + 6.0\,\Delta p_k + 35.0\,N_{\text{graze}}$, terminates every missed Short-Boost ($-2.6\,\text{m}$), Dual ($-5.5\,\text{m}$), Nitro ($-10\,\text{m}$), or \texttt{EX} ($-15\,\text{m}$) zombie within $12\text{--}25$ ticks while preserving $\pm 1.65\,\text{m}$ mid-apex racing-line freedom (Algorithm~\ref{alg:bridge}).
+
+% ============================================================================
+\section{Closed-Loop Neural Distillation via Fourier Encoding and Clean Tube-DAgger}
+\label{sec:neural}
+% ============================================================================
+
+To convert open-loop golden teacher trajectories into clock-free closed-loop neural policies $\pi_\theta(a \mid o_t)$ capable of generalizing across perturbed lateral starting offsets, we systematically studied representation and online imitation on both the $16\,\text{ms}$ \texttt{i5gs} (\texttt{1587 pet800}) multi-bend/full-race suite and the $8\,\text{ms}$ \texttt{stock-1636} world-record teacher (\texttt{WR01}, $1{:}31.296$).
+
+\paragraph{Resolving Spectral Bias with Multi-Frequency Track Harmonics.}
+A standard $46\text{-D}$ Markov observation vector containing body-frame velocities, yaw rate, slip angle, wall raycasts, boost/gauge states, and scalar normalized track progress $\tilde{s}_t = s_t / L \in [0,1)$ attains $98.0\%$ training frame accuracy under Behavior Cloning (BC), yet achieves \textbf{$0/14$ ($0.0\%$)} zero-collision completion on unseen holdout lateral offsets (Table~\ref{tab:neural}). Because MLPs exhibit strong low-frequency spectral bias~\cite{rahaman2019spectral}, a smooth scalar $\tilde{s}_t$ blurs $8\text{--}16\,\text{ms}$ drift-initiation and stacked counter-steer (\texttt{29}/\texttt{61}) boundaries across $\pm 3\,\text{m}$ of track station. Augmenting $o_t$ with multi-frequency Fourier harmonics~\cite{tancik2020fourier} over non-aliasing two-lap phase $\phi_t = 2\pi s_t / L_2$:
+\begin{equation}
+  \gamma(s_t) = \Bigl[\sin(2^0 \phi_t), \cos(2^0 \phi_t), \dots, \sin(2^{K-1} \phi_t), \cos(2^{K-1} \phi_t)\Bigr] \in \mathbb{R}^{2K},
+  \label{eq:fourier}
+\end{equation}
+combined with $3\times$ loss up-weighting on chord-transition and Nitro-pop edge frames, immediately lifts closed-loop holdout survival from $0/14$ to $7/14$ ($50.0\%$) without changing network capacity.
+
+\paragraph{Clean Tube-DAgger vs.\ Post-Collision Distribution Contamination.}
+Applying standard DAgger~\cite{ross2011reduction}---aggregating expert labels along all student rollouts---unexpectedly \emph{collapsed} holdout completion from $7/14$ back to \textbf{$0/14$ ($0.0\%$)}. Inspecting rollout states revealed why: once a student rollout scrapes a wall, its velocity drops by $40\text{--}80\,\text{km/h}$, entering a low-speed regime where the high-speed teacher's drift-entry labels are physically invalid and poison the policy's high-speed decision boundary. We therefore introduce \textbf{Clean Tube-DAgger}: first, we harden the open-loop teacher across multi-offset perturbation tubes (\texttt{harden-i5gs-teacher}), and during online DAgger rounds we record expert labels \emph{exclusively} within the uncorrupted tube
+\begin{equation}
+  \mathcal{D}_{\text{tube}} = \bigl\{(o_t, a^*_t) \;:\; \texttt{crashes}_{0:t} = 0 \;\land\; d_\perp(p_t, p^*_{\text{ref}}) < 1.5\,\text{m}\bigr\}.
+  \label{eq:clean_tube}
+\end{equation}
+As shown in Table~\ref{tab:neural}, Clean Tube-DAgger elevates unseen holdout completion on Bends~1--2 ($0 \to 730\,\text{m}$) to \textbf{$25/25$ ($100.0\%$)} and wide out-of-distribution extrapolation ($\pm 0.44\,\text{m}$) to \textbf{$40/41$ ($97.6\%$)}, while scaling to full two-lap clock-free autonomous completion on both $16\,\text{ms}$ \texttt{1587-pet800} ($71\text{-D}$ MLP, $1{:}39.395$, $0$ crashes) and $8\,\text{ms}$ \texttt{stock-1636} ($90\text{-D} \to 256\times 3$ \texttt{ResidualMLP}, reproducing \texttt{WR01} at exact $1{:}31.296$ / $91,296\,\text{ms}$ with $0$ hard crashes and all $3$ Charger grazes preserved).
+
+\begin{table}[t]
+  \centering
+  \caption{Closed-loop neural teacher distillation and ablation results. All rollouts execute autonomously from $t=0$ with zero clock input and zero physics resets.}
+  \label{tab:neural}
+  \vspace{2pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llrrrl@{}}
+    \toprule
+    \textbf{Benchmark \& Architecture} & \textbf{Representation \& Training} & \textbf{Train Acc.} & \textbf{Holdout Pass} & \textbf{Median Time} & \textbf{Key Finding} \\
+    \midrule
+    \texttt{1587} Bends 1--2 ($16\,\text{ms}$, $730\,\text{m}$) & $46\text{-D}$ Scalar station + BC & $98.0\%$ & $0 / 14$ ($0.0\%$) & DNF & Spectral bias blurs chord edges \\
+    \texttt{1587} Bends 1--2 ($16\,\text{ms}$, $730\,\text{m}$) & $60\text{-D}$ Fourier + Edge-weighted BC & $98.6\%$ & $7 / 14$ ($50.0\%$) & $10,061\,\text{ms}$ & Harmonics resolve sharp switches \\
+    \texttt{1587} Bends 1--2 ($16\,\text{ms}$, $730\,\text{m}$) & $60\text{-D}$ Fourier + Naive DAgger & $96.4\%$ & $0 / 14$ ($0.0\%$) & DNF & Post-scrape states poison policy \\
+    \texttt{1587} Bends 1--2 ($16\,\text{ms}$, $730\,\text{m}$) & \textbf{$60\text{-D}$ Fourier + Clean Tube-DAgger} & $99.1\%$ & \textbf{$25 / 25$ ($100\%$)} & \textbf{$10,058.2\,\text{ms}$} & $99.1\%$ Nitro align, $r_{\text{slip}} = 0.885$ \\
+    \texttt{1587} Bends 1--2 (Wide Extrap.) & $60\text{-D}$ Fourier + Clean Tube-DAgger & $99.1\%$ & \textbf{$40 / 41$ ($97.6\%$)} & $10,058.2\,\text{ms}$ & Survives OOD offsets $[-0.36, +0.44]\,\text{m}$ \\
+    \texttt{1587} Bends 1--5 ($16\,\text{ms}$, $1.4\,\text{km}$) & $68\text{-D}$ Full-lap Fourier + EX + Tube & $98.8\%$ & \textbf{$12 / 14$ ($85.7\%$)} & $18,878.3\,\text{ms}$ & Matches hardened open-loop ($12/16$) \\
+    \texttt{1587} Full 2-Lap ($16\,\text{ms}$, $7.54\,\text{km}$) & $71\text{-D}$ Non-aliasing 2-Lap Fourier & $98.9\%$ & $1 / 1$ (Center) & $99,395.1\,\text{ms}$ & $0$ crashes, $31$ Nitros, $96.0\%$ align \\
+    \texttt{1636} Full 2-Lap ($8\,\text{ms}$, $7.54\,\text{km}$) & \textbf{$90\text{-D}$ \texttt{ResidualMLP} ($256\times 3$)} & $99.4\%$ & \textbf{$1 / 1$ (Center)} & \textbf{$91,296.0\,\text{ms}$} & Exact $0.0\,\text{ms}$ loss vs.\ \texttt{WR01} ($1{:}31.296$) \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+% ============================================================================
+\section{Experimental Results, 66-Generation Progression, and Physical Bounds}
+\label{sec:experiments}
+% ============================================================================
+
+\subsection{Evolution from Imported World Record (\texttt{1:30.984}) to \texttt{CUDA v66} (\texttt{1:30.192})}
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[x=0.162cm, y=0.0046cm, font=\scriptsize]
+    % Axes: x in [0, 68] (milestone index), y in [0, 900] representing (exactMs - 90100)
+    \draw[thick, ->] (0,0) -- (69.5,0) node[right] {Milestone Generation};
+    \draw[thick, ->] (0,0) -- (0,960) node[above] {Two-Lap Finish Time (ms above $90,100\,\text{ms}$)};
+
+    % Horizontal grid lines & time labels
+    \foreach \ms/\lbl in {84/{90,184 (1:30.184)}, 200/{90,300 (1:30.300)}, 380/{90,480 (1:30.480)}, 592/{90,692}, 884/{90,984 (WR00)}} {
+      \draw[gray!30, dashed] (0,\ms) -- (68,\ms);
+      \node[left, font=\tiny, text=black!75] at (0,\ms) {\lbl};
+    }
+    % Theoretical Carnot floor band (90,120 - 90,170 => y = 20..70)
+    \fill[red!12] (0,20) rectangle (68,70);
+    \node[right, font=\tiny, text=red!70!black] at (1.0,45) {Theoretical Stock-1636 Physical Floor Band ($90,120\text{--}90,170\,\text{ms}$)};
+
+    % Milestone polyline (exactFinishMs - 90100)
+    \draw[blue!75!black, very thick]
+      (0,883.6) -- (1,883.3) -- (2,875.6) -- (3,867.4) -- (5,859.2) -- (10,819.4) --
+      (13,757.9) -- (19,675.5) -- (21,611.5) -- (24,493.3) -- (30,435.6) -- (34,379.4) --
+      (35,370.6) -- (40,311.4) -- (44,225.8) -- (47,199.0) -- (52,169.7) -- (56,139.5) --
+      (60,131.1) -- (61,123.2) -- (62,106.4) -- (63,97.8) -- (65,97.6) -- (66,85.4);
+
+    % Highlighted regime milestone dots
+    \foreach \gx/\gy in {0/883.6, 5/859.2, 13/757.9, 24/493.3, 35/370.6, 47/199.0, 56/139.5, 60/131.1, 63/97.8, 66/85.4} {
+      \fill[blue!80!black] (\gx,\gy) circle (1.8pt);
+    }
+    \fill[red!80!black] (66,85.4) circle (2.4pt);
+
+    % Regime annotations (non-overlapping callouts above polyline)
+    \node[above right, align=left, font=\tiny] at (0.6,892) {\textbf{WR00} $1{:}30.984$ ($90,983.6\,\text{ms}$)};
+    \node[above right, align=left, font=\tiny, text=teal!65!black] at (11.5,826) {\textbf{R1:} $q^{\text{ps}}{=}2$ ($2.18\times$) Thrust Arbitrage (\texttt{v5}, $1{:}30.960$)};
+    \draw[->, thin, draw=teal!65!black] (11.5,848) -- (5.5,859);
+    \node[above right, align=left, font=\tiny, text=teal!65!black] at (20.0,635) {\textbf{R2:} 3-Graze Multi-Link ChainLock (\texttt{v13--v34} $\to 1{:}30.480$)};
+    \node[above right, align=left, font=\tiny, text=purple!75!black] at (35.8,392) {\textbf{R3:} $3\to 6$ Charger Grazes + $4\times 2.58\times$ EX (\texttt{v35}, $1{:}30.472$)};
+    \node[above right, align=left, font=\tiny, text=orange!75!black] at (43.0,285) {\textbf{R4:} Double-Bridge Triple-SB (\texttt{v47--v60} $\to 1{:}30.232$)};
+    \draw[->, thin, draw=orange!75!black] (47.0,288) -- (47.0,208);
+    \node[above right, align=left, font=\tiny, text=red!75!black] (r5lbl) at (53.0,175) {\textbf{R5: CUDA v66} $1{:}30.192$\\($90,185.42\,\text{ms}$, $-798.2\,\text{ms}$)};
+    \draw[->, thin, draw=red!70!black] (65.0,175) -- (66.0,94);
+
+    % X-axis ticks
+    \foreach \x in {0,10,20,30,40,50,60,66} {
+      \draw (\x,0) -- (\x,-16) node[below, font=\tiny] {\texttt{v\x}};
+    }
+  \end{tikzpicture}%
+  }
+  \caption{Trajectory of $66$ verified world-record breakthroughs on \texttt{village\_R01} (\texttt{stock-1636}), reducing two-lap finish time from \texttt{WR00} ($90,983.61\,\text{ms}$) to \texttt{CUDA~v66} ($90,185.42\,\text{ms}$ exact 3D finish-plane crossing; $1{:}30.192$ official discrete time, $-798.19\,\text{ms}$ / $100$ frames). Each regime jump (\textbf{R1}--\textbf{R5}) required a distinct physical or algorithmic discovery.}
+  \label{fig:progression}
+\end{figure}
+
+Figure~\ref{fig:progression} and Table~\ref{tab:milestones} trace the five distinct scientific regimes traversed across our $81$ archived artifacts in \texttt{results/wr-1636/}, every one independently verified at $0.000000\,\text{m}$ two-pass parity:
+\begin{itemize}
+  \item \textbf{Regime 1 (Local Coordinate \& Thrust Arbitrage, \texttt{WR00} $\to$ \texttt{metal-v5}, $1{:}30.984 \to 1{:}30.960$):} Exhaustive C++20 coordinate descent (\texttt{cpp-v1}) stalled at $-0.085\,\text{ms}$, confirming \texttt{WR00} sits in a sharp local minimum. Breakthrough required two structural changes: automated non-drift $41$-link \texttt{ChainLock} anchoring (\texttt{cuda-v2/v3}, $1{:}30.968$) and first-principles thrust arbitrage---eliminating \texttt{WR00}'s wasteful double-popped Nitro at $t = 2,935$ and redirecting it into an unused $500\,\text{ms}$ $b_{50}$ Short-Boost window at $t = 2,164$ ($+17.1\%$ thrust gain, \texttt{metal-v5}).
+  \item \textbf{Regime 2 (3-Graze Multi-Window Splice \& Short-Boost Cadence, \texttt{v6} $\to$ \texttt{v34}, $1{:}30.952 \to 1{:}30.480$):} Cross-lap trajectory splicing, tightening early Nitro replenishment, and maximizing $q^{\text{ps}} = 2$ Short-Boost duty cycle across uphill and bridge approaches shaved $-480\,\text{ms}$ ($60$ frames) within the $3$-graze energy budget.
+  \item \textbf{Regime 3 (Topological Jump from $3$ to $6$ Charger Grazes, \texttt{v35} $\to$ \texttt{v47}, $1{:}30.472 \to 1{:}30.304$):} Unlocking all $6$ zero-crash velocity-loss-gated Charger wall grazes ($3$ per lap at $s \approx \{1901, 2111, 3187\}\,\text{m}$ and $\{5673, 5887, 6958\}\,\text{m}$, speed drop $0.1\text{--}1.0\,\text{km/h}$ each) injected $+1,500\,\text{EX}$ gauge across the race, sustaining four full $<\!200\,\text{km/h}$ $2.58\times$ super-\texttt{EX} bursts and raising top speed to $331.4\,\text{km/h}$.
+  \item \textbf{Regime 4 (Double-Bridge Triple Short-Boost \& Late-Tank Carry, \texttt{v48} $\to$ \texttt{v60}, $1{:}30.296 \to 1{:}30.232$):} Delaying Lap-2 long-left tank commitment into a $5$-spray uphill climb (\texttt{v56}) and fusing triple pre-bridge Short-Boosts across \emph{both} laps (\texttt{v57--v60}) drove Lap~1 to $45.648\,\text{s}$ and Lap~2 to $44.584\,\text{s}$.
+  \item \textbf{Regime 5 (Isomorphic Transduction, Phantom-Drift Disarming \& Decoupled $\{0,1,4\}$ Endgame, \texttt{v61} $\to$ \texttt{v66}, $1{:}30.224 \to 1{:}30.192$):} Introducing zero-suicide \texttt{transduceTick} + \texttt{exTTL} (\texttt{v63--v65}), stripping $1,677$ phantom-drift landmine edges, adopting Jump-2 left-pre-aim early main-road drop, switching to exact 3D $z_{\text{sf}}$ gate optimization, and executing decoupled $\{0,1,4\}$ steering/drift transplantation with ghost-car pace guards (\texttt{v66}) broke $1{:}30.192$ ($90,185.421\,\text{ms}$, $\text{L1 } 45.632\,\text{s} / \text{L2 } 44.560\,\text{s}$).
+\end{itemize}
+
+\begin{table}[t]
+  \centering
+  \caption{Selected verified milestones in \texttt{results/wr-1636/} (\texttt{stock-1636}, $8\,\text{ms}$, $\texttt{dualBoostAuto}=\texttt{false}$, $0$ hard crashes, $0$ resets, $0.000000\,\text{m}$ 2nd-pass parity). $\Delta\text{WR00}$ compares exact finish time against \texttt{WR00} ($90,983.610\,\text{ms}$).}
+  \label{tab:milestones}
+  \vspace{2pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llrrrrrl@{}}
+    \toprule
+    \textbf{Artifact ID} & \textbf{Official} & \textbf{Exact (ms)} & \textbf{Lap 1 (s)} & \textbf{Lap 2 (s)} & \textbf{$\Delta$WR00} & \textbf{Grz} & \textbf{Primary Unlocking Mechanism} \\
+    \midrule
+    \texttt{wr01-stock1636} & $1{:}31.296$ & $91,296.00$ & $46.408$ & $44.888$ & $+312.39\,\text{ms}$ & $3$ & Imported human/AI top-10 reference \\
+    \texttt{wr00-stock1636} & $1{:}30.984$ & $90,983.61$ & $46.176$ & $44.808$ & $0.00\,\text{ms}$ & $4^*$ & Imported leaderboard $\#1$ baseline \\
+    \texttt{record-cpp-v1} & $1{:}30.984$ & $90,983.53$ & $46.176$ & $44.808$ & $-0.09\,\text{ms}$ & $4^*$ & $10$-core C++20 coordinate descent ($267\text{K}$ evals) \\
+    \texttt{record-cuda-v3} & $1{:}30.968$ & $90,967.36$ & $46.168$ & $44.800$ & $-16.25\,\text{ms}$ & $4^*$ & Non-drift $41$-link \texttt{ChainLock} + \texttt{tap@12} \\
+    \texttt{record-metal-v5} & $1{:}30.960$ & $90,959.25$ & $46.160$ & $44.800$ & $-24.36\,\text{ms}$ & $4^*$ & $q^{\text{ps}}=2$ ($2.18\times$) thrust arbitrage for wasted Nitro \\
+    \texttt{record-cuda-v13} & $1{:}30.864$ & $90,857.93$ & $46.104$ & $44.760$ & $-125.68\,\text{ms}$ & $3$ & Cross-lap uphill/hairpin decoupled splice \\
+    \texttt{record-cuda-v25} & $1{:}30.592$ & $90,591.63$ & $45.880$ & $44.712$ & $-391.98\,\text{ms}$ & $3$ & First sub-$1{:}30.60$; continuous $q^{\text{ps}}=2$ climb chain \\
+    \texttt{record-cuda-v34} & $1{:}30.480$ & $90,479.43$ & $45.776$ & $44.704$ & $-504.18\,\text{ms}$ & $3$ & $3$-graze topological ceiling; early 2nd-tank launch \\
+    \texttt{record-cuda-v35} & $1{:}30.472$ & $90,470.60$ & $45.768$ & $44.704$ & $-513.01\,\text{ms}$ & $\mathbf{6}$ & \textbf{$3\to 6$ Charger grazes} ($+1,500\,\text{EX}$ total) \\
+    \texttt{record-cuda-v47} & $1{:}30.304$ & $90,299.02$ & $45.680$ & $44.624$ & $-684.59\,\text{ms}$ & $6$ & First sub-$90.30\,\text{s}$ exact; compound $+6.1\,\text{ms}$ bridge \\
+    \texttt{record-cuda-v56} & $1{:}30.240$ & $90,239.46$ & $45.656$ & $44.584$ & $-744.15\,\text{ms}$ & $6$ & Delayed L2 tank commit + $5$-spray bridge carry \\
+    \texttt{record-cuda-v60} & $1{:}30.232$ & $90,231.11$ & $45.648$ & $44.584$ & $-752.51\,\text{ms}$ & $6$ & Dual-lap triple bridge SB; $25\text{B}$-tick Carnot audit \\
+    \texttt{record-cuda-v63} & $1{:}30.200$ & $90,197.76$ & $45.632$ & $44.568$ & $-785.85\,\text{ms}$ & $6$ & \texttt{transduceTick} zero-suicide + Jump-2 early-drop \\
+    \texttt{record-cuda-v65} & $1{:}30.200$ & $90,197.62$ & $45.632$ & $44.568$ & $-786.00\,\text{ms}$ & $6$ & $752$ phantom-drift disarm + \texttt{exTTL} + A* funnel \\
+    \textbf{\texttt{record-cuda-v66}} & $\mathbf{1{:}30.192}$ & $\mathbf{90,185.42}$ & $\mathbf{45.632}$ & $\mathbf{44.560}$ & $\mathbf{-798.19\,\text{ms}}$ & $\mathbf{6}$ & \textbf{3D \texttt{sfZ} gate + $\{0,1,4\}$ transplant + \texttt{dChampProg}} \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\subsection{Carnot-Style Physical Optimality Audit}
+To determine how close \texttt{CUDA~v66} ($90,185.421\,\text{ms}$) lies to the absolute theoretical limit of \texttt{stock-1636} on \texttt{village\_R01}---and whether a target such as $1{:}29.880$ ($89,880\,\text{ms}$, requiring $-305.4\,\text{ms}$ further reduction) is physically realizable---we decompose lap time across geometry, thrust duty cycle, energy conservation, and cross-lap sector symmetry.
+
+\begin{proposition}[Empirical Taut-String \& Energy-Bounded Time-Trial Floor]
+\label{prop:bound}
+Let $\Gamma_{\text{free}} \subset \mathbb{R}^2$ denote the drivable track corridor eroded by vehicle half-width $w_{1/2} = 0.7504\,\text{m}$ (with $1.0\,\text{m}$ collision clearance), and let $S_{\min} = \inf_{\gamma \subset \Gamma_{\text{free}}} \mathrm{Length}_{2\text{D}}(\gamma)$ be the zero-curvature Euclidean taut-string shortest path per lap. For any zero-hard-crash \texttt{stock-1636} trajectory $\tau$ with flying-lap 2D path length $S(\tau)$, active boost duty fraction $\eta_{\text{boost}}(\tau)$, and total harvested \texttt{EX} activations $N_{\text{ex}}(\tau)$, its flying-lap duration satisfies $T_{\text{lap}}(\tau) \ge S_{\min} / \bar{v}_{\max}(N_{\text{ex}})$, where $\bar{v}_{\max}(N_{\text{ex}})$ is bounded above by the maximum curvature-feasible speed envelope under $N_{\text{ex}}$ bursts.
+\end{proposition}
+
+Table~\ref{tab:saturation} quantifies every term of Proposition~\ref{prop:bound} on \texttt{CUDA~v66}:
+\begin{enumerate}
+  \item \textbf{Geometric Saturation ($99.63\%$):} Solving the 2D Euclidean shortest-path problem inside the eroded \texttt{village\_R01} collision walls yields $S_{\min} = 3,480.59\,\text{m/lap}$ ($7.71\%$ shorter than the $3,771.54\,\text{m}$ centerline). \texttt{CUDA~v66}'s flying Lap~2 travels $S_{\text{L2}} = 3,493.37\,\text{m}$---exceeding the zero-turning-radius mathematical taut string by only \textbf{$+12.78\,\text{m}$ ($0.37\%$)}, which represents irreducible finite-friction cornering arcs ($R \in [55, 88.5]\,\text{m}$ at $260\text{--}331\,\text{km/h}$).
+  \item \textbf{Propulsion Duty Saturation ($99.90\%$):} Out of $11,274$ ticks ($90,192\,\text{ms}$), unboosted state $q^{\text{ps}}_t = 0$ occurs on only \textbf{$11$ ticks ($88\,\text{ms}$, $0.10\%$)}---$3$ ticks during standing launch and $8$ ticks ($64\,\text{ms}$) at $t \in [10972, 10979]$ entering the final chicane (where prematurely closing the $64\,\text{ms}$ gap aborts \texttt{oneSubstepDrift} and costs $+112\,\text{ms}$; Table~\ref{tab:negatives}). High-thrust Short-Boost ($q^{\text{ps}} = 2$, $2.18\times$) occupies $40.44\%$ of the entire race, Dual Boost ($1.99\times$) $31.85\%$, Nitro ($1.86\times$) $25.96\%$, and Start Boost $1.65\%$.
+  \item \textbf{Energy Pool Exhaustion \& \texttt{EX} Carnot Deficit:} \texttt{CUDA~v66} crosses the finish gate with \textbf{$0$ unspent Nitro tanks} ($\texttt{slots} = [-1,-1]$), $7.5\%$ committed gauge ($279/3,740$), and $16.1\%$ \texttt{EX} gauge ($161/1,000$). Measured on uphill straights, one full $1,000$-point \texttt{EX} burst saves $-137.1\,\text{ms}$; closing the $-305.4\,\text{ms}$ gap to $1{:}29.880$ would require $\approx +2,230$ free \texttt{EX} points ($\sim\!9$ additional zero-loss Charger wall grazes). Yet full-track velocity-profile scanning confirms only $4$ natural cornering zones per lap ever reach the mandatory $\Delta v_{500\,\text{ms}} \ge 50.0\,\text{km/h}$ Charger threshold: $3$ per lap are already harvested, and grazing the remaining $90^\circ$ inner corner ($s = 782 / 4,555\,\text{m}$) loses $61\text{--}84\,\text{km/h}$ (net $-187\,\text{ms}$). Across $>2.5\times 10^{10}$ four-tier Pareto GPU macro-beam evaluations (\texttt{cuda\_resbeam1636}, including reference-free \texttt{--no-ref --no-donors} $W = 65,536$ searches), no alternative topology surpassed the $6$-graze / $4$-\texttt{EX} / $29$-Nitro basin.
+  \item \textbf{Cross-Lap Symmetry \& Remaining Micro-Headroom ($20\text{--}70\,\text{ms}$):} Comparing all twenty-three $150\,\text{m}$ sectors after the $[0, 300\,\text{m}]$ standing start (Appendix~\ref{app:sectors}), $17$ of $23$ sectors agree between Lap~1 and Lap~2 within \textbf{$0.6\text{--}3.1\,\text{ms}$}. Subtracting unavoidable initial speed/EX carry differences on Lap~1 climb and Jump~2, along with the $1.421\,\text{ms}$ ($11.1\,\text{cm}$) margin to frame $11,273$ ($1{:}30.184$), bounds the true remaining theoretical headroom of \texttt{stock-1636} to $\sim\!20\text{--}70\,\text{ms}$ ($1{:}30.12\text{--}1{:}30.17$).
+\end{enumerate}
+
+\begin{table}[t]
+  \centering
+  \caption{Physical saturation audit of \texttt{CUDA~v66} ($1{:}30.192$, $90,185.421\,\text{ms}$) against theoretical physical bounds.}
+  \label{tab:saturation}
+  \vspace{2pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{Physical Dimension} & \textbf{\texttt{CUDA v66} Measured} & \textbf{Theoretical Hard Limit} & \textbf{Saturation / Residual} \\
+    \midrule
+    Flying-Lap 2D Path Length & $3,493.37\,\text{m}$ (L1: $3,502.76\,\text{m}$) & $3,480.59\,\text{m}$ (zero-$R$ taut string) & $\mathbf{99.63\%}$ ($+12.78\,\text{m}$ finite-$R$ arc) \\
+    Active Boost Duty Cycle & $11,263 / 11,274$ ticks ($90,104\,\text{ms}$) & $11,271 / 11,274$ ticks (excl.\ $t=0..2$) & $\mathbf{99.90\%}$ ($88\,\text{ms}$ $q^{\text{ps}}=0$ total) \\
+    Boost Mode Breakdown & SB $40.44\%$, Dual $31.85\%$, Nit $25.96\%$ & Max curvature-compatible $q^{\text{ps}}=2$ & Crab-drift active $29.7\%$ ($3,353$ ticks) \\
+    Charger Grazes \& \texttt{EX} & $6$ grazes, $4\times\text{EX}$ ($2,640\,\text{ms}$) & $6$ low-loss $\Delta v \ge 50\,\text{km/h}$ zones & $100\%$ of net-positive graze windows \\
+    Finish-Gate Residual Stock & $0$ tanks, $7.5\%$ gauge, $16.1\%$ EX & $0$ tanks, $0\%$ gauge, $0\%$ EX & Zero whole-tank waste \\
+    Local Discrete Neighborhood & $0$ wins / $442,971$ \texttt{coord1636} evals & $0$ improving 1-/2-edge moves & Locally optimal ($0.000\,\text{ms}$ grad) \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\subsection{Taxonomy of Falsified Hypotheses and Negative Results}
+Publishing negative results is essential in chaotic hybrid optimization to prevent wasted compute. Table~\ref{tab:negatives} summarizes seven plausible hypotheses---drawn from prior literature, player commentary, and partial-prefix gains---that were rigorously falsified under bit-exact two-lap closed-loop evaluation.
+
+\begin{table}[t]
+  \centering
+  \caption{Quantitative taxonomy of falsified control and routing hypotheses under $0\text{-ULP}$ two-lap verification.}
+  \label{tab:negatives}
+  \vspace{2pt}
+  \resizebox{\textwidth}{!}{%
+  \footnotesize
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.45cm}>{\raggedright\arraybackslash}p{3.85cm}r>{\raggedright\arraybackslash}p{3.45cm}@{}}
+    \toprule
+    \textbf{Hypothesis / Candidate Strategy} & \textbf{Controlled Experimental Test} & \textbf{Net Impact} & \textbf{Physical Root Cause} \\
+    \midrule
+    Straightaway $50.2^\circ$ crab-drifting (\texttt{oneSubstepDrift}) on $825\,\text{m}$ straight & Reference-free Metal beam ($W=8,192$, $1.74\times 10^8$ ticks, $[1650,2475\,\text{m}]$) & $+161.1\,\text{ms}$ slower & Lateral slip drag \& S-path elongation exceed $2.13\times$ escape thrust \\
+    Big-C ``Full-LINK'' continuous drift without slowing $<200\,\text{km/h}$ & CUDA macro-ignition search across $[2640, 3480\,\text{m}]$ (leads $-14.3\,\text{ms}$ early) & $+858.5\,\text{ms}$ / lap & Forfeits Graze $\#3/\#6$ ($+250$ EX) and $<200\,\text{km/h}$ $2.58\times$ super-EX \\
+    Player $\#3$ wide non-grazing Big-C deep-apex line & Protected Species~1 endgame ($3,121$ clean two-lap finishers) & $+904.8\,\text{ms}$ slower & Missing Graze $\#6$ starves final uphill/jump $2.58\times$ EX $\#4$ \\
+    Elevated left-sidewalk platform landing on final double-jump & Multi-line synchronized jump study (rim, 4-wheel step, early drop) & $+96\text{ to }+304\,\text{ms}$ & Extra vertical airtime \& step-lip scrub lose ground propulsive ticks \\
+    Rigidly advancing $[10980..11220]$ $4$-event sequence to close $64\,\text{ms}$ gap & Exact C++20 open-loop surgical shift ($-8$ ticks to $t=10,972$) & $+112.0\,\text{ms}$ ($-8.2\,\text{m}$) & Early $(2,0),(2,1)$ aborts active \texttt{oneSubstepDrift} cornering speed \\
+    Injecting a $7$th Charger cycle on Lap~2 ($[6828\text{p}, 6925\text{p}, 7229\text{d}]$) & Exact prefix splice + downstream \texttt{ChainLock} ($+4.1\%$ EX $\#3$) & $+20.7\,\text{ms}$ slower & Consumes $1$ extra Nitro tank, starving $t=8,536$ bridge Charger cycle \\
+    Tighter inner-chord Hairpin cut ($+3.2\text{ to }+11.1\,\text{ms}$ at $t=10,132$) & Progressive Stage-Relay snapshots ($10023..10132$, $+2.1\text{--}12\,\text{km/h}$) & Wall at $s=6,814\,\text{m}$ & Higher exit speed on inner chord exceeds road width at S-chute inflection \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+% ============================================================================
+\section{Deterministic Leaderboard Verification and Security Auditing}
+\label{sec:security}
+% ============================================================================
+
+Competitive AI racing leaderboards (\emph{e.g.}, \texttt{kartweb.app}) face an adversarial verification problem analogous to verifiable computation in systems security: how can an untrusted client prove a claimed lap time without allowing physics tampering or state spoofing? Our engineering and auditing of the export/verification boundary surfaced four concrete security principles:
+\begin{enumerate}
+  \item \textbf{Untrusted Pose Streams (\texttt{KSV}) vs.\ Verifiable Input-Edge Streams:} Legacy \texttt{.ksv} files store $100\,\text{ms}$ spatial pose keyframes without raw key edges; an adversary can interpolate arbitrary super-physical speeds into a \texttt{.ksv}. Trustworthy leaderboards must reject pose-only submissions and re-execute raw timestamped keyboard edge streams (\path{kart-ai-live-trajectory-v1}) inside an authoritative deterministic sandbox.
+  \item \textbf{Mandatory Environment Pinning (\texttt{stock} Physics, \texttt{dualBoostAuto: false}, Zero Resets):} Embeddable fields such as custom tuning blocks (\texttt{race.build}), pet thrust patches (\texttt{pet800}), air-walls, non-zero lateral \texttt{startOffset}, or client-side \texttt{dualBoostAuto: true} silently alter transition dynamics. The verifier must strip all client physics patches, enforce $\texttt{dualBoostAuto} = \texttt{false}$, and verify $0.000000\,\text{m}$ deterministic two-pass replay consistency.
+  \item \textbf{Per-Tick Edge-Flooding DoS Bounds ($m_t \le 64$):} Unbounded within-tick edge loops in \texttt{dispatch(events)} allow algorithmic complexity attacks or fuzzer-generated $10^4$-edge frames. Enforcing $m_t \le 64$ on the server---paired with our automaton-isomorphic canonicalizer (\S\ref{sec:method}, $m_t \le 11$)---guarantees $O(1)$ per-tick verification cost without sacrificing expressive stacked chords (\texttt{29}/\texttt{61}).
+  \item \textbf{Finish-Gate Geometry vs.\ Arc-Length Exploit Prevention:} Scoring or terminating episodes solely on centerline arc-length projection $\texttt{progress}(p_t) \ge L_2$ permits an exploit where the vehicle crashes into the exterior finish-archway pillar $5\,\text{cm}$ upstream of $z_{\text{sf}}$, projecting to $7,576.6\,\text{m} > L_2$ without passing through the physical gate aperture \eqref{eq:finish_gate}. Enforcing oriented 3D gate-plane intersection with bounded $(x,y)$ aperture coordinates closes this exploit class completely.
+\end{enumerate}
+
+% ============================================================================
+\section{Related Work, Limitations, and Conclusion}
+\label{sec:conclusion}
+% ============================================================================
+
+\paragraph{Related Work.}
+Deep RL has achieved superhuman performance in track racing~\cite{wurman2022outracing,fuchs2021super}, drone racing~\cite{kaufmann2023champion}, and assembly-level algorithm discovery~\cite{mankowitz2023faster}, while GPU-accelerated physics engines such as Brax~\cite{freeman2021brax} and Go-Explore~\cite{ecoffet2021first} have scaled rollout throughput. Our work complements model-free RL by addressing \emph{bit-exact cross-architecture verification} ($0\text{-ULP}$ parity against an external TypeScript game engine) and \emph{discrete-latch-isomorphic trajectory optimization} where $1$-tick Boolean state cliffs defeat smooth policy gradients and naive LNS/MPPI/CMA-ES~\cite{shaw1998using,williams2017information,hansen2001completely}. In imitation learning, our Fourier + Clean Tube-DAgger pipeline connects neural spectral-bias theory~\cite{rahaman2019spectral,tancik2020fourier} directly to post-collision distribution shift in online DAgger~\cite{ross2011reduction}.
+
+\paragraph{Limitations and Future Work.}
+Two open challenges remain. First, while our $90\text{-D}$ \texttt{ResidualMLP} closed-loop student reproduces \texttt{WR01} ($1{:}31.296$) at $8\,\text{ms}$ with $0.0\,\text{ms}$ loss, distilling the much sharper $6$-graze \texttt{CUDA~v66} ($1{:}30.192$) trajectory into a \emph{single} closed-loop neural policy that survives $\pm 0.4\,\text{m}$ perturbations across all $6$ sub-decimeter Charger wall grazes remains open. Second, closing the final $20\text{--}70\,\text{ms}$ theoretical micro-headroom ($1{:}30.192 \to 1{:}30.15$) or discovering policies on vehicles with distinct boost mechanics (\emph{e.g.}, \texttt{stock-1587}) invites combining our $0\text{-ULP}$ \texttt{sim1636\_cuda} kernel directly with massively parallel on-GPU closed-loop policy optimization~\cite{schulman2017proximal} initialized from our Fourier neural teacher.
+
+\paragraph{Conclusion.}
+By unifying $0\text{-ULP}$ cross-architecture GPU physics ($4.95\,\text{B}$ ticks/s), state-machine-isomorphic evolutionary control, Fourier Clean Tube-DAgger distillation ($100\%$ holdout survival), and Carnot-style physical optimality auditing, \textsc{Popkart-Lab} advances unmodified \texttt{stock-1636} two-lap racing by $-798.19\,\text{ms}$ ($100$ discrete frames) past the imported world record to $1{:}30.192$ ($90,185.421\,\text{ms}$)---demonstrating how principled hybrid-systems engineering can push long-horizon chaotic control right up to its fundamental physical limits.
+
+\bibliographystyle{abbrvnat}
+\bibliography{references}
+
+% ============================================================================
+\newpage
+\appendix
+\section{Exact \texttt{stock-1636} Physical Parameters and State-Struct Layout}
+\label{app:physics}
+% ============================================================================
+
+Table~\ref{tab:params} lists the authoritative \textsc{KartSim} \texttt{p3553} physical parameters for unmodified factory vehicle \texttt{1636} (\emph{Light Knight XUN}) at speed grade~$7$, verified bit-for-bit across \texttt{sim1636.hpp}, \texttt{sim1636.metal}, and \texttt{sim1636\_cuda.cuh}.
+
+\begin{table}[h]
+  \centering
+  \caption{Authoritative \texttt{stock-1636} physics constants (speed grade~$7$, unmodified factory configuration).}
+  \label{tab:params}
+  \vspace{2pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llrl@{}}
+    \toprule
+    \textbf{Parameter} & \textbf{Symbol / Field} & \textbf{Exact Value} & \textbf{Physical Role} \\
+    \midrule
+    Control / Substep Interval & $\Delta t$ / $\delta t$ & $8\,\text{ms}$ / $2\,\text{ms}$ & $4$ substeps per keyboard edge dispatch \\
+    Launch Forward Accel & \texttt{startForwardAccelSpeed} & $3,955.5559$ & Factory stock launch thrust (vs.\ $4,755.56$ \texttt{pet800}) \\
+    Base / Escape Drive Force & \texttt{forwardAccel} / \texttt{driftEscape} & $2,304$ / $4,916$ & $2.134\times$ jump when $|v_\perp| > 1.2|v_\parallel|$ ($50.19^\circ$) \\
+    Normal Nitro Duration & \texttt{normalBoosterTime} & $3,112\,\text{ms}$ & Single Nitro tank duration ($q^{\text{ps}} = 3$, $1.8598\times$) \\
+    Short-Boost Multiplier & $b(q^{\text{ps}}=2)$ & $2.17828\times$ & $500\,\text{ms}$ window ($b_{44}, b_{50} \in (0, 0.5\,\text{s}]$) \\
+    Dual-Boost Multiplier & $b(q^{\text{ps}}=10)$ & $1.99000\times$ & Manual trigger inside $[t_{\min}, t_{\max}]$ window \\
+    Nitro Gauge Tank Threshold & $G_{\text{tank}}$ & $3,740.0$ & Drift lateral-slip gauge per Nitro tank \\
+    Exceed (\texttt{EX}) Threshold & \texttt{instAccelGaugeMinUsable} & $1,000.0$ & $1.29\times$ ($\ge 200\,\text{km/h}$) or $2.58\times$ ($< 200\,\text{km/h}$) \\
+    Charger Cycle \& Vel-Loss & $N_{\text{chg}}$ / \texttt{minVelLoss} & $4$ tanks / $50.0\,\text{km/h}$ & Awards $+250\,\text{EX}$ on wall graze during $500\,\text{ms}$ drop \\
+    Vehicle Half-Extents & $w_{1/2} \times l_{1/2}$ & $0.7504 \times 0.9518\,\text{m}$ & Oriented bounding box for SAT wall contacts \\
+    3D Finish-Gate Plane & $z_{\text{sf}}$ & $-520.68634\,\text{m}$ & $x \in [130.5, 156.5]\,\text{m},\; y \in [24.0, 33.0]\,\text{m}$ \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+% ============================================================================
+\section{Complete 25-Sector Lap-1 vs.\ Lap-2 Audit of \texttt{CUDA v66}}
+\label{app:sectors}
+% ============================================================================
+
+Table~\ref{tab:sectors} reports the complete $150\,\text{m}$ sector-by-sector split comparison between Lap~1 ($45,632\,\text{ms}$) and flying Lap~2 ($44,560\,\text{ms}$) on \texttt{CUDA~v66} ($90,185.421\,\text{ms}$ exact 3D finish-gate crossing). Excluding the $[0, 300\,\text{m}]$ standing-start acceleration and first-tank build cost ($-989.72\,\text{ms}$), the sum of all sectors where Lap~1 outperforms Lap~2 is $23.61\,\text{ms}$, while Lap~2 outperforms Lap~1 by $110.53\,\text{ms}$ (concentrated in early-lap carry $[300, 600\,\text{m}]$, first-climb pre-\texttt{EX} speed $[900, 1350\,\text{m}]$, and Jump-2 $[3450, 3600\,\text{m}]$).
+
+\begin{table}[h]
+  \centering
+  \caption{Exact $150\,\text{m}$ sector split comparison on \texttt{CUDA~v66} (\texttt{village\_R01}, $L_1 = 3,771.540\,\text{m}$).}
+  \label{tab:sectors}
+  \scriptsize
+  \begin{tabular}{@{}lrrr@{\hspace{1.8em}}lrrr@{}}
+    \toprule
+    \textbf{Sector (m)} & \textbf{L1 (ms)} & \textbf{L2 (ms)} & \textbf{L2$-$L1 (ms)} &
+    \textbf{Sector (m)} & \textbf{L1 (ms)} & \textbf{L2 (ms)} & \textbf{L2$-$L1 (ms)} \\
+    \midrule
+    $[0, 150]$      & $2816.80$ & $1851.97$ & $-964.83$ & $[1950, 2100]$ & $1880.86$ & $1883.39$ & $+2.53$ \\
+    $[150, 300]$    & $1749.05$ & $1724.15$ & $-24.89$  & $[2100, 2250]$ & $1931.69$ & $1931.04$ & $-0.66$ \\
+    $[300, 450]$    & $1725.18$ & $1711.61$ & $-13.57$  & $[2250, 2400]$ & $1822.07$ & $1824.29$ & $+2.22$ \\
+    $[450, 600]$    & $1678.60$ & $1668.08$ & $-10.52$  & $[2400, 2550]$ & $1774.27$ & $1776.08$ & $+1.80$ \\
+    $[600, 750]$    & $1631.12$ & $1632.06$ & $+0.95$   & $[2550, 2700]$ & $1723.82$ & $1724.88$ & $+1.06$ \\
+    $[750, 900]$    & $1632.70$ & $1634.57$ & $+1.87$   & $[2700, 2850]$ & $1720.86$ & $1718.47$ & $-2.38$ \\
+    $[900, 1050]$   & $1934.82$ & $1918.81$ & $-16.01$  & $[2850, 3000]$ & $1745.89$ & $1754.44$ & $+8.55$ \\
+    $[1050, 1200]$  & $1690.31$ & $1678.97$ & $-11.34$  & $[3000, 3150]$ & $1735.78$ & $1729.87$ & $-5.91$ \\
+    $[1200, 1350]$  & $1633.98$ & $1623.72$ & $-10.26$  & $[3150, 3300]$ & $1712.20$ & $1707.31$ & $-4.89$ \\
+    $[1350, 1500]$  & $1741.63$ & $1742.88$ & $+1.25$   & $[3300, 3450]$ & $1972.81$ & $1974.26$ & $+1.45$ \\
+    $[1500, 1650]$  & $1936.44$ & $1934.12$ & $-2.32$   & $[3450, 3600]$ & $1645.09$ & $1616.37$ & $-28.73$ \\
+    $[1650, 1800]$  & $1897.73$ & $1896.89$ & $-0.84$   & $[3600, 3771.5]$ & $2103.52$ & $2105.47$ & $+1.95$ \\
+    $[1800, 1950]$  & $1792.86$ & $1789.76$ & $-3.10$   & \textbf{Total Lap} & $\mathbf{45,632.0}$ & $\mathbf{44,560.0}$ & $\mathbf{-1072.0}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ============================================================================
+\section{Reproducibility Checklist and Artifact Manifest}
+\label{app:repro}
+% ============================================================================
+
+All source code, bit-exact native/GPU kernels, neural teacher checkpoints, and verified trajectory artifacts are organized in the repository under deterministic reproduction commands:
+\begin{itemize}
+  \item \textbf{Bit-Exact Physics Kernels:} \path{experiments/highway/native/sim1636.hpp} (C++20), \path{sim1636.metal} (Apple Metal~4), and \path{cuda/sim1636_cuda.cuh} (CUDA \texttt{--fmad=false}).
+  \item \textbf{Hybrid Evolutionary \& Coordinate Solvers:} \path{experiments/highway/native/cuda/cuda_bridge1636.cu} ($4$-species HBM3 surgical bridge, \texttt{transduceTick}, decoupled $\{0,1,4\}$ transplant, \texttt{dChampProg} ghost-car guard, progressive stage-relay) and \path{experiments/highway/native/coord1636.cpp} (checkpointed multi-core coordinate descent).
+  \item \textbf{Authoritative 2-Pass Verifier \& Canonicalizer:} \path{experiments/highway/native/verify-and-save-1636.mjs} and \path{apps/training-lab/src/kartweb-export.mjs}.
+  \item \textbf{Closed-Loop Neural Distillation:} \path{experiments/training/train-i5gs-neural-teacher.mjs} ($60/68/71\text{-D}$ Fourier + Clean Tube-DAgger) and \path{experiments/training/train-wr1636-neural-teacher.mjs} ($90\text{-D}$ \texttt{ResidualMLP}).
+  \item \textbf{Flagship Verified Record (\texttt{CUDA v66}, $1{:}30.192$ / $90,185.421\,\text{ms}$):} \path{results/wr-1636/record-1636-cuda-v66.json} (\texttt{.trajectory.json}, \texttt{.replay.json}, \texttt{.ksv}) and binary seed \path{experiments/highway/native/cuda_v66_ticks.bin}.
+\end{itemize}
+
+\end{document}

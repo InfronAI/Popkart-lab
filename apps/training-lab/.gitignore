@@ -1,0 +1,12 @@
+node_modules
+data/
+.env
+.env.*
+!.env.example
+output/
+.DS_Store
+*.log
+/public/app.js
+/public/drive.js
+/public/telemetry-scene.js
+/public/race-assets/
