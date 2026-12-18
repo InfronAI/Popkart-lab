@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 10-Core Backward-Sweeping Direct Full-Race Window Optimizer for pure stock-1636 光明骑士 迅.
+ * 10-Core Backward-Sweeping Direct Full-Race Window Optimizer for pure stock-1636 Light Knight Xun.
  *
  * ZERO surrogate error, ZERO open-loop splicing! Every candidate is rolled out cleanly to the real
  * 7,543.081m finish line with hc=0, ar=0, optimizing exactFinishMs directly across overlapping windows.
@@ -126,7 +126,7 @@ async function saveChampion(outPrefix, vehicleId, ticks, exactMs, seedExactMs, m
   })));
   fs.writeFileSync(`${outPrefix}.ksv`, verified.exportKsvBuffer({ playerName: `AI-1636-${sum.finishMs}` }));
   fs.writeFileSync(`${outPrefix}.json`, JSON.stringify({
-    rank: 0, vehicleId, vehicleName: '光明骑士 迅', physicsProfile: `stock-${vehicleId}`, source: 'window-finish-1636',
+    rank: 0, vehicleId, vehicleName: 'Light Knight Xun', physicsProfile: `stock-${vehicleId}`, source: 'window-finish-1636',
     summary: {
       ...sum,
       exactFinishMs: +exactMs.toFixed(3),

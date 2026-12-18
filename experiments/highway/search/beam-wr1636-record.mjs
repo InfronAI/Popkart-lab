@@ -369,7 +369,7 @@ async function saveVerifiedRecord(outPrefix, mixedActions, meta, vehicleId = WR1
 
   const replayJson = sRec.buildWebReplayJson({
     id,
-    label: `${asset.vehicleName} (${asset.vehicleId}) 8ms 破纪录 (${formatTime(sum.finishMs)})`,
+    label: `${asset.vehicleName} (${asset.vehicleId}) 8ms Record Break (${formatTime(sum.finishMs)})`,
     kind: 'wr1636-record',
     vehicleName: asset.vehicleName,
     parityEndPosDiffM: +parityDiffM.toFixed(6),

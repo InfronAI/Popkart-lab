@@ -5,9 +5,9 @@ import { getReplay } from './replays.mjs';
 export class ReferencePath {
   constructor(config, start) {
     const dataset = getReplay(config.referenceId);
-    if (dataset.trackId.toLowerCase() !== config.trackId.toLowerCase()) throw new Error('学习录像和训练赛道不一致');
+    if (dataset.trackId.toLowerCase() !== config.trackId.toLowerCase()) throw new Error('Track mismatch between replay and training session');
     const player = dataset.players[config.referencePlayer];
-    if (!player) throw new Error('录像中没有选择的车手');
+    if (!player) throw new Error('No driver selected in this replay');
     this.hash = `${dataset.hash}:${config.referencePlayer}`;
     if (config.exceedPolicy) {
       this.exceed = referenceExceed(dataset, player);
@@ -23,14 +23,14 @@ export class ReferencePath {
         const distance = Math.hypot(p.x - prev.x, p.z - prev.z, p.y - prev.y);
         if (distance < 0.5) continue; // Discard stationary countdown and duplicate frames.
         const dt = (p.time - prev.time) / 1000;
-        if (dt <= 0 || distance > 100 || distance / dt > 180) throw new Error('录像有跳跃或异常速度，不能作为连续路线学习');
+        if (dt <= 0 || distance > 100 || distance / dt > 180) throw new Error('Video Has Jumps or Abnormal Speed, Cannot Be Used for Continuous Route Learning');
         p.speed = Math.min(150, distance / dt); this.length += distance; p.distance = this.length;
       }
       this.points.push(p);
     }
-    if (this.length < 100 || this.points.length < 20) throw new Error('有效移动轨迹太短，至少需要 100 米');
+    if (this.length < 100 || this.points.length < 20) throw new Error('Valid Movement Trajectory Too Short, At Least 100 Meters Required');
     if (Math.hypot(this.points[0].x - start.x, this.points[0].z - start.z, this.points[0].y - start.y) > 80)
-      throw new Error('录像起点与训练起点相距超过 80 米，不能直接学习这段录像');
+      throw new Error('Video Start Point More Than 80 Meters from Training Start Point, Cannot Directly Learn This Video Segment');
     this.reset();
   }
   reset() { this.cursor = 0; this.current = null; }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Parallel Multi-Beam Free-Line Receding-Horizon 8ms Trajectory Optimizer for stock-1636 光明骑士 迅.
+ * Parallel Multi-Beam Free-Line Receding-Horizon 8ms Trajectory Optimizer for stock-1636 Light Knight Xun.
  *
  * Breaks out of WR00's local minimum:
  *  - Uses short stride (120m ≈ 1.5s) with deep 68% overlap (horizon = 380m ≈ 4.7s, ~600 evals/sec on 8 cores).
@@ -355,7 +355,7 @@ async function saveOutputs(outPrefix, vehicleId, ticks, meta) {
   fs.writeFileSync(`${outPrefix}.ksv`, verified.exportKsvBuffer({ playerName: `AI-1636-${sum.finishMs}` }));
   fs.writeFileSync(`${outPrefix}.json`, JSON.stringify({
     rank: 0, vehicleId,
-    vehicleName: vehicleId === 1636 ? '光明骑士 迅' : String(vehicleId),
+    vehicleName: vehicleId === 1636 ? 'Light Knight Xun' : String(vehicleId),
     physicsProfile: `stock-${vehicleId}`,
     source: 'beam-es-1636',
     summary: {

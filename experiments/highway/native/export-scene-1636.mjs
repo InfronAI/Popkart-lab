@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Export village_R01 static collision surface (2,997 triangles + 13,343 spatial cells),
- * 61 route sections, 1636 光明骑士 迅 exact float32 tuning + post-settle initial state,
+ * 61 route sections, 1636 Light Knight Xun exact float32 tuning + post-settle initial state,
  * and WR00 (direct-90984) reference trace for bit-exact C++20 native simulation.
  */
 import fs from 'node:fs';

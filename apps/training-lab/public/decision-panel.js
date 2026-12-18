@@ -5,34 +5,34 @@ import { driveCueTimes, dualStageAt, dualWindowSample, effectTimeline } from './
 
 const fmt = (n, digits = 3) => Number.isFinite(n) ? n.toFixed(digits) : '—';
 const inputs = [
-  '车速 / 100 m/s',
-  '横向速度 / 30 m/s',
-  '横摆角速度 / 3',
-  '集气比例',
-  '氮气库存 / 3',
-  '漂移状态',
-  '路段进度',
-  '圈数比例',
-  ...[8, 20, 40, 75, 120].flatMap((m) => [m + ' m 横向', m + ' m 前向']),
-  ...[-1.3, -0.8, -0.4, 0, 0.4, 0.8, 1.3].map((a) => a + ' rad 墙距 / 45 m'),
-  '左侧接地',
-  '中央接地',
-  '右侧接地',
-  'EX 能量比例', 'EX 可释放', 'EX 加速中', '示范释放位置', '示范释放前能量比例',
+  'Speed / 100 m/s',
+  'Lateral speed / 30 m/s',
+  'Yaw rate / 3',
+  'Nitro charge ratio',
+  'Nitro stock / 3',
+  'Drift status',
+  'Segment progress',
+  'Lap ratio',
+  ...[8, 20, 40, 75, 120].flatMap((m) => [m + ' m lateral', m + ' m Forward']),
+  ...[-1.3, -0.8, -0.4, 0, 0.4, 0.8, 1.3].map((a) => a + ' rad Wall Dist / 45 m'),
+  'Left Grounded',
+  'Center Grounded',
+  'Right Grounded',
+  'EX Energy Ratio', 'EX Ready', 'EX Accelerating', 'Demo Release Pos', 'Demo Pre-Release Energy Ratio',
 ];
-const groups = { 0: '车辆状态', 8: '路线前视', 18: '墙距射线', 25: '地面探测' };
+const groups = { 0: 'Vehicle State', 8: 'Route Forward View', 18: 'Wall Distance Ray', 25: 'Ground Detection' };
 const rewards = [
-  ['progress', '赛道进度', '每步进度变化限制在 ±15 米，再乘进度权重'],
-  ['time', '每步耗时', '每执行一次决策扣 0.006'],
-  ['collision', '碰撞', '新增碰撞次数 × 碰撞罚分'],
-  ['referenceLine', '参考路线偏差', '按距参考线的米数扣分，误差计至 20 米'],
-  ['referenceSpeed', '参考速度偏差', '按与参考点的水平速度差扣分，误差计至 100 m/s'],
-  ['terminal', '回合结束', '完赛加 20，其他终止扣 5'],
+  ['progress', 'Track Progress', 'Progress Change Per Step Limited to ±15 m, then multiplied by Progress Weight'],
+  ['time', 'Time Per Step', 'Deduct 0.006 Per Decision Executed'],
+  ['collision', 'Collisions', 'New Collisions × Collision Penalty'],
+  ['referenceLine', 'Reference Route Deviation', 'Deduct points by meters from reference line, error up to 20 m'],
+  ['referenceSpeed', 'Reference Speed Deviation', 'Deduct points by horizontal speed difference from reference point, error up to 100 m/s'],
+  ['terminal', 'Round End', 'Finish +20, Other Terminate -5'],
 ];
 export { rewards as rewardDimensions, rewardText };
 const optionalRewards = new Set(['referenceLine', 'referenceSpeed']);
 const signedReward = n => Number.isFinite(n) ? (n > 0 ? '+' : '') + fmt(n, 4) : '—';
-const rewardText = (parts, key) => parts?.[key] === null ? '未计入' : signedReward(parts?.[key]);
+const rewardText = (parts, key) => parts?.[key] === null ? 'Not Counted' : signedReward(parts?.[key]);
 
 // Older traces store the signed contribution but not the raw measurement. In
 // that case only the capped, scoring quantity can be recovered from the weight.
@@ -42,36 +42,36 @@ export function rewardCalculations(decision, config, match) {
   const number = value => String(Number(value.toFixed(4)));
   const text = {};
   if (Number.isFinite(progress)) {
-    text.progress = '进度限 ±15 米，再乘 ' + progress;
+    text.progress = 'Progress Limit ±15 m, then multiplied by ' + progress;
     if (progress > 0 && Number.isFinite(parts?.progress))
-      text.progress = '计分进度 ' + number(parts.progress / progress) + ' 米 × ' + progress + '（限 ±15 米）';
+      text.progress = 'Scoring Progress ' + number(parts.progress / progress) + ' m × ' + progress + '(Limit ±15 m)';
   }
   if (Number.isFinite(penalty)) {
     const count = -parts?.collision / penalty;
-    text.collision = penalty === 0 ? '每次碰撞扣 0 分' : '每次碰撞扣 ' + penalty + ' 分';
+    text.collision = penalty === 0 ? '0 points per collision' : 'Deduct per collision ' + penalty + ' points';
     if (Number.isFinite(parts?.collision) && Number.isFinite(count) && Math.abs(count - Math.round(count)) < 1e-8)
-      text.collision = '新增 ' + Math.round(count) + ' 次 × (−' + penalty + ')';
+      text.collision = 'New ' + Math.round(count) + ' times × (−' + penalty + ')';
   }
   function referenceTerm(key, measured, cap, divisor, factor, unit) {
     const multiplier = factor === 1 ? '' : ' × 0.25';
-    const weightLabel = Number.isFinite(weight) ? String(weight) : '模仿权重';
-    const rule = '−' + weightLabel + multiplier + ' × 计分偏差 / ' + divisor;
-    if (parts?.[key] === null) return '本步未计入示范奖励';
-    if (!Number.isFinite(parts?.[key]) || !Number.isFinite(weight)) return rule + '（限 ' + cap + ' ' + unit + '）';
+    const weightLabel = Number.isFinite(weight) ? String(weight) : 'Imitation Weight';
+    const rule = '−' + weightLabel + multiplier + ' × Scoring deviation / ' + divisor;
+    if (parts?.[key] === null) return 'Demo Reward Not Counted This Step';
+    if (!Number.isFinite(parts?.[key]) || !Number.isFinite(weight)) return rule + '(Limit ' + cap + ' ' + unit + ')';
     const exact = match?.inRange && match.sampleTime === decision.endMs && Number.isFinite(measured) &&
       Math.abs(parts[key] + weight * factor * Math.min(cap, measured) / divisor) < 1e-9;
-    if (!exact && weight === 0) return '模仿权重为 0';
+    if (!exact && weight === 0) return 'Imitation Weight is 0';
     const value = exact ? measured : -parts[key] * divisor / (weight * factor);
     const amount = exact && value > cap ? number(value) + ' → ' + cap : number(value);
-    return (exact ? '实测偏差 ' : '计分偏差 ') + amount + ' ' + unit + '，−' + weightLabel + multiplier +
+    return (exact ? 'Measured deviation ' : 'Scoring deviation ') + amount + ' ' + unit + ', −' + weightLabel + multiplier +
       ' × ' + number(Math.min(cap, value)) + ' / ' + divisor;
   }
-  text.referenceLine = referenceTerm('referenceLine', match?.deviation, 20, 5, 1, '米');
+  text.referenceLine = referenceTerm('referenceLine', match?.deviation, 20, 5, 1, 'm');
   const speedError = match ? Math.abs(match.actualSpeed - match.referenceSpeed) / 3.6 : undefined;
   text.referenceSpeed = referenceTerm('referenceSpeed', speedError, 100, 50, 0.25, 'm/s');
-  if (parts?.terminal === 20) text.terminal = '本步完赛，加 20';
-  else if (parts?.terminal === -5) text.terminal = '本步未完赛终止，扣 5';
-  else if (parts?.terminal === 0) text.terminal = '本步未终止，计 0（完赛 +20，其他终止 −5）';
+  if (parts?.terminal === 20) text.terminal = 'Finish This Step, +20';
+  else if (parts?.terminal === -5) text.terminal = 'Incomplete run. Deduct 5 points';
+  else if (parts?.terminal === 0) text.terminal = 'Not Terminated This Step, Count 0 (Finish +20, Other Terminate -5)';
   return text;
 }
 
@@ -113,7 +113,7 @@ export function el(tag, cls, t) {
 
 function fillEventPicker(picker, run) {
   picker.hidden = true;
-  picker.replaceChildren(new Option('定位回放事件…', ''));
+  picker.replaceChildren(new Option('Locating Replay Event…', ''));
   if (!run) return;
   const cues = driveCueTimes(run);
   const hasInventory = run.nitroInventory?.length || run.columns?.includes('nitroStock');
@@ -124,20 +124,20 @@ function fillEventPicker(picker, run) {
   const widest = comparison && comparison.hash === run.signature?.referenceHash
     ? comparison.samples.reduce((best, row) => row[5] && (!best || row[3] > best[3]) ? row : best, null) : null;
   const groups = [
-    ['最后一次有效推进', run.result?.reason === 'stuck' && Number.isFinite(run.run?.lastProgressAt) ? [run.run.lastProgressAt] : []],
-    ['示范走线偏差最大', widest ? [widest[0]] : []],
-    ['EX 加速生效', (effectTimeline(run)?.exceed ?? []).filter(([, active]) => active).map(([ms]) => ms)],
-    ['漂移开始', cues.drifts], ['氮气入库', cues.stockGains],
-    hasInventory ? ['氮气扣罐', cues.nitro] : ['喷射开始', effectTimeline(run)?.nitro ?? []],
-    ['双重加速准备窗口', starts('ready')], ['双重加速启动', starts('dual')],
-    ['准备结束未启动', (effectTimeline(run)?.missedDual ?? []).map(([t]) => t)],
-    ['车辆触地', (run.landingContacts ?? []).map(([time]) => time)],
-    ['碰撞扣分决策', penalties, 'reward-tab'],
+    ['Last Valid Push', run.result?.reason === 'stuck' && Number.isFinite(run.run?.lastProgressAt) ? [run.run.lastProgressAt] : []],
+    ['Max Demo Line Deviation', widest ? [widest[0]] : []],
+    ['EX Acceleration Active', (effectTimeline(run)?.exceed ?? []).filter(([, active]) => active).map(([ms]) => ms)],
+    ['Drift Start', cues.drifts], ['Nitro In-Tank', cues.stockGains],
+    hasInventory ? ['Nitro Tank Deducted', cues.nitro] : ['Boost Start', effectTimeline(run)?.nitro ?? []],
+    ['Dual Boost Ready Window', starts('ready')], ['Dual Boost Activate', starts('dual')],
+    ['Ready End Not Activated', (effectTimeline(run)?.missedDual ?? []).map(([t]) => t)],
+    ['Vehicle Grounded', (run.landingContacts ?? []).map(([time]) => time)],
+    ['Collision Penalty Decision', penalties, 'reward-tab'],
   ];
   for (const [label, times, panel] of groups) {
     if (!times.length) continue;
     const group = document.createElement('optgroup');
-    group.label = label + ' · ' + times.length + ' 次';
+    group.label = label + ' · ' + times.length + ' times';
     for (const ms of times) {
       const seconds = ((ms % 60000) / 1000).toFixed(3).padStart(6, '0');
       const option = new Option(label + ' · ' + Math.floor(ms / 60000) + ':' + seconds, String(ms));
@@ -155,14 +155,14 @@ export function dualWindowFeedback(run, stage, time) {
   const { row, previous, minSpeed } = reading;
   const [, remaining, speed, state, code, releasedAt] = row;
   const parts = [];
-  if (stage.kind === 'ready') parts.push('窗口余 ' + remaining + ' ms');
+  if (stage.kind === 'ready') parts.push('Window remaining ' + remaining + ' ms');
   if (stage.kind === 'missed') {
-    if (Number.isFinite(releasedAt)) parts.push((releasedAt / 1000).toFixed(3) + ' 秒松油门，中止喷射');
-    else if ((state === 3 || state === 4) && code === 4 && speed < minSpeed) parts.push('车速低于转换门槛');
-    else if (code === 3) parts.push('已超过转换时限');
-    if (previous) parts.push('上一物理帧窗口余 ' + previous[1] + ' ms');
+    if (Number.isFinite(releasedAt)) parts.push((releasedAt / 1000).toFixed(3) + ' seconds throttle release, abort boost');
+    else if ((state === 3 || state === 4) && code === 4 && speed < minSpeed) parts.push('Speed below transition threshold');
+    else if (code === 3) parts.push('Transition Time Limit Exceeded');
+    if (previous) parts.push('Previous physics frame window remaining ' + previous[1] + ' ms');
   }
-  parts.push('判定车速 ' + speed.toFixed(1) + ' km/h，门槛 ' + minSpeed + ' km/h');
+  parts.push('Judged speed ' + speed.toFixed(1) + ' km/h, threshold ' + minSpeed + ' km/h');
   return parts.join(' · ');
 }
 
@@ -186,110 +186,110 @@ export function decisionFeedback(run, decision, clock) {
   const action = run.controls?.definitions?.[decision.action];
   if (action?.exceed) {
     const pose = run.poses?.[atTime(run.poses, clock)];
-    const status = pose?.[0] > decision.timeMs && (pose[8] & 32768) ? 'EX 已生效' : '已选择 EX';
-    const cue = decision.exceedHintRate === 0 ? ' · EX 位置提示已关闭' : '';
-    return status + ' · 决策时能量 ' + fmt(decision.observation[28] * 100, 1) + '%' + cue;
+    const status = pose?.[0] > decision.timeMs && (pose[8] & 32768) ? 'EX Active' : 'EX Selected';
+    const cue = decision.exceedHintRate === 0 ? ' · EX Pos Hint Off' : '';
+    return status + ' · Energy at Decision ' + fmt(decision.observation[28] * 100, 1) + '%' + cue;
   }
   if (action?.boost) {
     const commands = run.controls.commands;
     for (let i = atTime(commands, decision.timeMs, 'timeMs'); i >= 0 && commands[i].timeMs === decision.timeMs; i--) {
       const { kind, stockBefore, stockAfter } = commands[i];
       if (kind !== 'use-item-or-booster') continue;
-      if (!Number.isInteger(stockBefore) || !Number.isInteger(stockAfter)) return '已发出放氮指令 · 缺少扣罐记录';
+      if (!Number.isInteger(stockBefore) || !Number.isInteger(stockAfter)) return 'Nitro Release Command Issued · Missing Tank Deduction Record';
       if (stockAfter < stockBefore) {
-        if (clock < decision.timeMs + 16) return '发出放氮指令 · 指令前库存 ' + stockBefore + ' 罐';
-        return '放氮已扣罐 · 库存 ' + stockBefore + ' → ' + stockAfter;
+        if (clock < decision.timeMs + 16) return 'Nitro Release Command Issued · Stock before command ' + stockBefore + ' can';
+        return 'Nitro Released Tank Deducted · Stock ' + stockBefore + ' → ' + stockAfter;
       }
-      return stockBefore === 0 ? '空罐尝试 · 发出指令时库存为 0' : '本次指令未扣罐 · 库存 ' + stockBefore;
+      return stockBefore === 0 ? 'Empty can attempt · Stock at Command Time is 0' : 'Instruction not consumed · Stock ' + stockBefore;
     }
-    return '已选择放氮 · 缺少指令记录';
+    return 'Nitro release selected · Missing instruction';
   }
   const pose = run.poses?.[atTime(run.poses, clock)];
   if (!action?.drift) return action && pose?.[0] >= decision.timeMs && (pose[8] & 128)
-    ? '车辆正在漂移 · 本步未选择漂移动作' : '';
+    ? 'Drifting · No drift selected this step' : '';
   const first = run.nitroInventory?.[atTime(run.nitroInventory, decision.timeMs)];
   const now = run.nitroInventory?.[atTime(run.nitroInventory, clock)];
-  const state = !pose || pose[0] < decision.timeMs || !Number.isInteger(pose[8]) ? '缺少本步姿态' :
-    pose[8] & 128 ? '车辆正在漂移' : pose[0] === decision.timeMs ? '等待本步物理反馈' : '当前未进入漂移';
+  const state = !pose || pose[0] < decision.timeMs || !Number.isInteger(pose[8]) ? 'Pose missing for this step' :
+    pose[8] & 128 ? 'Drifting' : pose[0] === decision.timeMs ? 'Waiting for physics feedback this step' : 'Not currently in drift';
   return Number.isFinite(first?.[2]) && Number.isFinite(now?.[2])
-    ? state + ' · 本步集气 ' + first[2] + '% → ' + now[2] + '%' : state;
+    ? state + ' · Nitro charge this step ' + first[2] + '% → ' + now[2] + '%' : state;
 }
 
 export function policyOrigin(task) {
   if (!task) return '—';
-  if (task.parentId) return '继承「' + (task.parentName || task.parentId) + '」的' +
-    (task.parentCheckpoint === 'best' ? '最佳' : '最近') + '检查点';
+  if (task.parentId) return 'Inherit from ”' + (task.parentName || task.parentId) + '”' +
+    (task.parentCheckpoint === 'best' ? 'Best' : 'Recent') + 'Checkpoint';
   if (task.initialPolicy === 'imported') return task.importedTraining
-    ? '导入模型 · ' + task.importedTraining : '从模型文件载入权重';
+    ? 'Import model · ' + task.importedTraining : 'Load weights from model file';
   if (task.initialPolicy === 'seeded' && task.exceedImitation) {
     const s = task.exceedImitation;
-    return '随机初始化 · 种子 ' + task.config.seed + ' · 示范释放样本 ' + s.releaseLabels +
-      ' 个，其他就绪样本 ' + s.otherReadyLabels + ' 个，EX 输出模仿更新 ' + s.batches + ' 批';
+    return 'Random initialization · Seed ' + task.config.seed + ' · Demonstration release sample ' + s.releaseLabels +
+      ' samples, other ready samples ' + s.otherReadyLabels + ' samples, EX output imitation update ' + s.batches + ' Batch';
   }
-  if (task.initialPolicy === 'seeded') return '随机初始化 · 种子 ' + task.config.seed;
-  return '旧任务未记录初始化来源';
+  if (task.initialPolicy === 'seeded') return 'Random initialization · Seed ' + task.config.seed;
+  return 'Old task did not record initialization source';
 }
 
 export function createDecisionPanel(root, onSeek, { stepButtons = true } = {}) {
   root.innerHTML = `          <div class="panelhead">
-            <h2>决策参数</h2>
+            <h2>Decision parameters</h2>
             <span class="meta" id="strategy">—</span>
           </div>
           <div class="decision-body">
-            <select id="event-picker" aria-label="按回放事件定位决策" hidden></select>
+            <select id="event-picker" aria-label="Locate decision by replay event" hidden></select>
             <p id="decision-time" class="decision-time"></p>
             <div class="tracked">
-              <div><label>执行动作</label><strong id="action">—</strong></div>
-              <div><label>选中概率</label><b id="prob">—</b></div>
+              <div><label>Execute action</label><strong id="action">—</strong></div>
+              <div><label>Selection probability</label><b id="prob">—</b></div>
             </div>
             <p id="action-feedback" class="decision-time" hidden></p>
             <div id="dual-stage-review" hidden><p id="dual-stage-times" class="decision-time"></p>
               <p id="dual-window-feedback" class="decision-time" hidden></p>
-              <button id="dual-stage-origin" type="button" class="button small" hidden>回看本罐放氮决策</button></div>
-            <div class="tabs" role="group" aria-label="决策数据">
-              <button id="out-tab" aria-pressed="true">动作分布</button
-              ><button id="in-tab" aria-pressed="false">观测输入 · 28</button>
-              <button id="reward-tab" aria-pressed="false">奖励明细</button>
-              <button id="policy-tab" aria-pressed="false">策略来源</button>
+              <button id="dual-stage-origin" type="button" class="button small" hidden>Review nitro release decision for this charge</button></div>
+            <div class="tabs" role="group" aria-label="Decision data">
+              <button id="out-tab" aria-pressed="true">Action distribution</button
+              ><button id="in-tab" aria-pressed="false">Observation input · 28</button>
+              <button id="reward-tab" aria-pressed="false">Reward details</button>
+              <button id="policy-tab" aria-pressed="false">Policy source</button>
             </div>
-            <div class="decision-scroll" tabindex="0" aria-label="决策参数列表">
+            <div class="decision-scroll" tabindex="0" aria-label="Decision parameter list">
               <div id="outputs"></div>
               <div id="inputs" hidden></div>
               <div id="reward-parts" hidden><p id="reward-notice" class="decision-time" hidden></p></div>
               <div id="policy-info" hidden>
                 <p id="policy-shape"></p><p id="ex-cue-reading" hidden></p>
-                <dl><dt>任务初始策略</dt><dd id="policy-origin"></dd></dl>
-                <a id="ex-collision-link" hidden>查看碰撞路段与 EX 操作对照 ↗</a>
-                <details id="ex-evaluation" hidden><summary>无 EX 提示评估</summary>
-                  <table><thead><tr><th>起点偏移</th><th>完赛用时</th><th>碰撞</th><th>EX 生效</th></tr></thead><tbody id="ex-eval-rows"></tbody></table>
+                <dl><dt>Task initial policy</dt><dd id="policy-origin"></dd></dl>
+                <a id="ex-collision-link" hidden>View collision segments and EX operation comparison ↗</a>
+                <details id="ex-evaluation" hidden><summary>No EX hint evaluation</summary>
+                  <table><thead><tr><th>Start offset</th><th>Finish time</th><th>Collisions</th><th>EX active</th></tr></thead><tbody id="ex-eval-rows"></tbody></table>
                 </details>
-                <details id="first-training"><summary>首个训练决策</summary><p id="first-source"></p>
-                  <dl id="first-readings"><dt>路线引导建议</dt><dd id="first-guide"></dd>
-                    <dt>采样执行动作</dt><dd id="first-action"></dd>
-                    <dt>首步总奖励</dt><dd id="first-reward"></dd>
-                    <dt>参考路线偏差项</dt><dd id="first-line"></dd>
-                    <dt>参考速度偏差项</dt><dd id="first-speed"></dd></dl></details>
-                <details id="first-drift" hidden><summary>首轮漂移采样</summary>
+                <details id="first-training"><summary>First training decision</summary><p id="first-source"></p>
+                  <dl id="first-readings"><dt>Route guidance suggestion</dt><dd id="first-guide"></dd>
+                    <dt>Sample execution action</dt><dd id="first-action"></dd>
+                    <dt>First step total reward</dt><dd id="first-reward"></dd>
+                    <dt>Reference route deviation term</dt><dd id="first-line"></dd>
+                    <dt>Reference speed deviation term</dt><dd id="first-speed"></dd></dl></details>
+                <details id="first-drift" hidden><summary>First drift sample</summary>
                   <p id="drift-practice-source"></p>
-                  <dl><dt>首轮选择漂移</dt><dd id="drift-practice-total"></dd>
-                    <dt>示范亮起 Shift</dt><dd id="drift-practice-matches"></dd>
-                    <dt>亮键处的漂移决策</dt><dd id="drift-practice-samples"></dd>
-                    <dt>亮键处左右漂移合计概率</dt><dd id="drift-practice-chance"></dd></dl></details>
-                <a id="drift-study-link" hidden>查看漂移引导对照实验 ↗</a>
-                <dl><dt>当前决策引导</dt><dd id="policy-guide"></dd>
-                  <dt>建议动作概率</dt><dd id="policy-chance"></dd>
-                  <dt>网络首选动作</dt><dd id="policy-choice"></dd></dl>
+                  <dl><dt>First drift selection</dt><dd id="drift-practice-total"></dd>
+                    <dt>Demonstration lights up Shift</dt><dd id="drift-practice-matches"></dd>
+                    <dt>Drift decision at light up</dt><dd id="drift-practice-samples"></dd>
+                    <dt>Total probability of left and right drift at light up</dt><dd id="drift-practice-chance"></dd></dl></details>
+                <a id="drift-study-link" hidden>View drift guidance comparison experiment ↗</a>
+                <dl><dt>Current decision guidance</dt><dd id="policy-guide"></dd>
+                  <dt>Suggested action probability</dt><dd id="policy-chance"></dd>
+                  <dt>Network preferred action</dt><dd id="policy-choice"></dd></dl>
                 <div id="policy-reference" hidden>
-                  <dl><dt>训练示范</dt><dd><a id="policy-reference-link"></a><span id="policy-reference-missing"></span></dd>
-                    <dt>最近评估走线偏差</dt><dd id="policy-deviation"></dd></dl>
-                  <p>示范提供前方路线点。PPO 按走线偏差和速度差计算参考奖励。</p>
+                  <dl><dt>Training demonstration</dt><dd><a id="policy-reference-link"></a><span id="policy-reference-missing"></span></dd>
+                    <dt>Recent evaluation trajectory deviation</dt><dd id="policy-deviation"></dd></dl>
+                  <p>Demonstration provides forward route points. PPO calculates reference reward based on trajectory deviation and speed difference.</p>
                 </div>
               </div>
             </div>
             <div class="smallstats">
-              <div><label>价值 V(s)</label><b id="value">—</b></div>
-              <div><label>单步奖励</label><b id="reward">—</b></div>
-              <div><label>策略熵 (nat)</label><b id="entropy">—</b></div>
+              <div><label>Value V(s)</label><b id="value">—</b></div>
+              <div><label>Single step reward</label><b id="reward">—</b></div>
+              <div><label>Policy entropy (nat)</label><b id="entropy">—</b></div>
             </div>
           </div>
 `;
@@ -306,7 +306,7 @@ export function createDecisionPanel(root, onSeek, { stepButtons = true } = {}) {
   };
   const show = (id, value) => { $(id).textContent = value; };
   const oh = el('div', 'dist-row tablehead');
-  for (const label of ['动作', '', '概率', 'Logit']) oh.append(el('span', 'num', label));
+  for (const label of ['Action', '', 'Probability', 'Logit']) oh.append(el('span', 'num', label));
   $('outputs').append(oh);
   const bars = Array.from({ length: policyNames.length }, () => {
     const row = el('div', 'dist-row'),
@@ -329,10 +329,10 @@ export function createDecisionPanel(root, onSeek, { stepButtons = true } = {}) {
     return v;
   });
   const rewardTable = document.createElement('table');
-  rewardTable.setAttribute('aria-label', '各维度奖励贡献');
+  rewardTable.setAttribute('aria-label', 'Reward contribution per dimension');
   $('reward-parts').append(rewardTable);
   const head = rewardTable.createTHead().insertRow();
-  const titles = ['奖励维度', '本步', '整局'].map(title => {
+  const titles = ['Reward dimension', 'This step', 'Full game'].map(title => {
     const th = el('th', '', title);
     th.scope = 'col'; head.append(th);
     return th;
@@ -346,7 +346,7 @@ export function createDecisionPanel(root, onSeek, { stepButtons = true } = {}) {
     label.append(el('span', '', name), document.createElement('br'), calculation);
     return { key, meaning, calculation, value: row.insertCell(), sum: row.insertCell() };
   });
-  const foot = rewardTable.createTFoot().insertRow(), totalLabel = el('th', '', '总奖励');
+  const foot = rewardTable.createTFoot().insertRow(), totalLabel = el('th', '', 'Total reward');
   totalLabel.scope = 'row'; foot.append(totalLabel);
   const stepTotal = foot.insertCell(), runTotal = foot.insertCell();
   let summary;
@@ -367,8 +367,8 @@ export function createDecisionPanel(root, onSeek, { stepButtons = true } = {}) {
   let lastDecision, lastRun, lastId, lastLive, lastEnd, lastTask, steps, previous, next, currentIndex, currentRows;
   if (onSeek && stepButtons) {
     steps = el('div', 'decision-steps');
-    previous = el('button', 'button small', '上一决策');
-    next = el('button', 'button small', '下一决策');
+    previous = el('button', 'button small', 'Previous decision');
+    next = el('button', 'button small', 'Next decision');
     previous.onclick = () => onSeek(currentRows[currentIndex - 1].timeMs);
     next.onclick = () => onSeek(currentRows[currentIndex + 1].timeMs);
     steps.append(previous, next); root.append(steps);
@@ -387,19 +387,19 @@ export function createDecisionPanel(root, onSeek, { stepButtons = true } = {}) {
       actionNames = run?.actions || policyNames.slice(0, task?.config?.exceedPolicy ? 15 : 12);
     const hasEx = run ? run.signature?.action === 'kart-ex-15-v1' : !!task?.config?.exceedPolicy;
     const obsCount = hasEx ? 33 : 28;
-    show('in-tab', '观测输入 · ' + obsCount);
-    show('policy-shape', 'Actor–Critic。' + obsCount + ' 项观测经过两层 32 单元 tanh 网络，输出 ' +
-      (hasEx ? 15 : 12) + ' 个动作的分数和一个状态价值。' +
-      (hasEx ? 'EX 就绪后可选择直行、左转或右转释放。' : '') +
-      (Number.isFinite(d?.exceedHintRate) ? (d.deterministic ? '本次评估关闭 EX 位置和示范能量提示。' :
-        '本步训练提示保留率 ' + Math.round(d.exceedHintRate * 100) + '%。') : '') +
-      (run?.exceedReferenceSource === 'human-input' ? 'EX 示范取自玩家按键及释放前能量。' :
-        run?.exceedReferenceSource === 'ksv-status' ? 'EX 示范取自 KSV 加速状态的起点。' : ''));
+    show('in-tab', 'Observation input · ' + obsCount);
+    show('policy-shape', 'Actor–Critic.' + obsCount + ' Observations pass through two layers of 32-unit tanh networks, outputting ' +
+      (hasEx ? 15 : 12) + ' scores for actions and a state value.' +
+      (hasEx ? 'When EX is ready, you can choose to release straight, left, or right.' : '') +
+      (Number.isFinite(d?.exceedHintRate) ? (d.deterministic ? 'This evaluation turns off EX position and demonstration energy hints.' :
+        'This step training hint retention rate ' + Math.round(d.exceedHintRate * 100) + '%.') : '') +
+      (run?.exceedReferenceSource === 'human-input' ? 'EX demonstration is taken from player input and pre-release energy.' :
+        run?.exceedReferenceSource === 'ksv-status' ? 'EX demo taken from KSV acceleration start.' : ''));
     const hasCueRecord = typeof d?.referenceHadExceedCue === 'boolean';
     $('ex-cue-reading').hidden = !hasCueRecord;
     if (hasCueRecord) show('ex-cue-reading', d.referenceHadExceedCue
-      ? '本步匹配到示范释放位置，' + (d.observation[31] ? '模型收到位置提示。' : '位置提示已隐藏。')
-      : '本步未匹配到示范释放位置。');
+      ? 'This step matched demo release position,' + (d.observation[31] ? 'Model received position prompt.' : 'Position prompt hidden.')
+      : 'This step did not match demo release position.');
     const misses = effectTimeline(run)?.missedDual;
     const missed = misses?.[atTime(misses, clock)];
     const stage = dualStageAt(run, clock) ?? (missed && clock - missed[0] < 500 ? missed[1] : null);
@@ -407,10 +407,10 @@ export function createDecisionPanel(root, onSeek, { stepButtons = true } = {}) {
       reviewedStage = stage; reviewedRun = run; reviewedLive = live;
       review.hidden = !stage;
       if (stage) {
-        const stamp = ms => (ms / 1000).toFixed(3) + ' 秒';
-        const ready = stage.ready == null ? (stage.kind === 'ready' ? '准备窗口内' : '') : stamp(stage.ready) + ' 进入准备窗口';
-        const active = stage.kind === 'missed' ? stamp(stage.start) + ' 准备结束，未启动' : stage.kind === 'dual' ? (stage.start == null ? '双重加速中' : stamp(stage.start) + ' 双重加速启动') : '';
-        show('dual-stage-times', [stage.ignition != null ? stamp(stage.ignition) + ' 氮气点火' : '', ready, active].filter(Boolean).join(' · '));
+        const stamp = ms => (ms / 1000).toFixed(3) + ' s';
+        const ready = stage.ready == null ? (stage.kind === 'ready' ? 'In ready window' : '') : stamp(stage.ready) + ' Enter ready window';
+        const active = stage.kind === 'missed' ? stamp(stage.start) + ' Ready end, not started' : stage.kind === 'dual' ? (stage.start == null ? 'Double boost active' : stamp(stage.start) + ' Dual Boost Activate') : '';
+        show('dual-stage-times', [stage.ignition != null ? stamp(stage.ignition) + ' Nitro ignition' : '', ready, active].filter(Boolean).join(' · '));
         originTime = !live && onSeek ? boostDecisionTime(run, stage.ignition) : null;
         originButton.hidden = originTime == null;
       }
@@ -432,7 +432,7 @@ export function createDecisionPanel(root, onSeek, { stepButtons = true } = {}) {
       $('ex-evaluation').hidden = !episodes.length;
       $('ex-eval-rows').replaceChildren(...episodes.map(e => {
         const row = document.createElement('tr');
-        for (const value of [e.startOffset.toFixed(1) + ' m', e.completed ? (e.timeMs / 1000).toFixed(3) + ' s' : '未完赛',
+        for (const value of [e.startOffset.toFixed(1) + ' m', e.completed ? (e.timeMs / 1000).toFixed(3) + ' s' : 'Not finished',
           e.collisions, e.exceedReleases]) row.insertCell().textContent = value;
         return row;
       }));
@@ -440,13 +440,13 @@ export function createDecisionPanel(root, onSeek, { stepButtons = true } = {}) {
       $('first-training').hidden = !task || run?.run?.phase === 'drift-study';
       $('first-readings').hidden = !initial;
       show('first-source', initial
-        ? (first.source === 'verified-seed' ? '种子复算 · 已核对首轮 ' + first.verifiedSteps + ' 步' : '训练时记录') +
-          ' · 第 0 步 · ' + initial.timeMs + '–' + initial.endMs + ' ms'
-        : task?.steps ? '此任务未保存首步决策。' : '等待第一次训练采样。');
+        ? (first.source === 'verified-seed' ? 'Seed recalculation · First round verified ' + first.verifiedSteps + ' Step' : 'Record during training') +
+          ' · Step 0 · ' + initial.timeMs + '–' + initial.endMs + ' ms'
+        : task?.steps ? 'This task did not save first step decision.' : 'Waiting for first training sample.');
       if (initial) {
         const raw = networkProbabilities(initial, first.guidance), chance = i => fmt(initial.probabilities[i] * 100, 1) + '%';
-        show('first-guide', policyNames[initial.guide] + (raw ? ' · 网络 ' + fmt(raw[initial.guide] * 100, 1) +
-          '% → 引导后 ' + chance(initial.guide) : ''));
+        show('first-guide', policyNames[initial.guide] + (raw ? ' · Network ' + fmt(raw[initial.guide] * 100, 1) +
+          '% → After guidance ' + chance(initial.guide) : ''));
         show('first-action', policyNames[initial.action] + ' · ' + chance(initial.action));
         show('first-reward', signedReward(initial.reward));
         show('first-line', rewardText(initial.rewardParts, 'referenceLine'));
@@ -461,28 +461,28 @@ export function createDecisionPanel(root, onSeek, { stepButtons = true } = {}) {
       if (task?.hasDriftStudy) studyLink.href = './drift-study.html?task=' + encodeURIComponent(task.id);
       $('first-drift').hidden = !practice;
       if (practice) {
-        show('drift-practice-source', (practice.source === 'verified-seed' ? '种子复算，经首轮指标核对。' : '训练时记录。') +
-          '每次决策按执行前的车辆位置匹配一个示范帧。');
-        show('drift-practice-total', practice.driftSteps + ' / ' + practice.steps + ' 次决策');
-        show('drift-practice-matches', practice.shift + ' / ' + practice.matched + ' 次已匹配决策');
-        show('drift-practice-samples', '引导建议 ' + practice.suggested + ' 次 · 实际采样 ' + practice.sampled + ' 次');
-        show('drift-practice-chance', practice.shift ? '平均 · 网络 ' + fmt(practice.rawMean * 100, 2) +
-          '% → 引导后 ' + fmt(practice.guidedMean * 100, 2) + '%' : '无亮键样本');
+        show('drift-practice-source', (practice.source === 'verified-seed' ? 'Seed recalculation, verified by first round metrics.' : 'Record during training.') +
+          'Each decision matches a demo frame based on vehicle position before execution.');
+        show('drift-practice-total', practice.driftSteps + ' / ' + practice.steps + ' Decision count');
+        show('drift-practice-matches', practice.shift + ' / ' + practice.matched + ' Matched decision count');
+        show('drift-practice-samples', 'Guidance suggestion ' + practice.suggested + ' Count · Actual sample ' + practice.sampled + ' times');
+        show('drift-practice-chance', practice.shift ? 'Average · Network ' + fmt(practice.rawMean * 100, 2) +
+          '% → After guidance ' + fmt(practice.guidedMean * 100, 2) + '%' : 'No highlighted key sample');
       }
       $('policy-reference').hidden = !config?.referenceId;
       if (config?.referenceId) {
         const link = $('policy-reference-link');
         link.hidden = !reference;
-        show('policy-reference-missing', reference ? '' : '录像库未找到 ' + config.referenceId);
+        show('policy-reference-missing', reference ? '' : 'Replay library not found ' + config.referenceId);
         if (reference) {
           const player = reference.players.find(p => p.index === config.referencePlayer);
-          link.textContent = reference.filename + ' · ' + (player?.name || '车手 ' + (config.referencePlayer + 1));
+          link.textContent = reference.filename + ' · ' + (player?.name || 'Driver ' + (config.referencePlayer + 1));
           link.href = (location.pathname.endsWith('/telemetry.html') ? './' : '') + '#replay-' + reference.id;
         }
         const measured = (task.evaluation?.episodes || []).filter(e => e.referenceSamples > 0 && Number.isFinite(e.referenceErrorMeters));
         const samples = measured.reduce((sum, e) => sum + e.referenceSamples, 0);
         const distance = measured.reduce((sum, e) => sum + e.referenceErrorMeters * e.referenceSamples, 0);
-        show('policy-deviation', samples ? (distance / samples).toFixed(2) + ' 米 · ' + measured.length + ' 局 / ' + samples.toLocaleString('zh-CN') + ' 个采样点' : '等待含示范采样的评估');
+        show('policy-deviation', samples ? (distance / samples).toFixed(2) + ' m · ' + measured.length + ' Race / ' + samples.toLocaleString('en-US') + ' Samples' : 'Waiting for evaluation with demo samples');
       }
       lastReference = reference;
     }
@@ -490,7 +490,7 @@ export function createDecisionPanel(root, onSeek, { stepButtons = true } = {}) {
     if (onSeek && (live !== lastLive || (!live && run !== lastRun))) fillEventPicker(picker, live ? null : run);
     if (!summary || run !== lastRun || live !== lastLive) {
       summary = summarizeRewards(run, live);
-      sumLabel.textContent = live ? '现场片段' : summary.whole || !run ? '整局' : '记录片段';
+      sumLabel.textContent = live ? 'Live clip' : summary.whole || !run ? 'Full game' : 'Record clip';
       for (const { key, sum } of rewardCells) sum.textContent = rewardText(summary.parts, key);
       runTotal.textContent = signedReward(summary.total);
     }
@@ -500,28 +500,28 @@ export function createDecisionPanel(root, onSeek, { stepButtons = true } = {}) {
       previous.disabled = live || index <= 0;
       next.disabled = live || index >= traces.length - 1;
     }
-    show('decision-time', d ? (ended ? '最后一次决策 · ' : '') + d.timeMs + ' – ' + d.endMs + ' ms' :
-      run ? (traces.length ? '当前时刻缺少决策记录' : '这份录像未记录策略参数，可用当前模型重新试跑。') :
-      '打开任务结果或查看实时训练，决策会随画面更新。');
+    show('decision-time', d ? (ended ? 'Last decision · ' : '') + d.timeMs + ' – ' + d.endMs + ' ms' :
+      run ? (traces.length ? 'Decision record missing for current moment' : 'This replay did not record policy parameters, can re-run with current model.') :
+      'Open task results or view live training, decisions update with screen.');
     show('action', actionNames[id] ?? '—');
     show('policy-origin', policyOrigin(task));
     const guidance = run?.policyGuidance ?? task?.config?.guidance;
     const raw = networkProbabilities(d, guidance);
     const guideName = actionNames[d?.guide];
-    const guideSource = hasEx && d?.guide >= 12 && d.observation[31] ? '示范释放位置 → ' :
-      d?.routeGuide != null && d.guide !== d.routeGuide ? '路线原建议' + actionNames[d.routeGuide] + ' → 示范亮键' : '';
+    const guideSource = hasEx && d?.guide >= 12 && d.observation[31] ? 'Demo release position → ' :
+      d?.routeGuide != null && d.guide !== d.routeGuide ? 'Route original suggestion' + actionNames[d.routeGuide] + ' → Demo highlighted key' : '';
     show('policy-guide', guideName ? guideSource + guideName + (Number.isFinite(guidance) ? ' · logit +' + guidance : '') : '—');
-    show('policy-chance', raw ? '网络 ' + fmt(raw[d.guide] * 100, 1) + '% → 加入引导后 ' +
+    show('policy-chance', raw ? 'Network ' + fmt(raw[d.guide] * 100, 1) + '% → After joining guidance ' +
       fmt(d.probabilities[d.guide] * 100, 1) + '%' : '—');
     show('policy-choice', raw ? actionNames[raw.indexOf(Math.max(...raw))] : '—');
     show('prob', d ? fmt(d.probabilities[id] * 100, 1) + '%' : '—');
     show(
       'strategy',
       d
-        ? (d.deterministic ? '确定性选取' : '按分布采样') + ' · 第 ' + d.iteration + ' 轮'
+        ? (d.deterministic ? 'Deterministic selection' : 'Sample by distribution') + ' · Round ' + d.iteration + ' Round'
         : run
-          ? '本局未记录策略输出'
-          : '等待决策',
+          ? 'Policy output not recorded for this race'
+          : 'Waiting for decision',
     );
     const order = d
       ? d.probabilities.map((p, i) => i).sort((a, b) => d.probabilities[b] - d.probabilities[a])
@@ -535,11 +535,11 @@ export function createDecisionPanel(root, onSeek, { stepButtons = true } = {}) {
       const p = d?.probabilities[i];
       fill.style.width = (p ? p * 100 : 0) + '%';
       percent.textContent = d ? fmt(p * 100, 1) + '%' : '—';
-      logit.textContent = hasEx && i >= 12 && d?.observation[29] === 0 ? '未就绪' : fmt(d?.logits[i], 2);
+      logit.textContent = hasEx && i >= 12 && d?.observation[29] === 0 ? 'Not ready' : fmt(d?.logits[i], 2);
     });
     obsCells.forEach((v, i) => {
       v.parentElement.hidden = i >= obsCount;
-      v.textContent = i === 32 && d?.observation[i] === -1 ? '无实测值' : fmt(d?.observation[i]);
+      v.textContent = i === 32 && d?.observation[i] === -1 ? 'No real test value' : fmt(d?.observation[i]);
     });
     const parts = d?.rewardParts;
     const calculations = rewardCalculations(d, task?.config, d && referenceAt(run, d.endMs));
@@ -549,10 +549,10 @@ export function createDecisionPanel(root, onSeek, { stepButtons = true } = {}) {
     }
     stepTotal.textContent = signedReward(d?.reward);
     const notices = [];
-    if (d) notices.push(parts ? '本步在 ' + fmt(d.endMs / 1000) + ' 秒结算。' : '本步仅有总奖励。');
-    if (summary.parts) notices.push(sumLabel.textContent + '已核对 ' + summary.count + ' 次决策。');
-    else if (run) notices.push(summary.count ? '可核对 ' + summary.checked + ' / ' + summary.count +
-      ' 次决策，各项合计无法确认。' : '这份记录缺少逐步奖励。');
+    if (d) notices.push(parts ? 'This step in ' + fmt(d.endMs / 1000) + ' sec concluded.' : 'This step only has total reward.');
+    if (summary.parts) notices.push(sumLabel.textContent + 'Verified ' + summary.count + ' Decisions.');
+    else if (run) notices.push(summary.count ? 'Verifiable ' + summary.checked + ' / ' + summary.count +
+      ' Decisions, sum of all items cannot be confirmed.' : 'This record lacks step-by-step reward.');
     $('reward-notice').hidden = !notices.length;
     show('reward-notice', notices.join(''));
     show('value', fmt(d?.value));

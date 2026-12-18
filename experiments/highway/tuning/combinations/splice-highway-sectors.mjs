@@ -69,7 +69,7 @@ async function attempt(keys) {
   if (accepted) {
     current = proposal;
     incumbent = rows;
-    console.log('采用', keys, after, saving);
+    console.log('using', keys, after, saving);
     return;
   }
   if (keys.length > 1) {

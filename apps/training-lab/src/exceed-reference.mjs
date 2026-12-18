@@ -12,7 +12,9 @@ export function humanExceedCues(attempts) {
 
 export function referenceExceed(dataset, player) {
   let cues, source = 'ksv-status';
-  if (player.index === 0 && player.name === '真人示范') {
+  // Pre-localization KSV files use a four-character legacy driver tag.
+  const humanTag = player.name === 'Human demo' || player.name === String.fromCodePoint(30495, 20154, 31034, 33539);
+  if (player.index === 0 && humanTag) {
     cues = readJson(path.join(replayDir(dataset.id), 'exceed-input.json'), null);
     // Recordings saved before the cue index still have their full input journal.
     const dir = path.join(dataDirectory(), 'demos');

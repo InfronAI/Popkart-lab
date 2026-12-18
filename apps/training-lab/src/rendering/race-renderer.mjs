@@ -28,7 +28,7 @@ async function loadRider(id) {
       id,
       (async () => {
         const res = await fetch(asset('rider-' + id + '.json'));
-        if (!res.ok) throw Error('缺少驾驶员资源');
+        if (!res.ok) throw Error('Missing driver resources.');
         const { name, meshes, animations, textures, native } = await res.json();
         const loader = new T.TextureLoader(),
           materials = {};
@@ -89,7 +89,7 @@ async function loadVehicle(id) {
       id,
       (async () => {
         const res = await fetch(asset('kart-' + id + '.json'));
-        if (!res.ok) throw Error('车型资源缺失');
+        if (!res.ok) throw Error('Vehicle resources missing.');
         const data = await res.json(),
           images = new Map(),
           loader = new T.TextureLoader();
@@ -221,7 +221,7 @@ export async function makeRenderer(canvas) {
             const file = definition.masks[path];
             return file ? [{ bytes: async () => {
               const res = await fetch(asset(file));
-              if (!res.ok) throw Error('缺少氮气模糊遮罩');
+              if (!res.ok) throw Error('Missing nitro blur mask.');
               return new Uint8Array(await res.arrayBuffer());
             } }] : [];
           } };
@@ -243,7 +243,7 @@ export async function makeRenderer(canvas) {
           }));
         airPromise ??= loadKartAirTexture({ exactCanonicalCandidates: () => [{ bytes: async () => {
           const res = await fetch(asset(vehicle.airTexture));
-          if (!res.ok) throw Error('缺少高速气流贴图');
+          if (!res.ok) throw Error('Missing high-speed airflow texture.');
           return new Uint8Array(await res.arrayBuffer());
         } }] }).then(replayAir).catch(error => { airPromise = null; throw error; });
         if (!shadows.has(vehicleId)) {
@@ -253,7 +253,7 @@ export async function makeRenderer(canvas) {
           const file = vehicle.shadow.texture;
           shadows.set(vehicleId, KartShadow.load({ virtualPath: file, bytes: async () => {
             const response = await fetch(asset(file));
-            if (!response.ok) throw Error('车型缺少阴影贴图');
+            if (!response.ok) throw Error('Vehicle missing shadow texture.');
             return new Uint8Array(await response.arrayBuffer());
           } }, vehicle.shadow.rectangle, anchor, true).catch(e => { shadows.delete(vehicleId); throw e; }));
         }
@@ -304,7 +304,7 @@ export async function makeRenderer(canvas) {
         }
         canvas.setAttribute(
           'aria-label',
-          vehicle.name + (rider ? ' · ' + rider.name : '') + ' 三维跟车画面',
+          vehicle.name + (rider ? ' · ' + rider.name : '') + ' 3D follow camera.',
         );
         canvas.dataset.vehicleId = String(vehicleId);
         air = loadedAir;

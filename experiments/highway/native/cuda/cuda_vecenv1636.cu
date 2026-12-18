@@ -1,6 +1,6 @@
 /**
  * cuda_vecenv1636.cu — Zero-Copy 0-ULP GPU-Vectorized Closed-Loop RL Environment
- * for stock-1636 (光明骑士 迅) on village_R01 (2 laps = 7543.081m, 8ms native physics).
+ * for stock-1636 (Light Knight Xun) on village_R01 (2 laps = 7543.081m, 8ms native physics).
  *
  * Steps N=4,096..8,192 karts concurrently per GPU in IEEE-754 0-ULP precision (--fmad=false),
  * writing 56-dim observations, 13-dim legal action masks, potential-based time-to-go rewards,

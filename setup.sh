@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 requested_revision=${KARTSIM_REVISION:-}
 revision=${requested_revision:-c964a6e7b6bd08315396c6ffef197be216ab81ed}
 tracks=(village_R01 desert_R01 ice_R01 forest_R02 village_R02 beach_R01 village_R06 factory_R01)
-node -e 'const [m,n]=process.versions.node.split(".").map(Number); if (m<22 || (m===22 && n<15)) throw Error("需要 Node.js 22.15 或更新版本")'
+node -e 'const [m,n]=process.versions.node.split(".").map(Number); if (m<22 || (m===22 && n<15)) throw Error("Requires Node.js 22.15 or newer")'
 git lfs version
 
 if [[ ! -e KartSim ]]; then
@@ -29,7 +29,7 @@ fi
 cd KartSim
 revision=$(git rev-parse HEAD)
 if [[ -n "$requested_revision" && "$(git rev-parse "$requested_revision^{commit}")" != "$revision" ]]; then
-  echo "当前 KartSim 检出与 KARTSIM_REVISION 不一致，请在独立检出中切换版本。" >&2
+  echo "Current KartSim checkout is inconsistent with KARTSIM_REVISION, please switch versions in independent checkout." >&2
   exit 1
 fi
 git lfs install --local
@@ -43,7 +43,7 @@ for track in "${tracks[@]}"; do
   expected=$(git show "HEAD:$file" | awk -F: '/^oid sha256:/ {print $2}')
   if [[ "$(shasum -a 256 "$file" | cut -d' ' -f1)" == "$expected" ]]; then continue; fi
   if ! git diff --cached --quiet HEAD -- "$file" || ! git show "HEAD:$file" | cmp -s - "$file"; then
-    echo "$file 已修改。请先检查本地文件。" >&2
+    echo "$file has changed. Check your local edits before continuing." >&2
     exit 1
   fi
   curl -fsSL --retry 3 --max-time 180 -o "$staging/track.rho" \
@@ -51,7 +51,7 @@ for track in "${tracks[@]}"; do
   echo "$expected  $staging/track.rho" | shasum -a 256 -c -
   # The clean filter must map the hydrated bytes to the very same Git blob.
   if [[ "$(git hash-object --path="$file" "$staging/track.rho")" != "$(git rev-parse "HEAD:$file")" ]]; then
-    echo "Git LFS 过滤器与赛道指针不一致：$file" >&2
+    echo "Git LFS filter is inconsistent with track pointer: $file" >&2
     exit 1
   fi
   mv "$staging/track.rho" "$file"

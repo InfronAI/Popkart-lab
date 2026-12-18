@@ -12,7 +12,7 @@ import { countBoostActivations } from '../shared/cornering.mjs';
 import { evaluateModel } from '../evaluation/evaluate-model.mjs';
 
 const [source] = process.argv.slice(2);
-if (!source || process.argv.length !== 3) throw Error('用法：node bin/lab.mjs refine-actions <零引导模仿模型.json>');
+if (!source || process.argv.length !== 3) throw Error('Usage: node bin/lab.mjs refine-actions <Zero Guidance Model.json>');
 const bytes = await readFile(source);
 const sourceHash = createHash('sha256').update(bytes).digest('hex');
 const parent = JSON.parse(bytes);
@@ -60,7 +60,7 @@ const parameters = [{ brake: 0, turn: 0, asymmetry: 0 }, ...Array.from({ length:
 }))];
 const candidates = parameters.map((p, id) => ({ id, parameters: p, training: race(p, trainingOffsets.slice(0, 1)) }));
 const baseline = candidates[0];
-console.log(`已完成 ${candidates.length} 组动作偏置的初筛，开始四起点复测`);
+console.log(`Completed ${candidates.length} Initial screening of action bias groups, re-test at four starting points`);
 const rankTraining = rows => [...rows].sort((a, b) => cost(a.training) - cost(b.training));
 const shortlist = [baseline, ...rankTraining(candidates.slice(1)).slice(0, 7)];
 for (const c of shortlist) c.training.push(...race(c.parameters, trainingOffsets.slice(1)));
@@ -82,5 +82,5 @@ const refinement = { sourceHash, seed, candidate: winner.id, parameters: winner.
 atomicJson(path.join(dir, 'selection.json'), { refinement, trainingOffsets, validationOffsets, candidates });
 atomicJson(path.join(dir, 'model.json'), { format: parent.format, config, signature: env.signature,
   savedAt: new Date().toISOString(), imitation: parent.imitation, refinement, policy: adjustedPolicy(winner.parameters) });
-console.log('选中动作偏置', dir, refinement, summarizeEvaluation(winner.validation));
+console.log('Selected Action Bias', dir, refinement, summarizeEvaluation(winner.validation));
 await evaluateModel(dir, env, boosts);

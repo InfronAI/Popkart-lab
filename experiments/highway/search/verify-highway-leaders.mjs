@@ -105,41 +105,41 @@ function publish() {
   }
   const latest = state.last;
   const lines = [
-    '# 城镇高速跨起点复验',
+    '# Village Highway Cross-Start Verification',
     '',
-    '当前参考组合 `' +
+    'Current Reference Combination `' +
       state.champion.id +
-      '`，来自持续搜索第 ' +
+      '`, from Continuous Search Generation ' +
       state.champion.generation +
-      (state.champion.parent ? ' 代的逐弯微调。中央起点两圈 ' : ' 代。中央起点两圈 ') +
+      (state.champion.parent ? ' Per-Corner Fine-tuning. Two Laps from Center Start ' : ' Center Start Two Laps ') +
       (state.champion.centralMs / 1000).toFixed(3) +
-      ' 秒。',
+      ' Most time lost is',
     '',
-    '累计完成 ' +
+    'Cumulative Completion ' +
       (state.seen.length - 1) +
-      ' 次候选对照。当前固定 11 个起点，第一轮通过后再跑分层抽取的 23 个起点。两轮均要求全部完赛、碰撞次数和最差时间不增加、配对节时中位数非负，且至少一项严格改善。',
+      ' Candidate Comparisons. Currently fixed 11 start points, after the first round, run 23 start points sampled from layers. Both rounds require all to finish, no increase in collisions or worst time, median paired split time non-negative, and at least one strict improvement.',
     '',
-    '与当前参考仅有局部改动的候选可以额外申请罕见情况复验。常规组未达到取胜条件时，须在全部 11 + 23 场逐场均完赛、用时与碰撞均不增加，再在两批各 101 个新起点逐场满足同样条件，且每批至少两种不同成绩严格改善。',
+    'Candidates with only local changes to the current reference can apply for rare case re-evaluation. If the regular group does not meet the win condition, all 11 + 23 races must be completed without increased time or collisions, then each of the 101 new starts in two batches must meet the same conditions, with at least two strictly improved results in each batch.',
   ];
   if (latest)
     lines.push(
       '',
-      '最近复验第 ' +
+      'Recent re-evaluation generation ' +
         latest.generation +
-        ' 代，' +
-        (latest.promoted ? '采用新组合' : '保留原组合') +
-        '。[本次逐场成绩](duels/' +
+        ' generation,' +
+        (latest.promoted ? 'using new combination' : 'keeping original combination') +
+        '[Race results](duels/' +
         latest.challenger +
         '.json)',
     );
   lines.push(
     '',
-    '[当前参考跑法的中央回放](http://127.0.0.1:8790/drive.html?evolution=' +
+    '[Central replay of current reference run](http://127.0.0.1:8790/drive.html?evolution=' +
       state.champion.id +
-      '&at=0) · [当前参数和最近一次对照](standings.json)',
+      '&at=0) · [Current parameters and last comparison](standings.json)',
     '',
   );
-  const file = path.join(dir, '进度.md');
+  const file = path.join(dir, 'progress.md');
   writeFileSync(file + '.tmp', lines.join('\n'));
   renameSync(file + '.tmp', file);
 }
@@ -161,7 +161,7 @@ async function publishReplay() {
   const child = spawnSync(process.execPath, [...process.execArgv, script, lab, frozen], {
     stdio: 'inherit',
   });
-  if (child.status !== 0) console.error('回放生成未完成，将在下一轮重试', id);
+  if (child.status !== 0) console.error('Replay generation incomplete, will retry next round', id);
 }
 do {
   const live = readJson(path.join(lab, 'search.json'));
@@ -232,7 +232,7 @@ do {
     console.log(
       candidate.generation,
       candidate.id,
-      promoted ? '采用' : '保留',
+      promoted ? 'using' : 'Keep',
       first.savedMs,
       fresh?.savedMs,
     );

@@ -1,11 +1,11 @@
 const $ = id => document.getElementById(id);
 const sec = ms => ms == null ? '—' : (ms / 1000).toFixed(3);
-const trainingNames = { route: '路线引导', video: '示范漂移引导', aligned: '同向漂移引导' };
+const trainingNames = { route: 'Route guidance', video: 'Demonstration drift guidance', aligned: 'Same-direction drift guidance' };
 function evaluationName(arm, index) {
   const training = arm.trainingArm ?? (index === 0 ? 'route' : 'video');
-  return training === arm.guidance ? trainingNames[training] : trainingNames[training] + ' · 评估切回路线引导';
+  return training === arm.guidance ? trainingNames[training] : trainingNames[training] + ' · Evaluate switch back to route guidance';
 }
-const reasons = { stuck: '卡住', timeout: '超时', 'off-track': '离开赛道', 'invalid-state': '状态异常' };
+const reasons = { stuck: 'Stuck', timeout: 'Timeout', 'off-track': 'Off track', 'invalid-state': 'Abnormal state' };
 
 function showSectors(sectors, taskId, steps) {
   $('sectors').hidden = !sectors;
@@ -20,7 +20,7 @@ function showSectors(sectors, taskId, steps) {
   const signed = ms => (ms > 0 ? '+' : '') + sec(ms);
   route.splits.forEach((base, i) => {
     const other = aligned.splits[i], quarter = i % perLap;
-    const label = '第 ' + (1 + Math.floor(i / perLap)) + ' 圈 ' + (100 * quarter / perLap) + '–' +
+    const label = 'Lap ' + (1 + Math.floor(i / perLap)) + ' , side-by-side review ' + (100 * quarter / perLap) + '–' +
       (100 * (quarter + 1) / perLap) + '%';
     const row = body.insertRow();
     const sector = row.insertCell();
@@ -28,14 +28,14 @@ function showSectors(sectors, taskId, steps) {
       const link = document.createElement('a');
       link.href = './paired-replay.html?' + new URLSearchParams({ task: taskId, steps, progress: i * ticks / route.splits.length });
       link.textContent = label;
-      link.setAttribute('aria-label', label + '，并排回看');
+      link.setAttribute('aria-label', label + 'Route group');
       sector.append(link);
     } else sector.textContent = label;
-    for (const [name, hash, split] of [['路线组', route.hash, base], ['同向组', aligned.hash, other]]) {
+    for (const [name, hash, split] of [['Same-direction group', route.hash, base], [', review segment start point', aligned.hash, other]]) {
       const link = document.createElement('a');
       link.href = './telemetry.html?' + new URLSearchParams({ task: taskId, study: hash, at: split.start }) + '#sectors';
       link.textContent = sec(split.end - split.start);
-      link.setAttribute('aria-label', name + '，' + label + '，回看段起点');
+      link.setAttribute('aria-label', name + ', ' + label + 'Same-direction group total time difference');
       row.insertCell().append(link);
     }
     const delta = (other.end - other.start) - (base.end - base.start);
@@ -46,8 +46,8 @@ function showSectors(sectors, taskId, steps) {
     if (delta > largestLoss) { largestLoss = delta; slowest = label; }
   });
   const total = aligned.splits.at(-1).end - route.splits.at(-1).end;
-  $('sector-result').textContent = '同向组全程用时差 ' + signed(total) + ' 秒。' +
-    (slowest ? '失时最多的是' + slowest + '，该段慢 ' + sec(largestLoss) + ' 秒。' : '');
+  $('sector-result').textContent = 'sec. ' + signed(total) + ' Most time lost is' +
+    (slowest ? ', this segment is slow' + slowest + 'Review center start decision entering this segment: ' + sec(largestLoss) + ' Most time lost is' : '');
 }
 
 function showWindow(study, taskId) {
@@ -59,7 +59,7 @@ function showWindow(study, taskId) {
   const delta = (a, b) => a == null || b == null ? '—' : (b > a ? '+' : '') + sec(b - a);
   let quickerSegment = 0, quickerRace = 0;
   for (const {offset, on, off} of study.pairs) {
-    const row = body.insertRow(), race = r => r.completed ? sec(r.raceMs) : '未完赛';
+    const row = body.insertRow(), race = r => r.completed ? sec(r.raceMs) : 'Not finished';
     if (on.segmentMs != null && off.segmentMs != null && off.segmentMs < on.segmentMs) quickerSegment++;
     if (off.completed && on.completed && off.raceMs < on.raceMs) quickerRace++;
     for (const value of [offset, sec(on.segmentMs) + ' / ' + sec(off.segmentMs), delta(on.segmentMs, off.segmentMs),
@@ -67,8 +67,8 @@ function showWindow(study, taskId) {
       on.completed && off.completed ? delta(on.raceMs, off.raceMs) : '—', on.totalCrashes + ' / ' + off.totalCrashes])
       row.insertCell().textContent = value;
     if (on.trace && off.trace) {
-      links.append('回看中央起点进入该段时的决策：');
-      for (const [label, run] of [['保留提示', on], ['关闭提示', off]]) {
+      links.append('Retain hint');
+      for (const [label, run] of [['Disable hint', on], ['After disabling hint,', off]]) {
         const link = document.createElement('a');
         link.href = './telemetry.html?' + new URLSearchParams({ task: taskId, study: run.trace, at: run.entryMs, panel: 'policy' }) + '#cue-window';
         link.textContent = label;
@@ -76,8 +76,8 @@ function showWindow(study, taskId) {
       }
     }
   }
-  $('window-summary').textContent = '关闭提示后，' + quickerSegment + '/' + study.pairs.length +
-    ' 个起点的本段用时缩短，' + quickerRace + '/' + study.pairs.length + ' 个起点的完赛用时缩短。表中顺序为保留 / 关闭，负差表示关闭后更快。';
+  $('window-summary').textContent = 'start points’ segment time shortened,' + quickerSegment + '/' + study.pairs.length +
+    ' start points’ finish time shortened. Table order is retain / disable, negative difference means faster after disabling.' + quickerRace + '/' + study.pairs.length + ' Segment time difference for local disable group from hint restoration to finish';
 }
 
 function showTail(checkpoint, taskId) {
@@ -107,7 +107,7 @@ function showTail(checkpoint, taskId) {
       base.collisions + ' / ' + other.collisions]) row.insertCell().textContent = value;
   });
   const splitDelta = off.arrivalTimes[total] - off.arrivalTimes[start] - (on.arrivalTimes[total] - on.arrivalTimes[start]);
-  $('tail-summary').replaceChildren('恢复提示后到终点，局部关闭组用时差 ' + signed(splitDelta) + ' 秒。点击赛段可查看起点的两条走线和车辆状态。', pairedLink(total, '回看终点'));
+  $('tail-summary').replaceChildren('sec. Click segment to view two start trajectories and vehicle status. ' + signed(splitDelta) + ' Review finish', pairedLink(total, 'Results'));
 }
 
 function showCheckpoint(checkpoint, taskId) {
@@ -126,7 +126,7 @@ function showCheckpoint(checkpoint, taskId) {
     summary.insertCell().append(link);
     const stock = arm.episodes.map(e => e.firstStockMs).filter(Number.isFinite);
     const stockRange = stock.length ? sec(Math.min(...stock)) + '–' + sec(Math.max(...stock)) +
-      (stock.length < arm.count ? '（' + stock.length + '/' + arm.count + '）' : '') : '—';
+      (stock.length < arm.count ? ' (' + stock.length + '/' + arm.count + ')' : '') : '—';
     const showCues = arm.episodes.every(e => Number.isInteger(e.driftCues) && Number.isInteger(e.adoptedDriftCues));
     const cueTotals = showCues ? arm.episodes.reduce((n, e) => n + e.adoptedDriftCues, 0) + ' / ' +
       arm.episodes.reduce((n, e) => n + e.driftCues, 0) : '—';
@@ -134,13 +134,13 @@ function showCheckpoint(checkpoint, taskId) {
     const scroll = document.createElement('div'), table = document.createElement('table');
     scroll.className = 'study-table';
     const head = table.createTHead().insertRow();
-    for (const title of ['起点偏移（米）', '结果', '首罐（秒）', '成功放氮', '漂移决策', ...(showCues ? ['采纳 / 漂移提示'] : []), '碰撞', '用时（秒）']) {
+    for (const title of ['Start offset (m)', 'First nitro (sec)', 'Adopt / drift hint', 'Successful nitro release', 'Drift decision', ...(showCues ? ['Time (sec)'] : []), 'Collisions', 'Review first adoption']) {
       const cell = document.createElement('th'); cell.scope = 'col'; cell.textContent = title; head.append(cell);
     }
     const body = table.createTBody();
     for (const e of arm.episodes) {
       const row = body.insertRow();
-      const result = e.completed ? '完赛' : (reasons[e.reason] ?? e.reason) + ' · ' + (e.progress * 100).toFixed(1) + '%';
+      const result = e.completed ? 'Finish' : (reasons[e.reason] ?? e.reason) + ' · ' + (e.progress * 100).toFixed(1) + '%';
       for (const value of [e.offset, result, sec(e.firstStockMs), e.activations, e.driftActions,
         ...(showCues ? [e.driftCues == null ? '—' : e.adoptedDriftCues + ' / ' + e.driftCues] : []), e.collisions, sec(e.timeMs)])
         row.insertCell().textContent = value;
@@ -151,9 +151,9 @@ function showCheckpoint(checkpoint, taskId) {
           query.set('source', '1'); query.set('panel', 'policy');
         }
         link.href = './telemetry.html?' + query;
-        link.textContent = e.trace.focus === 'adoption' ? '回看首次采纳' : e.completed ? '回看起跑' :
-          e.reason === 'stuck' ? '回看卡住前' : '回看结束前';
-        link.setAttribute('aria-label', name + '，起点 ' + e.offset + ' 米，' + link.textContent);
+        link.textContent = e.trace.focus === 'adoption' ? 'Review start' : e.completed ? 'Review before stuck' :
+          e.reason === 'stuck' ? 'Review before end' : ', start point';
+        link.setAttribute('aria-label', name + 'm, ' + e.offset + ' Missing task ID' + link.textContent);
         row.cells[1].append(' ', link);
       }
     }
@@ -164,19 +164,19 @@ function showCheckpoint(checkpoint, taskId) {
 
 try {
   const task = new URLSearchParams(location.search).get('task');
-  if (!task) throw new Error('缺少任务编号');
+  if (!task) throw new Error('Experiment results failed to load');
   $('back').href = './?task=' + encodeURIComponent(task) + '&kind=best&panel=policy#race-monitor';
   const response = await fetch('./api/tasks/' + encodeURIComponent(task) + '/driftstudy');
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || '实验结果载入失败');
+  if (!response.ok) throw new Error(data.error || '· Three fixed start points · Deterministic evaluation');
   const checkpoints = data.checkpoints;
   const picker = $('checkpoint');
-  checkpoints.forEach((entry, i) => picker.add(new Option(entry.steps.toLocaleString('zh-CN'), String(i))));
+  checkpoints.forEach((entry, i) => picker.add(new Option(entry.steps.toLocaleString('en-US'), String(i))));
   const requested = new URLSearchParams(location.search).get('steps');
   const index = checkpoints.findIndex(c => String(c.steps) === requested);
   picker.selectedIndex = index < 0 ? checkpoints.length - 1 : index;
   picker.onchange = () => showCheckpoint(checkpoints[picker.selectedIndex], task);
-  $('status').textContent = '种子 ' + data.seed + ' · 三个固定起点 · 确定性评估';
+  $('status').textContent = 'Seed ' + data.seed + ' Return to training platform ↗';
   picker.onchange();
   $('results').hidden = false;
   const anchor = ['#sectors', '#cue-window'].includes(location.hash) && $(location.hash.slice(1));

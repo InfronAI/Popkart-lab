@@ -14,9 +14,9 @@ function latestExceedRequest(replay, timeMs) {
 function exceedFeedback(replay, timeMs) {
   const last = latestExceedRequest(replay, timeMs);
   if (!last || timeMs - last.timeMs >= 900) return '';
-  if (last.outcome === 'already-active') return 'EX 加速进行中';
+  if (last.outcome === 'already-active') return 'EX acceleration in progress';
   if (last.outcome === 'low-gauge')
-    return 'EX 能量 ' + (Math.floor(last.chargePct * 10) / 10) + '% · 需要 ' + replay.controls.exceedThresholdPct + '%';
+    return 'EX energy ' + (Math.floor(last.chargePct * 10) / 10) + '% · Required ' + replay.controls.exceedThresholdPct + '%';
   return '';
 }
 function latestDriftRequest(run, timeMs) {
@@ -28,7 +28,7 @@ function recentDriftRejection(attempt, timeMs) {
 }
 function driftRequestLabel(attempt) {
   if (!attempt) return '';
-  return (attempt.timeMs / 1000).toFixed(3) + ' 秒' + driftOutcome(attempt);
+  return (attempt.timeMs / 1000).toFixed(3) + ' s' + driftOutcome(attempt);
 }
 function shortWindowLabel(replay, car, bits, live = false) {
   const timeMs = car.time;
@@ -38,11 +38,11 @@ function shortWindowLabel(replay, car, bits, live = false) {
   // A tap occurs inside one tick. Keep its timestamp visible during the resulting short boost.
   if (Number.isFinite(tap) && timeMs >= tap && (timeMs < tap + 16 ||
     (car.effect === 'drift' && Math.abs(timeMs - car.effectTime - (tap + 16)) < 0.001)))
-    return (tap / 1000).toFixed(3) + ' 秒实验输入 · 油门松开再按下' + (replay.controls.earlyShift && !secondTap ? '，再按 Shift' : '');
+    return (tap / 1000).toFixed(3) + ' sec experiment input · release throttle then press' + (replay.controls.earlyShift && !secondTap ? ', then press Shift' : '');
   const edges = replay.shortBoostWindow;
   if (!edges?.[atTime(edges, timeMs)]?.[1]) return '';
-  if (live) return bits & 1 ? '小喷窗口 · 松开再按油门' : '小喷窗口 · 按油门';
-  return bits & 1 ? '小喷窗口 · 油门按住' : '小喷窗口 · 油门松开';
+  if (live) return bits & 1 ? 'Mini-boost window · release then press throttle' : 'Mini-boost window · press throttle';
+  return bits & 1 ? 'Mini-boost window · hold throttle' : 'Mini-boost window · Throttle release';
 }
 
 export { replayKeys, hasExceedControl, latestExceedRequest, exceedFeedback, latestDriftRequest, recentDriftRejection, driftRequestLabel, shortWindowLabel };

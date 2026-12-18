@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 10-Core Donor Graft + Iterative Sliding-Window Tail-Repair Chain for pure stock-1636 光明骑士 迅.
+ * 10-Core Donor Graft + Iterative Sliding-Window Tail-Repair Chain for pure stock-1636 Light Knight Xun.
  *
  * Solves open-loop tail fragility when banking faster macro sectors (-5..-30ms):
  *  1. Grafts a faster donor sector [sStart -> sDonorEnd] onto seed and converges 12-DOF rejoin at sRejoin.
@@ -354,7 +354,7 @@ async function saveChampion(outPrefix, vehicleId, ticks, exactMs, seedExactMs, m
   })));
   fs.writeFileSync(`${outPrefix}.ksv`, verified.exportKsvBuffer({ playerName: `AI-1636-${sum.finishMs}` }));
   fs.writeFileSync(`${outPrefix}.json`, JSON.stringify({
-    rank: 0, vehicleId, vehicleName: '光明骑士 迅', physicsProfile: `stock-${vehicleId}`, source: 'repair-chain-1636',
+    rank: 0, vehicleId, vehicleName: 'Light Knight Xun', physicsProfile: `stock-${vehicleId}`, source: 'repair-chain-1636',
     summary: {
       ...sum,
       exactFinishMs: +exactMs.toFixed(3),

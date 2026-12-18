@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 const root = fileURLToPath(new URL('..', import.meta.url));
-const UI_CACHE_TAG = '20261212e';
+const UI_CACHE_TAG = '20261218en';
 const result = await build({
   absWorkingDir: root,
   entryPoints: { app: 'ui/dashboard/page.js', drive: 'ui/drive/page.js', 'telemetry-scene': 'ui/replay/scene.js' },

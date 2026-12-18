@@ -20,7 +20,7 @@ try {
     if (request.realtime) await delay(Math.max(0, started + env.elapsed - performance.now()));
     if (env.steps % 32 === 0) await yieldLoop();
     if (Date.now() - lastEmit > (request.realtime ? 160 : 800)) {
-      parentPort.postMessage({ type: 'progress', patch: { status: 'evaluating', message: '模型试跑中，正在记录完整按键' },
+      parentPort.postMessage({ type: 'progress', patch: { status: 'evaluating', message: 'Model trial run, recording full inputs' },
         live: { ...env.replay(false), route: undefined, frames: env.frames.slice(-300) } });
       lastEmit = Date.now();
     }
@@ -31,7 +31,7 @@ try {
   atomicJson(path.join(dir, command ? 'live-replay.json' : 'latest-replay.json'), replay);
   parentPort.postMessage({ type: 'done', patch: { pendingEvaluation: null,
     status: command === 'pause' ? 'paused' : command === 'stop' ? 'stopped' : request.returnStatus,
-    message: command ? '试跑已中断，现场轨迹已保存' : '模型试跑已完成，可查看结果与完整按键记录',
+    message: command ? 'Trial run interrupted, current trajectory saved' : 'Model trial run complete, view results and full input record',
     ...(!command ? { lastRun: { ...replay.run, result: replay.result } } : {}) } });
 } catch (e) {
   parentPort.postMessage({ type: 'error', message: e.message });

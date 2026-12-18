@@ -483,7 +483,7 @@ async function saveVerifiedEdgeRecord(outPrefix, edgeTicks, meta, vehicleId) {
   const id = path.basename(outPrefix);
   const replayJson = sRec.buildWebReplayJson({
     id,
-    label: `${asset.vehicleName} (${asset.vehicleId}) 8ms 闭环拼接纪录 (${fmt(sum.finishMs)})`,
+    label: `${asset.vehicleName} (${asset.vehicleId}) 8ms Closed-Loop Stitch Record (${fmt(sum.finishMs)})`,
     kind: 'wr1636-record',
     vehicleName: asset.vehicleName,
     parityEndPosDiffM: +parityDiffM.toFixed(6),

@@ -6,273 +6,273 @@ export const guideHash = '14a6f0bc02365912c412a51792eca625c92fd26371e27520ecd021
 export const lapEnds = [5704, 11274];
 
 const first = [
-  ['起步先往左摆', [
-    [0, '起跑就按住 ↑，轻按 ←，往左边的白线靠。'],
-    [118, '车速接近 185 km/h 时，按 → 和 Shift 往右漂。'],
-    [179, '车尾靠近左边路沿时收漂，准备接小喷。'],
-  ], '开局手里没氮气。先往左让出路宽，车头向右摆时就有地方把第一下漂移做完。'],
-  ['直道交替小喷', [
-    [187, '沿左边白线出漂，松一下 ↑ 再按回去接小喷，紧接着再喷一下。'],
-    [195, '车往路中间滑时，往左打方向，把车头拉回来。'],
-    [255, '横过黄线时接一喷，再短漂一下，往右侧靠时补一喷。'],
-  ], '起步这两喷挨得很近。练习时先看车尾有没有喷火，再练左右换向，别为了连按油门蹭到路沿。'],
-  ['首弯向右切入', [
-    [346, '靠近右边路沿时接小喷。右上角亮出第一罐，先留着。'],
-    [347, '向右短漂，车头转进弯就收，顺着弧线再接两喷。'],
-    [497, '过黄色右转牌后再补两喷，瞄准前面的拱门。'],
-  ], '这里靠连喷就能继续提速。氮气留到拱门前，换方向时还有力气加速。'],
-  ['拱门前后换向', [
-    [621, '车头对准拱门，松一下 ↑，马上按回去，再点 Ctrl 开氮。'],
-    [639, '看到右上角又亮出一罐，先松按一次 ↑ 接小喷。'],
-    [704, '进拱门时再松一下 ↑，按回去就点 Ctrl 开第二罐，往左边砖墙靠。'],
-  ], '第一罐用完很快就能补回来。中间插一次小喷，入左弯时还能再加速。'],
-  ['长左弯连续补速', [
-    [832, '沿左边砖墙入弯，车头向左，起手连喷两下。'],
-    [867, '第一罐亮了先留着。沿黑黄路沿走，顺着弯再接两喷。'],
-    [1045, '看到前方右转牌，逐渐离开左边路沿，出弯再接两喷。'],
-  ], '车还在横着滑，太早摆直就会往外跑。守住内侧，出弯时才有路宽切进右回头弯。'],
-  ['两罐过右回头弯', [
-    [1138, '第二罐亮起时，从路中间往右打，按 Shift 起漂。'],
-    [1169, '车头指向右边石墙时接小喷，顺着墙根收漂。'],
-    [1231, '车身顺着右弯走时，松一下 ↑，按回去就点 Ctrl。回放里这套动作连做了两次。'],
-  ], '这趟在换向时用了两罐，给后面的大漂移腾出两个空位。练习时先把进弯方向跑准，再练连续开氮。'],
-  ['右弯收口', [
-    [1269, '贴着右侧黑黄路沿绕弯，松按 ↑，边回正边接小喷。'],
-    [1325, '第一罐亮起后继续连喷，让车顺着弯往左侧上坡道走。'],
-    [1503, '攒满两罐时短漂一下，补一喷，沿左边绿白路沿收正。'],
-  ], '回头弯最慢的地方已经过去。把氮气留住，上坡能用一罐，落地后手里还有一罐。'],
-  ['坡顶接双加速', [
-    [1571, '沿左边路沿上坡。坡顶挡住前面的路时，松一下 ↑，按回去就点 Ctrl 开氮。'],
-    [1652, '车身先颠一下，接着会腾空。油门按住，车头对着左边路沿。'],
-    [1687, '快落地时再点 Ctrl 接双加速，准备左漂。'],
-  ], '这段坡顶会连着颠两下。上坡先开氮，长一点的那次腾空快结束时，就能把双加速带进左弯。'],
-  ['落地左漂开 EX', [
-    [1694, '轮子一落地就按 ← 和 Shift，沿左侧砖墙切进弯。'],
-    [1729, '车头顺着内侧路沿转过来就收漂。'],
-    [1758, '贴着砖墙点空格开 EX。第二罐亮起时路面会颠一下，顺势接一喷。'],
-  ], '刚落地时车还在往外滑。先把方向拉进弯，再开 EX，车就能沿着内侧加速。'],
-  ['左漂换右弯', [
-    [1881, '离开左墙时接一喷，松开 Shift，往右打方向。'],
-    [1942, '靠近右侧黑黄路沿时喷一下，顺着弯再补一下。'],
-    [2045, '车头快对准出口时再喷一下，氮气先留着。'],
-  ], '车头已经向右，车尾可能还在向左滑。等整辆车开始沿右弯走，再用氮气更容易对准上桥口。'],
-  ['高速弯接两次氮气', [
-    [2107, '看到黑黄隔离墩，松一下 ↑，按回去就点 Ctrl 开氮，往右边的上桥口走。'],
-    [2118, '刚用的氮气很快会补回来。向左短漂修一下方向，接小喷。'],
-    [2218, '进入两侧都有护栏的窄车道，再松一下 ↑，按回去就点 Ctrl 开下一罐。'],
-  ], '第一罐先用，集满的气才有空位。等车进了窄道再用第二罐，接下来的双加速正好用在上桥时。'],
-  ['上桥前摆正', [
-    [2334, '顺着桥上的白虚线接双加速，车头往路中间收。'],
-    [2380, '松按 ↑ 接一喷，第二罐亮起时再接一喷。'],
-    [2422, '短漂把车头摆顺，出漂再喷一下。'],
-  ], '看着白虚线把车摆直，左右护栏就不会一下子逼近。进长直道时，两罐氮气还都在。'],
-  ['进桥留一罐', [
-    [2544, '沿右侧护栏走。黑黄隔离墩快到头时，松一下 ↑，按回去就点 Ctrl 开氮。'],
-    [2660, '桥面变宽，接双加速。沿右侧白线直走，另一罐先别用。'],
-  ], '桥上这段没有小喷接力。车摆正以后只需轻点方向键，就能把氮气用在直线上。'],
-  ['桥上贴右侧补气', [
-    [2885, '靠近右边护栏，松一下 ↑，按回去就点 Ctrl 用掉手里那罐。'],
-    [2908, '车身和护栏几乎平行时轻轻擦过，看到集气条满就把方向松回来。'],
-    [3001, '按住 ↑ 不松，再点 Ctrl 接双加速。沿右边白线走，让车身和护栏平行。'],
-  ], '这趟有两次很轻的擦边，速度表几乎没掉。先练贴着护栏直走，车头斜着撞上去会损失速度。'],
-  ['桥尾续氮', [
-    [3260, '第二次轻擦右侧护栏后，松一下 ↑，马上按回去，紧接着点 Ctrl 用掉手里那罐氮气。'],
-    [3364, '右上角会自动补回一罐。开氮后按住 ↑ 不松，等大半秒（约 0.8 秒），再点 Ctrl 接双加速。', 'Ctrl'],
-    [3468, '看见黄黑隔离墩，轻点 → 对准右边的缺口。先别漂，等路面开始下坡再按 → + Shift 右漂。', '路标'],
-  ], '松一下油门能结束上一次双加速，接着就能开氮。轻擦护栏攒的气会自动补回一罐，不用额外按键。接上双加速后看右上角，应该还留着一罐给下桥用。',
-  '氮气图标刚亮就点第二下，容易按早。练习时从第一次按键开始数，两次 Ctrl 隔约 0.8 秒就能接上双加速。'],
-  ['下桥起右漂', [
-    [3648, '左边的黄黑隔离墩快到头时，松一下 ↑，按回去就点 Ctrl 开掉刚才留的那罐。'],
-    [3695, '路面开始下坡，按 → 和 Shift，沿右侧护栏入弯。'],
-    [3757, '车头顺着弯转过来，先收漂，紧接着接双加速。'],
-  ], '先让车沿着下坡的右弧走起来，加速时就不用再大幅改方向。'],
-  ['下桥右弯连喷', [
-    [3808, '下坡时顺着白虚线往右，先连喷两下，再补一下。'],
-    [3900, '桥边出现蓝色指路牌时，拿到一罐，接小喷再短漂。'],
-    [3962, '车头快摆直时再接一喷，沿右侧护栏出弯。'],
-  ], '头两喷很密，练习时先守住右弧。出弯时车头顺着直道、手里还有一罐，就能接上下一段。'],
-  ['发卡弯前往左摆', [
-    [4024, '车身摆直，松一下 ↑，按回去就点 Ctrl，沿右侧白线加速。'],
-    [4140, '看到前方成排的广告牌，接双加速。'],
-    [4154, '轻点一下 Shift，往左边绿白路沿靠。'],
-    [4230, '还没贴到左边路沿时，再轻点一下 Shift，车头朝着弯口就松开。'],
-  ], '前面先往左拐，紧跟着就是向右的发卡弯。先移到左边，右转时才有空间让车尾甩开。'],
-  ['发卡弯前先喷后氮', [
-    [4333, '靠近左侧绿白路沿，看到氮气亮起，短漂接一喷。'],
-    [4391, '车头离开左边路沿时收漂，往右看弯口。'],
-    [4398, '对准右侧弯口，松一下 ↑，按回去就点 Ctrl 用掉刚攒的那罐。'],
-  ], '先靠小喷完成换向，再让氮气把车带进右弯。看出弯时能不能贴住内侧，比抢着早按更有用。',
-  '实跑里，提前小喷和开氮在第二跳落地时还略快，到了下一圈直道反而慢约 0.02 秒。'],
-  ['贴右侧绕发卡弯', [
-    [4514, '贴右侧绿白路沿接双加速，顺着墙边绕过弯心。'],
-    [4680, '右边路灯滑到车旁，前面露出左转牌时，往左带方向。', '路标'],
-  ], '这里车速会降下来，车尾还在往外滑。绕过弯心再换向，才接得住紧跟着的左急弯。'],
-  ['反向急弯贴左侧', [
-    [4734, '看到左转牌，氮气亮起时先接一喷。'],
-    [4742, '按 ← 和 Shift 切向左边。'],
-    [4798, '车头朝着黑黄路沿时，松一下 ↑，按回去就点 Ctrl 开氮。'],
-    [4816, '沿内侧收漂，贴着左边路灯下的路沿掠过。'],
-  ], '这里轻擦路沿时掉速很少，急转本身才会让速度降下来。贴边时别把车头对着墙，给下一次加速留好方向。'],
-  ['飞坡前开 EX 提速', [
-    [4883, '沿左边黑黄路沿接一喷，车头开始回正就点空格开 EX。'],
-    [4933, '氮气亮起后再接一喷，往坡顶的左边白线靠。'],
-    [5007, '快看不见坡后的路面时，松一下 ↑，按回去就点 Ctrl，直着上坡。'],
-  ], '出急弯时车速只有约 200 km/h。先开 EX，再用氮气，能在起跳前把速度拉回 270 km/h 以上。'],
-  ['第一跳落主路', [
-    [5033, '沿左侧白线飞出去，瞄准粉色人行道旁的灰色车道。'],
-    [5123, '快落地时接双加速，油门别松。'],
-    [5137, '落在主路上，用两跳之间这小段平路往中间黄线靠。'],
-  ], '第一跳落在哪儿，会决定第二跳能从哪儿起飞。首圈还得给过线后的下一弯留好位置。',
-  '以前试过首圈走左侧台阶，当时最快的一次过线仍比同组主路慢约 0.1 秒。'],
-  ['第二跳落地接右漂', [
-    [5218, '第二次飞起，沿着中间黄线瞄准下坡。'],
-    [5283, '轮子落回灰色路面就按 → 和 Shift，往右边路灯切。'],
-    [5343, '车头转进右弯后收漂，让车继续贴着弯走。'],
-  ], '落地后很快就到右弯。先转够角度，贴近内侧时才有机会用小喷把速度补回来。'],
-  ['末弯接四喷', [
-    [5393, '绕过右边路灯时接第一喷，车身还在滑，再接第二喷。'],
-    [5500, '前方红白箭头露出来，顺着右弯再连补两喷。'],
-  ], '首圈过线后还要继续跑。利用这一串小喷出弯，能把刚攒的氮气留给下一圈。'],
-  ['带两罐过线', [
-    [5526, '第一罐亮起时短漂修正方向，朝终点横幅接一喷。'],
-    [5643, '沿直道再喷一下，留意右上角的第二个氮气格。'],
-    [5679, '快到计时线时松一下 ↑，按回去补一喷，紧接着第二罐就会亮。'],
-    [5681, '快压到红白计时线时再起漂，带着两罐滑过线。'],
-  ], '让这次漂移跨过计时线，下一圈一开始就能接喷，手里还有两罐可用。'],
+  ['Swerve left at start', [
+    [0, 'Hold ↑ at start, tap ← lightly, drift towards the white line on the left.'],
+    [118, 'When speed approaches 185 km/h, press → and Shift to drift right.'],
+    [179, 'Release drift when car tail nears the left curb, prepare for mini-boost.'],
+  ], 'No nitro at start. Drift left first to create space, then complete the first drift as the nose of the kart swings right.'],
+  ['Alternating mini-boosts on straights', [
+    [187, 'Drift out along the left white line, release ↑ briefly then press it again to mini-boost, followed by another boost.'],
+    [195, 'When car slides towards the center, steer left to pull the nose of the kart back.'],
+    [255, 'Boost when crossing the yellow line, then short drift, and boost again when moving towards the right side.'],
+  ], 'These two boosts are close together at the start. During practice, first check if the car tail is firing, then practice left-right transitions, avoid hitting the curb by spamming throttle.'],
+  ['Cut into first turn right', [
+    [346, 'Boost when nearing the right curb. First nitro can appears top right, save it.'],
+    [347, 'Short drift right, release as nose of the kart enters the turn, then boost twice following the arc.'],
+    [497, 'Boost twice after passing the yellow right turn sign, aim for the arch ahead.'],
+  ], 'Continuous boosting here can maintain speed. Save nitro for before the arch, still have power to accelerate during direction change.'],
+  ['Direction change before and after arch', [
+    [621, 'Align nose of the kart with arch, release ↑ briefly, press it again immediately, then press Ctrl for nitro.'],
+    [639, 'When another nitro can appears top right, release ↑ once to mini-boost.'],
+    [704, 'Release ↑ again when entering the arch, press it again and press Ctrl for the second nitro, drift towards the brick wall on the left.'],
+  ], 'First nitro is consumed quickly and replenished. Insert a mini-boost in between, can accelerate again when entering the left turn.'],
+  ['Continuous speed boost in long left turn', [
+    [832, 'Enter turn along the left brick wall, nose of the kart to the left, start with two consecutive boosts.'],
+    [867, 'Save first nitro can when it appears. Follow the black and yellow curb, then boost twice following the turn.'],
+    [1045, 'When seeing the right turn sign ahead, gradually move away from the left curb, boost twice after exiting the turn.'],
+  ], 'Car is still sliding sideways, straightening too early will cause it to run wide. Hold the inside line, to have space to cut into the right hairpin turn after exiting.'],
+  ['Two nitro cans through right hairpin turn', [
+    [1138, 'When second nitro can appears, steer right from the center, press Shift to drift.'],
+    [1169, 'Boost when nose of the kart points towards the right stone wall, release drift along the wall base.'],
+    [1231, 'While body follows right turn, release ↑, press it again then Ctrl. Replay shows this sequence twice.'],
+  ], 'Used two nitro cans during direction change, creating two slots for subsequent drifts. Practice hitting entry direction first, then continuous nitro.'],
+  ['Right turn exit', [
+    [1269, 'Skim right black-yellow curb around turn, release ↑, straighten and connect mini-boost.'],
+    [1325, 'After first nitro lights up, continue chain boost, guiding car left uphill.'],
+    [1503, 'When two nitro cans are full, short drift, add one boost, straighten along left green-white curb.'],
+  ], 'Slowest point of hairpin turn is passed. Save nitro, one can for uphill, one remaining after landing.'],
+  ['Uphill summit double boost', [
+    [1571, 'Follow left curb uphill. When summit blocks path, release ↑, press it again then Ctrl to nitro.'],
+    [1652, 'Car jolts, then airborne. Hold throttle, aim nose at left curb.'],
+    [1687, 'Near landing, press Ctrl for double boost, prepare for left drift.'],
+  ], 'Summit here jolts twice. Nitro uphill, near end of longer airborne phase, double boost into left turn.'],
+  ['Landing left drift activate EX', [
+    [1694, 'Upon wheel landing, press ← and Shift, cut into turn along left brick wall.'],
+    [1729, 'When nose turns along inner curb, release drift.'],
+    [1758, 'Skim brick wall, press Space for EX. Second nitro lights up, road jolts, connect boost.'],
+  ], 'Upon landing, car still slides outward. Pull direction into turn first, then EX, car accelerates along inner line.'],
+  ['Left drift to right turn', [
+    [1881, 'Leaving left wall, connect boost, release Shift, steer right.'],
+    [1942, 'Near right black-yellow curb, boost, then boost again following turn.'],
+    [2045, 'When nose aims at exit, boost again, save nitro.'],
+  ], 'Nose is right, tail might still slide left. Wait for car to follow right turn, then nitro easier to aim at bridge entrance.'],
+  ['High-speed turn double nitro', [
+    [2107, 'See black-yellow barrier, release ↑, press it again then Ctrl to nitro, head towards right bridge entrance.'],
+    [2118, 'Nitro refills quickly. Short drift left to adjust direction, connect mini-boost.'],
+    [2218, 'Enter narrow lane with guardrails, release ↑ again, press it again then Ctrl for next nitro.'],
+  ], 'Use first nitro first, full nitro has slots. Use second nitro after entering narrow lane, double boost for bridge.'],
+  ['Straighten before bridge', [
+    [2334, 'Follow white dashed line on bridge, double boost, pull nose towards center.'],
+    [2380, 'Release ↑ for boost, when second nitro lights up, boost again.'],
+    [2422, 'Short drift to straighten nose, boost after drift.'],
+  ], 'Straighten car with white dashed line, guardrails won’t approach suddenly. Two nitro cans remain for long straight.'],
+  ['Save one nitro for bridge entry', [
+    [2544, 'Follow right guardrail. When black-yellow barrier nears end, release ↑, press it again then Ctrl to nitro.'],
+    [2660, 'Bridge widens, double boost. Follow right white line straight, save other nitro.'],
+  ], 'No mini-boost relay on bridge. After straightening, light steering inputs use nitro on straight.'],
+  ['Skim right guardrail on bridge for nitro', [
+    [2885, 'Near right guardrail, release ↑, press it again then Ctrl to use current nitro.'],
+    [2908, 'Car parallel to guardrail, lightly skim, release direction when nitro bar is full.'],
+    [3001, 'Hold ↑, then press Ctrl for double boost. Follow right white line, car parallel to guardrail.'],
+  ], 'Two light scrapes this run, speed barely dropped. Practice straight line along guardrail, angled impact loses speed.'],
+  ['Bridge end nitro refill', [
+    [3260, 'After lightly scraping the right guardrail a second time, release ↑ briefly, then immediately press it back, followed by Ctrl to use the nitro can you have.'],
+    [3364, 'A can will automatically refill in the top right. After activating nitro, hold ↑ without releasing for about 0.8 seconds, then press Ctrl for a double boost.', 'Ctrl'],
+    [3468, 'When you see the yellow and black barrier, tap → to aim for the gap on the right. Don’t drift yet; wait until the road slopes downhill, then press → + Shift for a right drift.', 'Road marker'],
+  ], 'Releasing the accelerator briefly can end the previous double boost, allowing you to activate nitro. Air collected from lightly scraping guardrails will automatically refill a can, no extra button press needed. After chaining a double boost, check the top right; you should still have a can left for crossing the bridge.',
+  'Pressing the nitro button a second time right when the icon lights up is too early. During practice, count from the first press; a 0.8-second interval between two Ctrl presses allows for a double boost.'],
+  ['Drift right off the bridge', [
+    [3648, 'When the yellow and black barrier on the left is almost at its end, briefly release ↑, press it back, and then press Ctrl to use the can you saved.'],
+    [3695, 'As the road begins to slope downwards, press → and Shift, entering the corner along the right guardrail.'],
+    [3757, 'As the car’s front turns with the corner, release the drift first, then immediately chain a double boost.'],
+  ], 'First, let the car follow the right arc of the downhill slope; you won’t need to make large steering adjustments while accelerating.'],
+  ['Double boost chain on downhill right turn', [
+    [3808, 'While going downhill, follow the white dashed line to the right, chain two boosts first, then add one more.'],
+    [3900, 'When the blue directional sign appears by the bridge, grab a can, chain a mini-boost, then a short drift.'],
+    [3962, 'Chain another boost as the car’s front is about to straighten, exiting the corner along the right guardrail.'],
+  ], 'The first two boosts are very close together; during practice, focus on holding the right arc first. When exiting the corner, if the car’s front is aligned with the straight and you have a nitro can, you can chain into the next section.'],
+  ['Swerve left before hairpin', [
+    [4024, 'As the car straightens, briefly release ↑, press it back, and then press Ctrl to accelerate along the white line on the right.'],
+    [4140, 'When you see the row of billboards ahead, chain a double boost.'],
+    [4154, 'Tap Shift briefly, moving towards the green and white curb on the left.'],
+    [4230, 'Before touching the left curb, tap Shift again briefly, releasing it as the car’s front points towards the corner entrance.'],
+  ], 'First, turn left, immediately followed by a hairpin to the right. Move to the left first; this gives you space for the car’s tail to swing out when turning right.'],
+  ['Boost then nitro before hairpin', [
+    [4333, 'Approach the green and white curb on the left; when nitro lights up, chain a mini-boost then a short drift.'],
+    [4391, 'Release the drift as the car’s front leaves the left curb, looking towards the corner entrance on the right.'],
+    [4398, 'Aim for the corner entrance on the right, briefly release ↑, press it back, and then press Ctrl to use the can you just collected.'],
+  ], 'First, use a mini-boost to change direction, then let the nitro guide the car into the right turn. Whether you can hug the inside on exit is more important than pressing the button early.',
+  'In actual runs, chaining mini-boosts and activating nitro early after landing the second jump is slightly faster, but on the next lap’s straight, it’s about 0.02 seconds slower.'],
+  ['Hug right side around hairpin', [
+    [4514, 'Hug the green and white curb on the right, chain a double boost, and follow the wall around the corner apex.'],
+    [4680, 'As the right streetlamp slides past your car and the left turn sign appears ahead, steer left.', 'Road marker'],
+  ], 'The car’s speed will drop here, and the tail is still sliding outwards. Change direction after rounding the apex to successfully handle the sharp left turn that follows.'],
+  ['Sharp reverse turn hugging left', [
+    [4734, 'When you see the left turn sign, chain a mini-boost when nitro lights up.'],
+    [4742, 'Press ← and Shift to steer left.'],
+    [4798, 'When the car’s front points towards the black and yellow curb, briefly release ↑, press it back, and then press Ctrl to activate nitro.'],
+    [4816, 'Release the drift along the inside, skimming the curb under the left streetlamp.'],
+  ], 'Speed loss is minimal when lightly scraping the curb here; the sharp turn itself reduces speed. When hugging the edge, don’t point the car’s front at the wall; leave room for steering on the next acceleration.'],
+  ['Activate EX boost before jump ramp', [
+    [4883, 'Chain a mini-boost along the black and yellow curb on the left; as the car’s front starts to straighten, press Space to activate EX.'],
+    [4933, 'Chain another mini-boost after nitro lights up, moving towards the white line on the left side of the ramp’s peak.'],
+    [5007, 'When you can barely see the road beyond the ramp, briefly release ↑, press it back, and then press Ctrl to go straight up the ramp.'],
+  ], 'When exiting sharp turns, speed is only about 200 km/h. Use EX first, then nitro, to bring speed back above 270 km/h before jumping.'],
+  ['First jump lands on main road', [
+    [5033, 'Fly off along the white line on the left, aiming for the gray lane next to the pink sidewalk.'],
+    [5123, 'Double boost when nearing landing, keep throttle pressed.'],
+    [5137, 'Landing on the main road, use this short flat section between jumps to move towards the yellow center line.'],
+  ], 'Where the first jump lands determines where the second jump can take off. On the first lap, also leave space for the next turn after crossing the finish line.',
+  'Previously tried the left stairs on the first lap; the fastest time then still lost to the main road group by about 0.1 seconds.'],
+  ['Second jump landing, then right drift', [
+    [5218, 'Second flight, follow the center yellow line aiming downhill.'],
+    [5283, 'When wheels land back on the gray surface, press → and Shift, cutting towards the right streetlight.'],
+    [5343, 'After the car nose turns into the right turn, release drift, letting the car continue hugging the turn.'],
+  ], 'Soon after landing, reach the right turn. Turn enough first, only by staying close to the inside can you have a chance to recover speed with a mini-boost.'],
+  ['Final turn, four boosts', [
+    [5393, 'When going around the right streetlight, first boost, while the car is still sliding, then second boost.'],
+    [5500, 'When the red and white arrow ahead appears, continue with the right turn and add two more boosts.'],
+  ], 'After crossing the finish line on the first lap, continue driving. Use this series of mini-boosts to exit the turn, saving the nitro just accumulated for the next lap.'],
+  ['Cross finish line with two nitro cans', [
+    [5526, 'When the first can lights up, short drift to correct direction, boost towards the finish banner.'],
+    [5643, 'Boost again along the straight, watch the second nitro bar in the upper right corner.'],
+    [5679, 'When nearing the timing line, briefly release ↑, press it again to boost, then the second can will light up.'],
+    [5681, 'Drift again when almost on the red and white timing line, slide across the line with two nitro cans.'],
+  ], 'Let this drift cross the timing line, you can boost at the start of the next lap, with two cans still available.'],
 ];
 
 const second = [
-  ['跨线收漂', [
-    [5704, '带着上一圈的漂移过线，继续给油，先别用氮气。'],
-    [5741, '车头转回直道时松按一下 ↑ 接小喷，再收漂。'],
-  ], '过线时速度已经很高。先用上一次漂移留下的小喷，车摆直了再开氮。'],
-  ['直道用一罐', [
-    [5804, '沿起点直道按住 ↑，点 Ctrl 开一罐，另一罐留着。'],
-    [5920, '车身和黄线平行时接双加速。'],
-    [5965, '靠近首弯，向右短漂，车头往右转起来就收。'],
-  ], '第二圈不用重新起步。先用一罐保持直道速度，也给首弯集气腾出空位。'],
-  ['右弯连续四喷', [
-    [6090, '进右弯，快速松按两次 ↑，听两下小喷的声音。'],
-    [6161, '顺着右弧接第三喷，瞄准前面的拱门。'],
-    [6221, '第二罐亮起时短漂，接第四喷，收漂进门。'],
-  ], '先把前两喷连起来，后两喷跟着出弯节奏走。到拱门时手里应该有两罐。'],
-  ['穿拱门转入左弯', [
-    [6285, '车到拱门下方，松一下 ↑，按回去就点 Ctrl。连续做两次，用掉两罐。'],
-    [6298, '短漂把车头摆向左侧，朝左边砖墙靠。'],
-    [6401, '出门后顺着左弯接双加速，准备连喷。'],
-  ], '两罐用完后，下一段要靠小喷提速。提前摆好入弯角度，连喷时就能少修几次方向。'],
-  ['长左弯接六喷', [
-    [6428, '靠近左边砖墙，先连喷两下，沿弯再补一下。'],
-    [6562, '沿黑黄路沿继续往左走，再接三喷，大约半秒一下。'],
-    [6685, '最后一喷时往黄线靠，准备向右换方向。'],
-  ], '前面三喷比较紧，后面三喷节奏更匀。别一直猛点油门，等上一喷快结束再接，换向时还能再喷一次。',
-  '这趟试过把倒数第二喷稍微往后挪，下一喷就没接出来。重新调过入弯方向后，才把连喷接全。'],
-  ['补气后向右换向', [
-    [6716, '看到第一罐亮起，往右打方向，点 Shift 起漂。'],
-    [6747, '车尾还在往左滑时补一喷，继续把车头往右带。'],
-    [6809, '收漂后松一下 ↑，按回去就点 Ctrl 用掉刚攒的那罐。'],
-  ], '车头先向右，车身晚一点才跟过来。等车开始往右走再开氮，更容易贴住右回头弯的内侧。'],
-  ['右回头弯攒两罐', [
-    [6850, '沿右侧石墙绕过弯心，松按 ↑ 接小喷。'],
-    [6902, '第一罐亮了先留着，出弯边摆正车头边接三喷。'],
-    [7090, '上坡前攒满两罐，往左边路沿靠，再补一喷。'],
-  ], '回头弯里车尾甩得很开。靠小喷把车带上坡，就能留一罐在坡顶用，另一罐带到落地之后。'],
-  ['坡顶稳住方向', [
-    [7154, '沿左侧路沿上坡。快到坡顶时，松一下 ↑，按回去就点 Ctrl 开氮。'],
-    [7221, '前轮离地时稳住方向，按住 ↑，瞄准左侧砖墙旁的车道。'],
-    [7270, '车头往下落，快碰到路面时点 Ctrl 接双加速。'],
-  ], '这圈在坡顶只飞一次。起跳前对好方向，快落地再接双加速，轮子一碰地就能顺势往左漂。'],
-  ['落地左漂后开 EX', [
-    [7272, '一落地就向左漂，贴着左边砖墙走。'],
-    [7306, '车头转进弯就收漂，紧接着点空格开 EX。'],
-    [7387, '看到第二罐亮起，趁路面颠起时接小喷。'],
-  ], '这一圈收漂后很快就开 EX，比首圈更早。练习时看车头有没有顺着内侧路沿转过来。'],
-  ['左弯换右弯提速', [
-    [7455, '左弯出口接一喷，收漂后往右带。'],
-    [7517, '靠近右边黑黄路沿时补两喷，车头逐渐摆正。'],
-    [7620, '看见上桥口再接一喷，两罐都留到下一段。'],
-  ], '这是全程最快的路段之一。先让车沿出口走直，开氮时就不用一边加速一边大幅转向。'],
-  ['高速出弯修方向', [
-    [7682, '看到前面的黑黄隔离墩，松一下 ↑，按回去就点 Ctrl 开氮。'],
-    [7693, '右上角补满两罐，向左短漂修正方向，接一喷再收漂。'],
-    [7785, '进入右边的上桥车道，再松一下 ↑，按回去就点 Ctrl 开下一罐。'],
-  ], '高速右弯出来还会往外滑。向左修一下，让车沿着上桥的窄道走，手里还剩一罐。'],
-  ['进桥前收住侧滑', [
-    [7901, '沿桥上的白虚线接双加速，车头往路中间收。'],
-    [7953, '先接一喷，第二罐亮起时再喷一下。'],
-    [7996, '在白虚线上短漂，把车头摆到和右边护栏平行。收漂后接第三喷。'],
-  ], '第二喷后别急着贴护栏，先让车尾跟回车头。第三喷时车身越直，上桥后越少修方向。'],
-  ['长桥入口贴右走', [
-    [8119, '沿右侧护栏走。隔离墩快到头时，松一下 ↑，按回去就点 Ctrl 开氮。'],
-    [8235, '桥面变宽后接双加速。用轻点方向键的方式贴近右边白线。'],
-  ], '桥面上没多少小喷可以补救。先让车和护栏走平行，再慢慢缩小间距。'],
-  ['桥上两次轻擦', [
-    [8477, '靠近右侧护栏，松一下 ↑，按回去就点 Ctrl 用掉剩下的一罐。车身和护栏接近平行时轻轻蹭一下，补回一罐。'],
-    [8593, '按住 ↑ 不松，再点 Ctrl 接双加速，沿右边白线直走。'],
-    [8818, '再次擦过右侧护栏，看右上角，这一圈会先攒满两罐。'],
-  ], '两次擦边都很轻。和第一圈不同，这次先看到两罐亮起，才到下一次开氮的位置。'],
-  ['桥尾留一罐下坡', [
-    [8852, '右上角两罐都亮了，松一下油门 ↑，马上按回去，点 Ctrl 用一罐。'],
-    [8951, '沿右边白线直走。按住 ↑ 不松，开氮约 0.8 秒后，再点 Ctrl 接双加速。', 'Ctrl'],
-    [9035, '看见黄黑隔离墩，轻点 → 对准右边的缺口。先别漂，等路面开始下坡再按 → + Shift 右漂。', '路标'],
-  ], '桥尾先稳住车头，下坡时还有一罐能用。车速接近 290 km/h，方向轻点就够了。'],
-  ['下桥收漂接双加速', [
-    [9236, '左边隔离墩快到头时，松一下 ↑，按回去就点 Ctrl 用掉留下的那罐。'],
-    [9270, '顺着右侧护栏入弯，起漂后把车头往右带。'],
-    [9333, '先收漂，再点 Ctrl。车身压到白虚线时，轻点一下 Shift 做短漂，紧接着双加速就会亮起。'],
-  ], '看右边的护栏往下落时收漂，再补一次短漂。双加速亮起时车头已经对准下坡右弯，后面就能顺着弧线连喷。'],
-  ['下坡右弯连喷', [
-    [9392, '沿白虚线下坡，松按 ↑ 喷一下，顺着右弯很快再补一下。'],
-    [9475, '氮气亮起时接一喷，短漂把车头摆回来。'],
-    [9537, '出口再补一喷，沿护栏直走。'],
-  ], '前两喷挨得近。第二喷后等右上角亮起一罐再喷，车头更容易对准出口。'],
-  ['发卡弯前往左摆', [
-    [9599, '沿右边白线直走，松一下 ↑，按回去就点 Ctrl 开氮。'],
-    [9715, '前方广告牌越来越近时，接双加速。'],
-    [9800, '往左轻点一下漂移，靠向左侧绿白路沿。'],
-  ], '先直走能多用一段下坡带来的速度。靠到左边后，接下来的右回头弯才有足够的转向空间。'],
-  ['发卡弯前补气接喷', [
-    [9907, '贴近左侧绿白路沿，看到氮气亮起，往右起漂接小喷。'],
-    [9963, '车头朝向右弯入口时收漂。'],
-    [9971, '顺着右弯走，松一下 ↑，按回去就点 Ctrl 用掉刚攒的那罐。'],
-  ], '这次开氮后紧跟着两个反向急弯。进弯时少修一次方向，后面更容易贴住内侧。',
-  '试跑有一趟进弯时略快，到第二跳落地时已经落后。比较时要把两跳都跑完。'],
-  ['沿右侧绕回头弯', [
-    [10087, '贴右边绿白路沿接双加速，顺着墙边绕过去。'],
-    [10258, '贴着右边绿白路沿，看到前面左转牌时，准备往左换向。', '路标'],
-  ], '车尾还在向外滑，过早把车头摆直会离开内侧。先绕过弯心，后面的左急弯就不用赶着转。'],
-  ['左急弯贴边补气', [
-    [10308, '刚攒到一罐，先接一喷，再按 ← 和 Shift 切进左弯。'],
-    [10372, '车头对着左边黑黄路沿时，松一下 ↑，按回去就点 Ctrl 开氮，顺着内侧收漂。'],
-    [10408, '沿路灯下的路沿轻轻擦过，车头跟着弯走。'],
-  ], '左弯出口很快就要上坡。贴边后车头还要转得回来，否则下一次加速会把车带到外侧。'],
-  ['起跳前回正开 EX', [
-    [10459, '绕过左侧路灯，沿着内侧路沿接一喷。'],
-    [10471, '车头开始往坡顶转，点空格开 EX，继续按住 ↑。'],
-    [10507, '氮气亮起，短漂修一下方向，再接一喷。'],
-    [10583, '对准坡顶左边的白线，松一下 ↑，按回去就点 Ctrl，直冲坡顶。'],
-  ], '出急弯时只有约 200 km/h。趁轮子还在地上，一边提速一边选好起跳方向，空中就不用急着修。'],
-  ['第一跳落主路', [
-    [10606, '沿左侧白线起飞，瞄准粉色人行道旁的灰色路面。'],
-    [10699, '快落地时接双加速。'],
-    [10710, '落在主路上，轻轻往右修，朝中间的黄线靠。'],
-  ], '两跳之间有一小段平路，正好把第二跳的方向调好。离左边台阶留点距离，落地后更容易切进末弯。',
-  '从同一个坡前位置出发，试过两跳都走左边。即使更早攒到氮气，转进末弯时也丢了时间。'],
-  ['最后一跳稍晚起漂', [
-    [10791, '沿黄线飞出去，落点选在下坡中间的灰色路面。'],
-    [10855, '落地后先顺坡走一点，紧接着按 → 和 Shift 往右漂。'],
-    [10912, '车头开始指向右侧路灯就收漂，绕着路沿走。'],
-  ], '首圈落地就漂，这圈让车多往前走一点。这样更容易贴着末弯内侧转过去，准备接冲线前的两喷。',
-  '最后一跳上左台阶，快下台阶时车速更高，但车头还没顺着出口，转回来就丢了时间。比起走主路，这组试跑走完台阶慢了 0.128 秒，中途下台阶慢了 0.264 秒。'],
-  ['末弯两喷攒一罐', [
-    [10979, '贴着右边路灯转过去，松按一下 ↑，接第一喷。'],
-    [11040, '看右上角，最后一罐亮起时接第二喷，车头往出口收。'],
-  ], '小喷喷出来了，手里不一定已经有氮气。出弯前确认亮了一罐，冲线时才接得上双加速。',
-  '试过在第二喷后再接一喷，再开最后一罐。这样开氮更晚，这组最快也比两喷慢了 0.04 秒。'],
-  ['最后一罐冲线', [
-    [11103, '绕出右弯，看到终点横幅，松一下 ↑，按回去就点 Ctrl 开最后一罐。'],
-    [11219, '车头对准终点直道，再点 Ctrl 接双加速，按住 ↑ 冲线。'],
-  ], '已经是最后一圈，氮气不用留。等车头顺着直道再接双加速，最后这段就能全力向前跑。'],
+  ['Cross line, release drift', [
+    [5704, 'Cross the line with the previous lap’s drift, keep accelerating, don’t use nitro yet.'],
+    [5741, 'When the car nose turns back to the straight, briefly release ↑ for a mini-boost, then release drift.'],
+  ], 'Speed is already high when crossing the line. Use the mini-boost left from the last drift first, then use nitro once the car is straightened.'],
+  ['Use one nitro can on the straight', [
+    [5804, 'On the start straight, hold ↑, tap Ctrl for one nitro can, save the other.'],
+    [5920, 'Double boost when the car body is parallel to the yellow line.'],
+    [5965, 'Approaching the first turn, short drift to the right, release when the car nose starts turning right.'],
+  ], 'No need to restart on the second lap. Use one nitro can to maintain straight speed, and also create space for nitro collection at the first turn.'],
+  ['Right turn, four consecutive boosts', [
+    [6090, 'Enter the right turn, quickly release ↑ twice, listen for two mini-boost sounds.'],
+    [6161, 'Continue along the right arc for the third boost, aiming for the arch ahead.'],
+    [6221, 'When the second can lights up, short drift, then fourth boost, release drift into the gate.'],
+  ], 'Connect the first two boosts first, then follow the rhythm of exiting the turn with the last two boosts. You should have two cans by the time you reach the arch.'],
+  ['Through the arch into the left turn', [
+    [6285, 'When the car is under the arch, release ↑ briefly, then press it again and tap Ctrl. Do this twice consecutively, using up two nitro cans.'],
+    [6298, 'Short drift to point the car nose left, move towards the left brick wall.'],
+    [6401, 'After exiting, follow the left turn with a double boost, preparing for consecutive boosts.'],
+  ], 'After using up both nitro cans, the next section relies on mini-boosts for speed. Set up the entry angle in advance, and you’ll need fewer direction corrections during consecutive boosts.'],
+  ['Long left turn, six boosts', [
+    [6428, 'Approaching the left brick wall, first two consecutive boosts, then add one more along the turn.'],
+    [6562, 'Continue left along the black and yellow curb, then add three more boosts, about half a second apart.'],
+    [6685, 'On the last boost, move towards the yellow line, preparing to change direction to the right.'],
+  ], 'The first three boosts are close together, the last three are more evenly spaced. Don’t just mash the throttle; wait until the previous boost is almost over to connect, and you can boost again when changing direction.',
+  'Tried moving the second-to-last boost slightly back this run, couldn’t connect the next boost. Only after readjusting the corner entry direction could I connect the full boost sequence.'],
+  ['Direction change right after refuel', [
+    [6716, 'When the first nitro bar lights up, steer right and press Shift to initiate drift.'],
+    [6747, 'While the rear is still sliding left, use one boost, continue to steer the front right.'],
+    [6809, 'After releasing drift, briefly release ↑, then press it again to use the nitro just accumulated with Ctrl.'],
+  ], 'Front steers right first, body follows a moment later. Open nitro when the car starts moving right, easier to hug the inside of the right hairpin.'],
+  ['Accumulate two nitros in the right hairpin.', [
+    [6850, 'Follow the right stone wall around the apex, release ↑ to connect a mini-boost.'],
+    [6902, 'Keep the first nitro bar lit for now, connect a triple boost while straightening the car out of the corner.'],
+    [7090, 'Accumulate two full nitros before the uphill, move towards the left curb, then use one boost.'],
+  ], 'The rear slides wide in the hairpin. Use a mini-boost to bring the car uphill, saving one nitro for the hilltop and another for after landing.'],
+  ['Stabilize direction at hilltop.', [
+    [7154, 'Go uphill along the left curb. Near the hilltop, briefly release ↑, then press it again to activate nitro with Ctrl.'],
+    [7221, 'Stabilize direction when front wheels lift off, hold ↑, aim for the lane next to the left brick wall.'],
+    [7270, 'As the front drops, just before hitting the ground, press Ctrl to connect a double boost.'],
+  ], 'Only one jump at the hilltop this lap. Align direction before takeoff, connect a double boost just before landing, then drift left as soon as wheels touch down.'],
+  ['Use EX after drifting left on landing.', [
+    [7272, 'Drift left immediately upon landing, hugging the left brick wall.'],
+    [7306, 'Release drift as soon as the front turns into the corner, then immediately press Space to use EX.'],
+    [7387, 'When the second nitro bar lights up, use a mini-boost during the bumpy section.'],
+  ], 'This lap, use EX quickly after releasing drift, earlier than the first lap. During practice, check if the front is turning along the inside curb.'],
+  ['Speed up from left turn to right turn.', [
+    [7455, 'Connect one boost out of the left turn, steer right after releasing drift.'],
+    [7517, 'Use two boosts near the black and yellow curb on the right, gradually straightening the car.'],
+    [7620, 'Use one boost upon seeing the bridge entrance, save both nitros for the next section.'],
+  ], 'This is one of the fastest sections. Let the car go straight out of the exit first, so you don’t have to steer sharply while accelerating.'],
+  ['Adjust direction exiting high-speed corner.', [
+    [7682, 'When you see the black and yellow barrier ahead, briefly release ↑, then press it again to activate nitro with Ctrl.'],
+    [7693, 'Refuel two nitros in the top right, short drift left to correct direction, connect one boost then release drift.'],
+    [7785, 'Enter the right bridge lane, then briefly release ↑, press it again to open the next nitro with Ctrl.'],
+  ], 'You’ll still slide outwards after the high-speed right turn. Correct slightly to the left, guiding the car along the narrow bridge lane, with one nitro remaining.'],
+  ['Stop sideways slide before bridge.', [
+    [7901, 'Connect a double boost along the white dashed line on the bridge, bringing the front towards the center of the road.'],
+    [7953, 'Use one boost first, then another when the second nitro bar lights up.'],
+    [7996, 'Short drift on the white dashed line, aligning the car parallel to the right guardrail. Connect a third boost after releasing drift.'],
+  ], 'Don’t hug the guardrail immediately after the second boost, let the rear catch up to the front first. The straighter the car is during the third boost, the less correction needed after the bridge.'],
+  ['Hug the right side at the long bridge entrance.', [
+    [8119, 'Follow the right guardrail. When the barrier is almost at its end, briefly release ↑, then press it again to activate nitro with Ctrl.'],
+    [8235, 'Use a double boost after the bridge widens. Use light taps on the direction keys to stay close to the right white line.'],
+  ], 'Not many mini-boosts available on the bridge to compensate. First, parallel the car with the guardrail, then slowly close the gap.'],
+  ['Two light scrapes on the bridge.', [
+    [8477, 'Approach the right guardrail, briefly release ↑, then press it again to use the remaining nitro with Ctrl. Lightly scrape when the car is nearly parallel to the guardrail to refuel one nitro.'],
+    [8593, 'Hold ↑ down, then press Ctrl for a double boost, driving straight along the right white line.'],
+    [8818, 'Scrape the right guardrail again, check the top right corner, two full nitros will be accumulated this lap.'],
+  ], 'Two light scrapes. Unlike the first lap, two cans lit up before the next nitro position.'],
+  ['Save one can for the bridge end downhill.', [
+    [8852, 'Both cans on the top right lit up, release throttle ↑, press it again immediately, use one can with Ctrl.'],
+    [8951, 'Go straight along the white line on the right. Hold ↑, nitro for about 0.8 seconds, then press Ctrl for double boost.', 'Ctrl'],
+    [9035, 'When you see the yellow and black barrier, tap → to aim for the gap on the right. Don’t drift yet; wait until the road slopes downhill, then press → + Shift for a right drift.', 'Road marker'],
+  ], 'Stabilize the nose of the kart at the bridge end, one can is usable downhill. Speed near 290 km/h, slight steering is enough.'],
+  ['At the bridge end, finish drift and connect double boost.', [
+    [9236, 'When the left barrier is almost at its end, release ↑ briefly, press it again to use the saved can with Ctrl.'],
+    [9270, 'Enter the corner along the right guardrail, drift and steer the nose of the kart to the right.'],
+    [9333, 'Finish drift first, then press Ctrl. When the car body touches the dashed white line, tap Shift for a short drift, double boost will light up immediately.'],
+  ], 'When the right guardrail drops, finish drift and do another short drift. When double boost lights up, the nose of the kart is already aimed at the downhill right corner, then you can chain boosts along the curve.'],
+  ['Downhill right corner chain boost.', [
+    [9392, 'Go downhill along the dashed white line, release and press ↑ for a boost, then quickly do another along the right corner.'],
+    [9475, 'Connect a boost when nitro lights up, use a short drift to bring the nose of the kart back.'],
+    [9537, 'Boost again at the exit, go straight along the guardrail.'],
+  ], 'First two boosts are close. After the second boost, wait for a can to light up on the top right before boosting, nose of the kart is easier to aim at the exit.'],
+  ['Swerve left before hairpin', [
+    [9599, 'Go straight along the white line on the right, release ↑ briefly, press it again to nitro with Ctrl.'],
+    [9715, 'Connect double boost when the billboard ahead gets closer.'],
+    [9800, 'Slightly tap drift to the left, lean towards the green and white curb on the left.'],
+  ], 'Go straight first to use more speed from the downhill. After leaning left, there will be enough steering space for the upcoming right hairpin.'],
+  ['Replenish nitro and boost before the hairpin.', [
+    [9907, 'Stay close to the green and white curb on the left, when nitro lights up, drift to the right and connect a mini-boost.'],
+    [9963, 'Finish drift when the nose of the kart is aimed at the right corner entrance.'],
+    [9971, 'Go along the right corner, release ↑ briefly, press it again to use the newly saved can with Ctrl.'],
+  ], 'After this nitro, there are two sharp opposite turns. Reduce steering correction when entering the corner, easier to stick to the inside later.',
+  'One run was slightly fast entering the corner, falling behind when landing the second jump. Compare by completing both jumps.'],
+  ['Go around the right hairpin.', [
+    [10087, 'Stay close to the green and white curb on the right, connect double boost and go around along the wall.'],
+    [10258, 'Stay close to the green and white curb on the right, prepare to change direction to the left when you see the left turn sign ahead.', 'Road marker'],
+  ], 'The car tail is still sliding outwards, straightening the nose of the kart too early will move away from the inside. Go around the apex first, then the upcoming left hairpin won’t require rushing the turn.'],
+  ['Left hairpin, boost close to the edge.', [
+    [10308, 'Just saved one can, connect a boost first, then press ← and Shift to enter the left corner.'],
+    [10372, 'When the nose of the kart is facing the black and yellow curb on the left, release ↑ briefly, press it again to nitro with Ctrl, finish drift along the inside.'],
+    [10408, 'Lightly scrape along the curb under the streetlight, nose of the kart follows the curve.'],
+  ], 'The uphill is coming soon after the left corner exit. After staying close to the edge, the nose of the kart must turn back, otherwise the next boost will take the car outwards.'],
+  ['Straighten nose of the kart and use EX before jumping.', [
+    [10459, 'Go around the streetlight on the left, connect a boost along the inside curb.'],
+    [10471, 'Car head starts turning towards the hilltop, press Space for EX, keep holding ↑.'],
+    [10507, 'Nitro lights up, use a short drift to correct steering, then connect a boost.'],
+    [10583, 'Aim at the white line to the left of the hilltop, release ↑ briefly, press it again and tap Ctrl, charge straight to the hilltop.'],
+  ], 'Only about 200 km/h when exiting the sharp turn. While wheels are still on the ground, accelerate and choose jump direction, no need to rush correction in the air.'],
+  ['First jump lands on main road', [
+    [10606, 'Take off along the white line on the left, aim at the gray road next to the pink pedestrian walkway.'],
+    [10699, 'Connect double boost near landing.'],
+    [10710, 'Land on the main road, lightly correct to the right, lean towards the yellow line in the middle.'],
+  ], 'There’s a short flat section between the two jumps, perfect for adjusting your direction for the second jump. Leave some distance from the left steps; it’ll be easier to cut into the final turn after landing.',
+  'Starting from the same spot before the slope, I tried jumping both sides. Even with nitro gained earlier, I lost time entering the final turn.'],
+  ['Drift initiation slightly late on the last jump', [
+    [10791, 'Fly out along the yellow line, aiming to land on the gray road in the middle of the downhill.'],
+    [10855, 'After landing, drive downhill a bit, then press → and Shift to drift right.'],
+    [10912, 'Release drift when the nose of the kart points towards the right streetlamp, hugging the curb.'],
+  ], 'Drift immediately after landing on the first lap. This lap, let the car move forward a bit more. This makes it easier to turn inside the final turn and prepare for the two boosts before the finish line.',
+  'On the last jump, I took the left steps. My speed was higher when descending the steps, but my car’s head wasn’t aligned with the exit, losing time when turning back. Compared to the main road, this run through the steps was 0.128 seconds slower, and descending mid-way was 0.264 seconds slower.'],
+  ['Two boosts in the final turn to gain one nitro', [
+    [10979, 'Turn hugging the right streetlamp, briefly release ↑, then press for the first boost.'],
+    [11040, 'Look at the top right corner. When the last nitro bar lights up, press for the second boost, steering the car towards the exit.'],
+  ], 'A mini-boost was used, but nitro might not be available yet. Confirm one nitro bar is lit before exiting the turn to enable the double boost at the finish line.',
+  'I tried boosting again after the second boost, then using the last nitro. This delayed nitro usage, and this run was 0.04 seconds slower than two boosts.'],
+  ['Last nitro at the finish line', [
+    [11103, 'After exiting the right turn and seeing the finish banner, briefly release ↑, then press again to activate Ctrl for the last nitro.'],
+    [11219, 'Align the nose of the kart with the finish straight, then press Ctrl for the double boost, holding ↑ to cross the finish line.'],
+  ], 'It’s the last lap, no need to save nitro. Wait until the nose of the kart is aligned with the straight, then use the double boost. This final section can be run at full speed.'],
 ];
 
 export const laps = [first, second].map((lap, n) => {

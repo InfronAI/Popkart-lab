@@ -5,12 +5,12 @@ import { StaticTrackSurface } from '../../../../KartSim/client/src/world/static-
 
 export async function loadTrackScene(id, asset) {
   const response = await fetch(asset(id + '.json'));
-  if (!response.ok) throw Error('赛道模型尚未生成');
+  if (!response.ok) throw Error('Track model not yet generated.');
   const { models, settings } = await response.json();
   const pending = new Map(), textures = new Map();
   function bytes(file) {
     if (!pending.has(file)) pending.set(file, fetch(asset(file)).then(async res => {
-      if (!res.ok) throw Error('缺少赛道资源 ' + file);
+      if (!res.ok) throw Error('Missing track resources. ' + file);
       return new Uint8Array(await res.arrayBuffer());
     }));
     return pending.get(file);

@@ -2,13 +2,11 @@
 
 ## Rank Reversals in Short-Horizon Search
 
-**《跑跑卡丁车》轨迹优化研究——短时域搜索中的排序反转**
-
 **Han Zheng** · Infron AI Lab · [andrew.zheng@infron.ai](mailto:andrew.zheng@infron.ai) · December 2026 · Research preprint
 
 [Read the paper](main.pdf) · [LaTeX source](main.tex) · [Verification data and scripts](verification.zip)
 
-This study examines the Urban Highway (城镇高速公路) time trial in KartRider (跑跑卡丁车). We use KartSim for local simulation and replay. The results have not been validated on the official PC client.
+This study examines the Village Highway time trial in KartRider. We use KartSim for local simulation and replay. The results have not been validated on the official PC client.
 
 In a set of 44 runs, keeping the first 20 arrivals at a hairpin exit would have eliminated all six fastest finishers. Waiting until the first jump retained five. The paper examines when these rankings reverse and how to compare candidates with different amounts of boost remaining.
 
@@ -27,8 +25,6 @@ tectonic main.tex
 ```
 
 Use `tectonic --only-cached main.tex` when the TeX resources are already cached. The figures are drawn in TikZ. The source uses the local report style [neurips_2026.sty](neurips_2026.sty) and the [BibTeX database](references.bib). The default preprint mode shows the author. The local style also has an anonymous preview mode. A conference submission needs the venue's official style.
-
-The distributed PDF includes the Chinese game title in the abstract. When compiling with XeTeX, the source uses Fandol Song or macOS Hiragino Sans GB if available. Other builds retain the English game title.
 
 ## Check the results
 

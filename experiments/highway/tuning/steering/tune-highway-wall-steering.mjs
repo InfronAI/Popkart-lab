@@ -12,7 +12,7 @@ const trace = readJson(tracePath),
 assert.equal(trace.reference, source.id);
 const runs = trace.runs.filter((r) => r.id === source.id);
 const hit = runs.find((r) => r.frames.some((f, i) => i && f.collisions > r.frames[i - 1].collisions));
-assert.ok(hit, '待修正弯段需要一次可复现的碰撞');
+assert.ok(hit, 'Corrective corners require a reproducible collision');
 const offsets = [
   ...new Set([
     hit.offset,

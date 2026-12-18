@@ -13,7 +13,7 @@ import { corners } from '../core/highway-driving.mjs';
 import { median } from '../core/scoring.mjs';
 
 const [rootId, mode = 'once', output = 'results/ksv-village-r01-7'] = process.argv.slice(2);
-assert.ok(rootId && ['once', 'continuous'].includes(mode), '用法：evolve-ksv-policy 根任务ID [once|continuous] [结果目录]');
+assert.ok(rootId && ['once', 'continuous'].includes(mode), 'Usage: evolve-ksv-policy root_task_id [once|continuous] [results_dir]');
 const dir = path.resolve(output);
 runUnderLock(dir, 'policy.lock', 'KART_KSV_POLICY_LOCK');
 const root = readJson(path.join(taskDir(rootId), 'task.json'));
@@ -25,7 +25,7 @@ assert.equal(root.config.trackId, 'village_R01');
 assert.equal(demo.trackId, root.config.trackId);
 assert.equal(root.config.vehicleId, player.kart);
 assert.equal(root.config.laps, 2);
-assert.equal(root.initialPolicy, 'seeded', '根任务须从这份示范初始化');
+assert.equal(root.initialPolicy, 'seeded', 'Root task must be initialized from this demonstration');
 assert.ok(root.config.imitationWeight > 0 && root.config.exceedFadeSteps > 0);
 const reference = demo.hash + ':' + player.index;
 function best(id) {
@@ -80,8 +80,8 @@ function compare(parent, child) {
 
 async function generation() {
   const parent = best(state.champion);
-  assert.equal(modelHash(parent), state.championHash, '父模型检查点已改变');
-  const name = demo.filename + ' · ' + player.name + ' · 续训 ' + state.round;
+  assert.equal(modelHash(parent), state.championHash, 'Parent model checkpoint changed');
+  const name = demo.filename + ' · ' + player.name + ' · Continue Training ' + state.round;
   // Recover a task created by the server just before the controller was interrupted.
   if (!state.pending) {
     const { tasks } = await (await request('state')).json();
@@ -94,7 +94,7 @@ async function generation() {
       seed: (root.config.seed + state.round) % 2147483647, learningRate, imitationWeight, collisionPenalty, guidance };
     const matches = tasks.filter(t => t.name === name && t.parentId === state.champion && t.parentCheckpoint === 'best' &&
       Object.entries(config).every(([key, value]) => t.config[key] === value));
-    assert.ok(matches.length <= 1, '发现多个匹配的续训任务');
+    assert.ok(matches.length <= 1, 'Multiple matching continue training tasks found');
     const task = matches[0] ?? await (await request('tasks', { name, parentId: state.champion, parentCheckpoint: 'best', config })).json();
     state.pending = task.id;
     atomicJson(file, state);
@@ -140,7 +140,7 @@ for (;;) {
     // Reconcile the task by name and parent before retrying an interrupted POST.
     const network = ['ECONNRESET', 'ECONNREFUSED', 'EPIPE', 'UND_ERR_SOCKET'].includes(error.cause?.code);
     if (!network && error.name !== 'TimeoutError') throw error;
-    console.error('训练台连接中断，稍后重新读取当前轮次', error.message);
+    console.error('Training station connection interrupted, will re-read current round later', error.message);
     await delay(5000);
   }
 }

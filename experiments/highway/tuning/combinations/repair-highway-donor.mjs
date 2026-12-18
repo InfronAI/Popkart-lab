@@ -28,7 +28,7 @@ for (const group of [duel.first, duel.fresh].filter(Boolean)) {
   }
 }
 const incidents = [...collisions.values()].sort((a,b) => b.hits - a.hits).slice(0,2);
-assert.ok(incidents.length, '供体复验没有可定位的接触');
+assert.ok(incidents.length, 'Donor re-evaluation has no locatable contact');
 const pilot = [...new Set([0, ...incidents.flatMap(s => s.offsets.slice(0,2)), -.133, 1.037, -.92, 1.63])];
 const extra = [...new Set([...duel.first.rows.map(r => r.offset), -.423, 1.238, .415, -1.817,
   .30729819, .59047948, -1.559866])].filter(o => !pilot.includes(o));

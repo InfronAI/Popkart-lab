@@ -25,7 +25,7 @@ const checkpoint = run => path.join(taskDir(run.id),run.kind+'.json');
 async function taskNamed(name, create) {
   const {tasks}=await (await request('state')).json();
   const matches=tasks.filter(t=>t.name===name && t.config.referenceId===hash.slice(0,24));
-  assert.ok(matches.length<=1,'发现重复任务');
+  assert.ok(matches.length<=1,'Duplicate Task Found');
   return matches[0]??await create();
 }
 async function fit(stage, folder, parent, focus) {
@@ -37,7 +37,7 @@ async function fit(stage, folder, parent, focus) {
   const model=readJson(modelFile);
   assert.equal(model.i5gsTraining.referenceHash,hash+':0');
   assert.equal(model.i5gsTraining.parentTask,parent?.id??null);
-  const name=stage==='sft'?'i5gs 原始 KSV · 从零 SFT':'i5gs · 对比学习 '+state.round;
+  const name=stage==='sft'?'i5gs Original KSV · Zero-Shot SFT':'i5gs · Contrastive Learning '+state.round;
   const task=await taskNamed(name,async()=>(await request('models/import',{name,checkpoint:model})).json());
   const imported={id:task.id,kind:'latest'};
   assert.deepEqual(readJson(checkpoint(imported)).policy.weights,model.policy.weights);

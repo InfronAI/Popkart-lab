@@ -9,7 +9,7 @@ export async function loadBodyAnimation(definition, asset) {
   if (!definition) return null;
   async function read(name) {
     const res = await fetch(asset(name));
-    if (!res.ok) throw Error('缺少车身变形资源 ' + name);
+    if (!res.ok) throw Error('Missing vehicle deformation resources. ' + name);
     return new Uint8Array(await res.arrayBuffer());
   }
   const [model, ...clips] = await Promise.all([read(definition.model).then(readKartModel),

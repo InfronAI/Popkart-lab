@@ -1,6 +1,6 @@
 /**
  * cuda_bridge1636.cu — 100% On-GPU HBM3 Zero-CPU-Copy 12D State-Lock Surgical Bridge Engine
- * for stock-1636 (光明骑士 迅) on village_R01 (0-ULP IEEE-754 parity).
+ * for stock-1636 (Light Knight Xun) on village_R01 (0-ULP IEEE-754 parity).
  *
  * Designed from first-principles physics audit of v61:
  *   1. Reclaims the two 0.000ms double-popped garbage Nitros (#3 at t=1231 and #17 at t=6287)

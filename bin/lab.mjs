@@ -9,7 +9,7 @@ if (!name || ['--help', '--list', 'list'].includes(name)) {
     for (const [key, command] of catalog) if (command.group === group) console.log('  ' + key);
   }
 } else if (!catalog.has(name)) {
-  console.error('未知命令 ' + name + '。用 node bin/lab.mjs --list 查看可用命令。');
+  console.error('Unknown Command ' + name + 'Use node bin/lab.mjs --list to see available commands.');
   process.exitCode = 2;
 } else {
   const { url } = catalog.get(name);

@@ -75,7 +75,7 @@ function parseArgs(argv) {
     else throw new Error(`Unknown option: ${a}`);
   }
   opts.output = pos[0];
-  assert.ok(opts.output, '用法：reconstruct-i5gs-teacher <output.json> [--end-station 405] [--profile pet800|stock|pet800Garage|fitted] [--beam 40] [--step 5] [--polish 10] [--prefix prev.json]');
+  assert.ok(opts.output, 'Usage: reconstruct-i5gs-teacher <output.json> [--end-station 405] [--profile pet800|stock|pet800Garage|fitted] [--beam 40] [--step 5] [--polish 10] [--prefix prev.json]');
   assert.ok(PHYSICS_PROFILES[opts.profile], `Invalid profile: ${opts.profile}`);
   return opts;
 }

@@ -11,7 +11,7 @@ const { values, positionals } = parseArgs({ allowPositionals: true, options: {
 } });
 if (values.help || !positionals.length) {
   console.log('node bin/lab.mjs compare-wr1636-sectors [--reference v9.bin] [--ticks 462,768] file.bin[.gz] ...');
-  console.log('也可读取 1636 原生 .trajectory.json。按参考输入的零基帧建计时线，savedMs 正值表示更快。');
+  console.log('Can also read 1636 native .trajectory.json. Build timing line based on reference input zero-based frame, savedMs positive means faster.');
   if (!values.help) process.exitCode = 2;
 } else {
   const reference = values.reference ?? fileURLToPath(new URL('../native/cuda_v9_ticks.bin', import.meta.url));

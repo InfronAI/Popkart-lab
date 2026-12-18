@@ -56,7 +56,7 @@ export class Policy {
       JSON.stringify(weights[i]?.shape) !== JSON.stringify(shape) || !Array.isArray(weights[i]?.values) ||
       weights[i].values.length !== shape.reduce((a, b) => a * b, 1) ||
       weights[i].values.some(x => typeof x !== 'number' || !Number.isFinite(x)))))
-      throw new Error('模型权重的尺寸或数值无效');
+      throw new Error('Invalid model weight dimensions or values');
     this.variables = shapes.map((shape, i) => tf.tidy(() => {
       const initial = weights ? tf.tensor(weights[i].values, shape) :
         (i % 2 ? tf.zeros(shape) : tf.randomNormal(shape, 0, i === 4 ? 0.01 : Math.sqrt(1 / shape[0]), 'float32', config.seed + i));
@@ -132,7 +132,7 @@ export class Policy {
           this.optimizer.applyGradients(Object.fromEntries(Object.entries(grads).map(([n, g]) => [n, g.mul(factor)])));
           return value.dataSync()[0];
         });
-        if (!Number.isFinite(loss)) throw new Error('训练损失出现非有限值，请降低学习率');
+        if (!Number.isFinite(loss)) throw new Error('Training Loss Has Non-Finite Values, Please Reduce Learning Rate');
         lossSum += loss; batches++;
       }
     }
@@ -159,12 +159,12 @@ export class Policy {
 }
 
 export function assertCompatible(checkpoint, signature) {
-  if (checkpoint?.format !== 'kart-ai-checkpoint-v1' || checkpoint.policy?.format !== 'kart-ai-policy-v1') throw new Error('不是支持的训练模型文件');
+  if (checkpoint?.format !== 'kart-ai-checkpoint-v1' || checkpoint.policy?.format !== 'kart-ai-policy-v1') throw new Error('Not a Supported Training Model File');
   const differences = Object.keys(signature).filter(k => JSON.stringify(checkpoint.signature?.[k]) !== JSON.stringify(signature[k]));
   if (differences.length) {
-    throw new Error(`模型与当前环境不兼容：${differences.join('、') || '规则字段'}。请新建训练任务。`);
+    throw new Error(`Incompatible model. Environment mismatch in ${differences.join(', ') || 'Rule Field'}. Create a new training task.`);
   }
-  if (!Array.isArray(checkpoint.policy.weights) || checkpoint.policy.weights.length !== 8) throw new Error('模型缺少网络权重');
+  if (!Array.isArray(checkpoint.policy.weights) || checkpoint.policy.weights.length !== 8) throw new Error('Model Lacks Network Weights');
 }
 
 export function summarizeEvaluation(episodes) {

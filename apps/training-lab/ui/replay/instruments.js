@@ -6,7 +6,7 @@ let slotAssets;
 async function loadSlotAssets() {
   const base = new URL('./race-assets/', import.meta.url);
   const res = await fetch(new URL('nitro-hud.json', base));
-  if (!res.ok) throw Error('缺少氮气槽资源');
+  if (!res.ok) throw Error('Missing Nitro Slot Resource');
   const { frames, capacities, images } = await res.json();
   const loaded = await Promise.all(Object.entries(images).map(async ([key, file]) => {
     const image = new Image();
@@ -29,7 +29,7 @@ function makeNitroHud() {
     layer.hidden = !car;
     if (!car) return;
     const stock = car.nitroStock, charge = car.displayChargePct ?? car.nitroCharge, scale = Math.min(devicePixelRatio || 1, 3);
-    const fromVideo = car.displayChargePct != null, caption = fromVideo ? '表显集气' : '集气';
+    const fromVideo = car.displayChargePct != null, caption = fromVideo ? 'Display Nitro' : 'Charge';
     const capacity = assets?.capacities[vehicleId];
     const slots = car.nitroSlots ?? (Number.isInteger(stock) && capacity >= stock
       ? Array.from({ length: capacity }, (_, i) => i < stock ? 6 : -1) : null);
@@ -43,14 +43,14 @@ function makeNitroHud() {
     ctx.setTransform(layer.width / hudWidth, 0, 0, layer.height / hudHeight, 0, 0);
     const count = stock == null ? '—' : '×' + stock;
     const percent = charge == null ? '—' : charge + '%';
-    const label = '氮气库存 ' + (stock ?? '未记录') + '，' + caption + ' ' + percent;
-    const slotText = showSlots ? slots.map((id, i) => (i === 0 ? '当前槽' : '备槽' + i) +
-      (id === -1 ? '空' : id === 14 ? '团队氮气' : '普通氮气')).join('，') : '';
-    const description = slotText ? label + '，' + (car.nitroSlots ? '' : '按数量示意，') + slotText : label;
+    const label = 'Nitro stock ' + (stock ?? 'Not recorded') + ', ' + caption + ' ' + percent;
+    const slotText = showSlots ? slots.map((id, i) => (i === 0 ? 'Current Slot' : 'Reserve Slot' + i) +
+      (id === -1 ? 'Empty' : id === 14 ? 'Team Nitro' : 'Normal Nitro')).join(', ') : '';
+    const description = slotText ? label + ', ' + (car.nitroSlots ? '' : 'By Count Indicated,') + slotText : label;
     layer.setAttribute('aria-label', description); layer.textContent = description;
     ctx.fillStyle = 'rgba(15, 25, 29, 0.91)';
     ctx.beginPath(); ctx.roundRect(0, 0, hudWidth, hudHeight, 6); ctx.fill();
-    ctx.fillStyle = '#f5f8f8'; ctx.font = '600 13px system-ui'; ctx.fillText('氮气库存', 9, 20);
+    ctx.fillStyle = '#f5f8f8'; ctx.font = '600 13px system-ui'; ctx.fillText('Nitro stock', 9, 20);
     ctx.textAlign = 'right'; ctx.fillStyle = stock > 0 ? '#d5f778' : '#e3e9e9';
     ctx.font = 'bold 20px system-ui'; ctx.fillText(count, hudWidth - 9, 21);
     if (showSlots) {

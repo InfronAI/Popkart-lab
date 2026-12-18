@@ -50,10 +50,10 @@ export function teacherFromCalibration(calibration, signature, techniques = true
   assert.deepEqual(calibration.signature, signature);
   const tuning = calibration.selected?.tuning;
   const clearance = calibration.format === 'kart-clearance-calibration-v1';
-  assert.ok(clearance || calibration.format === 'kart-corner-calibration-v1', '不支持的标定文件');
+  assert.ok(clearance || calibration.format === 'kart-corner-calibration-v1', 'Unsupported calibration file');
   const keys = clearance ? [tuning?.look === undefined ? 'blend' : 'look', 'yaw', 'slip', 'margin', 'avoid', 'base', 'slow'] :
     ['look', 'yaw', 'slip', 'turn', 'maxSlip'];
-  for (const key of keys) assert.ok(Number.isFinite(tuning?.[key]), '缺少有效标定参数 ' + key);
+  for (const key of keys) assert.ok(Number.isFinite(tuning?.[key]), 'Missing valid calibration parameters ' + key);
   return clearance ? obs => clearanceAction(obs, tuning) : obs => cornerAction(obs, tuning, techniques);
 }
 

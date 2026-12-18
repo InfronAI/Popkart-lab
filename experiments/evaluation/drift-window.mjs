@@ -39,7 +39,7 @@ export async function runWindowPair({ config, policy, steps, iteration, episode,
       d.observation = d.observation.slice(0, OBS_SIZE);
     }
     const [start, end] = gates;
-    assert.ok(start, '回合未抵达实验入口');
+    assert.ok(start, 'Round did not reach experiment entry');
     const entryPoses = replay.poses.filter(p => p[0] <= start.time);
     prefix.update(JSON.stringify(entryPoses));
     const result = { entryMs: start.time, exitMs: end?.time ?? null, entryDigest: prefix.digest('hex'),
@@ -52,7 +52,7 @@ export async function runWindowPair({ config, policy, steps, iteration, episode,
         // Compare in the saved JSON representation (which encodes -0 as 0).
         const digest = data => createHash('sha256').update(JSON.stringify(data)).digest('hex');
         for (const key of ['decisions', 'poses', 'controls']) {
-          assert.equal(digest(replay[key]), digest(original[key]), '历史回放不一致：' + key);
+          assert.equal(digest(replay[key]), digest(original[key]), 'Replay inconsistency:' + key);
         }
         result.trace = episode.trace.hash;
       }
@@ -61,7 +61,7 @@ export async function runWindowPair({ config, policy, steps, iteration, episode,
   }
   const on = await run(false), off = await run(true);
   assert.equal(on.entryMs, off.entryMs);
-  assert.equal(on.entryDigest, off.entryDigest, '两次试跑入口前的决策与物理姿态必须一致');
+  assert.equal(on.entryDigest, off.entryDigest, 'Decisions and physics states before entry must match for both trials');
   assert.equal(off.applied, 0);
   return { offset: episode.offset, on, off };
 }

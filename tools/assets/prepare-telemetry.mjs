@@ -52,11 +52,11 @@ async function verifiedBytes(name, file, download = false) {
       tmp,
       'https://media.githubusercontent.com/media/kbl13350/KartSim/' + revision + '/' + gitPath,
     ]);
-    if (hash(await readFile(tmp)) !== expected) throw Error('下载校验失败 ' + name);
+    if (hash(await readFile(tmp)) !== expected) throw Error('Download verification failed ' + name);
     await rename(tmp, file);
   }
   const bytes = await readFile(file);
-  if (hash(bytes) !== expected) throw Error('资源校验失败 ' + name);
+  if (hash(bytes) !== expected) throw Error('Resource verification failed ' + name);
   return bytes;
 }
 async function archive(name, file, download = false) {
@@ -81,7 +81,7 @@ const { bundledVehicleSpecCatalog } = await import('../../KartSim/client/src/phy
 const items = await archive('item.rho', path.join(cache, 'item.rho'), true);
 async function slotFile(name) {
   const file = items.files.find(f => f.path.toLowerCase() === 'slot/' + name.toLowerCase());
-  if (!file) throw Error('缺少竞速槽位资源 ' + name);
+  if (!file) throw Error('Race slot resource missing ' + name);
   return items.readRecord(file);
 }
 const template = readBml(await slotFile('slot_template.bml'));
@@ -121,7 +121,7 @@ for (const theme of ['village', 'forest', 'ice', 'desert', 'beach', 'factory']) 
     for (const file of reader.files.filter(f => /\.ogg$/i.test(f.path)))
       songs.push(await audioFile(reader, file));
   }
-  if (!songs.length) throw Error('赛道缺少背景音乐 ' + theme);
+  if (!songs.length) throw Error('Track background music missing ' + theme);
   audio.themes[theme] = songs;
 }
 const kartSound = 'sound_fx_kart.rho';
@@ -129,7 +129,7 @@ const fx = await archive(kartSound, path.join(cache, kartSound), true);
 const fxFiles = new Map(fx.files.map(f => [f.path.toLowerCase(), f]));
 for (const name of ['drift', 'crash', 'shock']) {
   const file = fxFiles.get(name + '.ogg');
-  if (!file) throw Error('缺少赛车音效 ' + name + '.ogg');
+  if (!file) throw Error('Car sound effects missing ' + name + '.ogg');
   audio[name] = await audioFile(fx, file);
 }
 async function vehicleAudio(id, grade, engine = 'common') {
@@ -140,7 +140,7 @@ async function vehicleAudio(id, grade, engine = 'common') {
     const file = fxFiles.get('engine_' + engine.toLowerCase() + suffix) ?? fxFiles.get('engine_common' + suffix);
     if (file) clips[key] = await audioFile(fx, file);
   }
-  if (!clips.motor) throw Error('车型缺少马达声 ' + id);
+  if (!clips.motor) throw Error('Car model missing engine sound ' + id);
   audio.vehicles[id] = clips;
 }
 // Only 6 KB of this 360 MB container belongs to the default tire mark.
@@ -159,7 +159,7 @@ async function defaultSkidTexture() {
     ], { maxBuffer: 16384 })).buffer };
   } }, entry);
   const bytes = await reader.readRecord(reader.files.find(f => f.path === 'skidMark/texture/default.png'));
-  if (hash(bytes) !== expected) throw Error('默认轮胎印迹资源校验失败');
+  if (hash(bytes) !== expected) throw Error('Default tire trail resource validation failed');
   await writeFile(local, bytes);
   return bytes;
 }
@@ -182,7 +182,7 @@ const adArchive = await archive('zeta_cn_ppl.rho', path.join(cache, 'zeta_cn_ppl
 const adTable = adArchive.files.find(f => f.path.toLowerCase() === 'ppl.bml');
 const inGame = readBml(await adArchive.readRecord(adTable)).children.find(n => attr(n, 'groupName') === 'ingame');
 const campaign = attr(inGame?.children[0], 'folderName');
-if (!campaign) throw Error('缺少赛道广告活动目录');
+if (!campaign) throw Error('Missing track ad campaign directory');
 const alternatives = adConfig.children.find(n => n.name === 'altTheme')?.children ?? [];
 const ids = ['village_R01', 'forest_R02', 'ice_R01', 'desert_R01'];
 for (const id of ids) {
@@ -266,7 +266,7 @@ for f in a.iterdir():
   ]);
   await writeFile(target + '.tmp', JSON.stringify({ id, settings, models, missing: [...missing] }));
   await rename(target + '.tmp', target);
-  console.log(id, Object.keys(models).length, '组客户端场景', stored.size, '张贴图', missing.size, '个未匹配名称');
+  console.log(id, Object.keys(models).length, 'Assemble client scene', stored.size, 'Texture', missing.size, 'Unmatched names');
 }
 await requireLab('esbuild').build({
   entryPoints: { view: path.join(root, 'apps/training-lab/src/rendering/race-renderer.mjs'),

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en-US">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark"><title>KART AI LAB</title>
@@ -8,61 +8,61 @@
 </head>
 <body class="study-page paired-page">
   <header><a class="brand" href="./"><img src="./favicon.svg" width="32" height="32" alt=""> KART AI LAB</a>
-    <a id="back" href="./">返回分段对照</a></header>
+    <a id="back" href="./">Return to split comparison</a></header>
   <main>
-    <h1 id="title">同赛段回放对照</h1>
-    <p id="status" role="status">正在载入两组回放…</p>
-    <a id="exit-switch" hidden></a>　<a id="finish-link" href="#finish-hits" hidden>查看出区后碰撞</a>
+    <h1 id="title">Same segment replay comparison</h1>
+    <p id="status" role="status">Loading two sets of replays…</p>
+    <a id="exit-switch" hidden></a>  <a id="finish-link" href="#finish-hits" hidden>View out-of-bounds collisions</a>
     <section id="player" hidden>
       <div class="paired-toolbar">
-        <button id="play" type="button">播放</button>
-        <label>播放方式 <select id="play-clock"></select></label>
-        <button id="sound" type="button" disabled aria-pressed="false">开启声音</button>
-        <label><span id="sector-label">跳至赛段</span> <select id="sector"></select></label>
+        <button id="play" type="button">Play</button>
+        <label>Playback mode <select id="play-clock"></select></label>
+        <button id="sound" type="button" disabled aria-pressed="false">Enable sound</button>
+        <label><span id="sector-label">Jump to segment</span> <select id="sector"></select></label>
         <div id="physical-steps" hidden>
-          <button id="previous-frame" type="button">上一物理帧</button>
-          <button id="next-frame" type="button">下一物理帧</button>
+          <button id="previous-frame" type="button">Previous physics frame</button>
+          <button id="next-frame" type="button">Next physics frame</button>
         </div>
         <strong id="delta"></strong>
       </div>
       <p id="sound-error" role="status" hidden></p>
-      <label class="paired-progress">赛道进度 <output id="position" for="progress"></output>
+      <label class="paired-progress">Track Progress <output id="position" for="progress"></output>
         <input id="progress" type="range" min="0" step="1" value="0"></label>
       <div id="panes" class="paired-panes"></div>
       <figure class="paired-lines" hidden>
-        <figcaption><span id="path-caption">当前位置前后各 1% 圈长的实际走线</span> <span id="legend-a"></span> <span id="legend-b"></span></figcaption>
-        <canvas id="paths" aria-label="同一尺度下的两条实际走线，圆形和方形标记当前车位"></canvas>
+        <figcaption><span id="path-caption">Actual trajectory for 1% of lap length before and after current position</span> <span id="legend-a"></span> <span id="legend-b"></span></figcaption>
+        <canvas id="paths" aria-label="Two actual trajectories on the same scale, circular and square markers indicate current car position"></canvas>
         <output id="separation"></output>
       </figure>
       <section id="exit-hits" hidden>
-        <h2>出弯前后的碰撞帧</h2>
-        <div class="study-table" id="exit-account" hidden><table aria-label="出弯测量区前后的完整碰撞计数"><thead><tr><th>方案</th><th>起点至本次入区前</th><th>本次测量区内</th><th>出区后至比赛结束</th><th>整场合计</th></tr></thead><tbody id="exit-account-rows"></tbody></table></div>
-        <p id="exit-summary">点击比赛用时可定位到发生碰撞的物理帧。按键为产生该帧的输入。</p>
-        <div class="study-table"><table aria-label="出弯碰撞明细"><thead><tr><th>定位碰撞</th><th>路段</th><th>距标定位置</th><th>碰撞前一帧车速</th><th>实际动作</th><th>模型建议</th><th>碰撞数</th></tr></thead><tbody id="exit-rows"></tbody></table></div>
+        <h2>Collision frames before and after corner exit</h2>
+        <div class="study-table" id="exit-account" hidden><table aria-label="Complete collision count before and after corner measurement zone"><thead><tr><th>Scheme</th><th>Start to before current entry</th><th>Within current measurement zone</th><th>After exit to end of race</th><th>Total for the entire race</th></tr></thead><tbody id="exit-account-rows"></tbody></table></div>
+        <p id="exit-summary">Clicking race time locates the physics frame where the collision occurred. Inputs are the inputs that generated that frame.</p>
+        <div class="study-table"><table aria-label="Corner exit collision details"><thead><tr><th>Locate Collision</th><th>Segment</th><th>Distance from calibration point</th><th>Speed Before Collision</th><th>Actual Action</th><th>Model suggestion</th><th>Collision count</th></tr></thead><tbody id="exit-rows"></tbody></table></div>
       </section>
       <section id="finish-hits" hidden>
-        <h2>出区后至终点</h2>
+        <h2>After exit to finish</h2>
         <p id="finish-summary"></p>
-        <div class="study-table"><table aria-label="出区后至终点的逐次碰撞"><thead><tr><th>定位碰撞</th><th>路段</th><th>距标定位置</th><th>碰撞前一帧车速</th><th>实际动作</th><th>模型建议</th><th>碰撞数</th></tr></thead><tbody id="finish-rows"></tbody></table></div>
+        <div class="study-table"><table aria-label="Sequential collisions after exit to finish"><thead><tr><th>Locate Collision</th><th>Segment</th><th>Distance from calibration point</th><th>Speed Before Collision</th><th>Actual Action</th><th>Model suggestion</th><th>Collision count</th></tr></thead><tbody id="finish-rows"></tbody></table></div>
       </section>
       <section id="intervals" hidden aria-labelledby="interval-title">
         <h2 id="interval-title"></h2>
         <p id="interval-summary"></p>
-        <p id="window-link" hidden><a>查看此段的漂移提示开关实验</a></p>
+        <p id="window-link" hidden><a>Drift assist toggle experiment for this segment</a></p>
         <div class="study-table"><table aria-labelledby="interval-title"><thead><tr>
-          <th scope="col">回看位置</th><th scope="col">用时差（秒）</th>
-          <th scope="col" id="time-a">路线组用时（秒）</th><th scope="col" id="time-b">同向组用时（秒）</th>
-          <th scope="col">刹车（秒）</th><th scope="col">漂移键（秒）</th><th scope="col">碰撞</th><th scope="col">成功放氮</th><th scope="col" id="cue-b">同向组采纳 / 漂移提示</th>
+          <th scope="col">Replay position</th><th scope="col">Time difference (sec)</th>
+          <th scope="col" id="time-a">Route group time (sec)</th><th scope="col" id="time-b">Same direction group time (sec)</th>
+          <th scope="col">Brake (sec)</th><th scope="col">Drift key (sec)</th><th scope="col">Collisions</th><th scope="col">Successful nitro release</th><th scope="col" id="cue-b">Same direction group adoption / Drift assist</th>
         </tr></thead><tbody id="interval-rows"></tbody></table></div>
       </section>
       <section id="impacts" aria-labelledby="impact-title" hidden>
-        <h2 id="impact-title">碰撞前后</h2>
-        <label>本赛段碰撞 <select id="impact-picker"></select></label>
-        <button id="impact-seek" type="button">并排回看此位置</button>
+        <h2 id="impact-title">Pre-collision / Post-collision</h2>
+        <label>Collision in this segment <select id="impact-picker"></select></label>
+        <button id="impact-seek" type="button">Side-by-side replay at this position</button>
         <p id="impact-summary"></p>
-        <div class="study-table"><table aria-label="碰撞前后物理帧、实际速度、输入和氮气"><thead><tr>
-          <th scope="col">相对碰撞（ms）</th><th scope="col">回看物理帧（秒）</th><th scope="col">水平车速（km/h）</th>
-          <th scope="col">该帧用键</th><th scope="col">氮气库存</th><th scope="col">集气</th>
+        <div class="study-table"><table aria-label="Pre-collision/post-collision physics frames, actual speed, input, and nitro"><thead><tr>
+          <th scope="col">Relative collision (ms)</th><th scope="col">Replay physics frame (sec)</th><th scope="col">Horizontal speed (km/h)</th>
+          <th scope="col">Key pressed at this frame</th><th scope="col">Nitro stock</th><th scope="col">Charge</th>
         </tr></thead><tbody id="impact-rows"></tbody></table></div>
       </section>
     </section>
@@ -71,20 +71,20 @@
         <h2></h2>
         <div class="paired-viewport"><canvas class="paired-scene"></canvas></div>
         <p class="render-status" role="status" hidden></p>
-        <dl><div><dt>比赛用时</dt><dd data-field="time"></dd></div>
-          <div><dt>车速</dt><dd data-field="speed"></dd></div>
-          <div><dt>氮气库存 · 集气</dt><dd data-field="nitro"></dd></div>
-          <div><dt>距示范走线</dt><dd data-field="line"></dd></div>
-          <div><dt>当前按键</dt><dd data-field="keys"></dd></div><div class="proposed" hidden><dt>模型建议</dt><dd data-field="proposed"></dd></div></dl>
+        <dl><div><dt>Race Time</dt><dd data-field="time"></dd></div>
+          <div><dt>Speed</dt><dd data-field="speed"></dd></div>
+          <div><dt>Nitro stock · Charge</dt><dd data-field="nitro"></dd></div>
+          <div><dt>Distance to demonstration line</dt><dd data-field="line"></dd></div>
+          <div><dt>Current input</dt><dd data-field="keys"></dd></div><div class="proposed" hidden><dt>Model suggestion</dt><dd data-field="proposed"></dd></div></dl>
         <section class="paired-policy" hidden>
           <p data-field="choice-summary"></p>
-          <details><summary>动作概率与奖励明细</summary>
+          <details><summary>Action probability and reward details</summary>
             <p data-field="decision-step"></p>
-            <div class="study-table"><table aria-label="当前决策的动作概率"><thead><tr><th>动作</th><th>网络概率</th><th>加入引导后</th><th>执行</th></tr></thead><tbody class="action-rows"></tbody></table></div>
-            <div class="study-table"><table aria-label="当前决策步的实际奖励"><thead><tr><th>奖励维度</th><th>贡献</th></tr></thead><tbody class="reward-rows"></tbody></table></div>
+            <div class="study-table"><table aria-label="Action probability for current decision"><thead><tr><th>Action</th><th>Network probability</th><th>After adding guidance</th><th>Execute</th></tr></thead><tbody class="action-rows"></tbody></table></div>
+            <div class="study-table"><table aria-label="Actual reward for current decision step"><thead><tr><th>Reward dimension</th><th>Contribution</th></tr></thead><tbody class="reward-rows"></tbody></table></div>
           </details>
         </section>
-        <div class="paired-links"><a class="decision-link">查看此帧决策</a><a class="next-use" hidden></a></div>
+        <div class="paired-links"><a class="decision-link">View decision for this frame</a><a class="next-use" hidden></a></div>
       </article>
     </template>
   </main>

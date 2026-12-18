@@ -135,10 +135,10 @@ export const DRIVING_ACTION = Object.freeze({
 });
 
 export const KNOWN_VEHICLE_NAMES = Object.freeze({
-  373: '尖锋',
-  1449: '低音炮 V1',
-  1587: '疾影 迅',
-  1636: '光明骑士 迅',
+  373: 'Sharp Peak',
+  1449: 'Subwoofer V1.',
+  1587: 'Shadow Xun',
+  1636: 'Light Knight Xun',
 });
 
 export function formatRaceTime(ms) {
@@ -204,9 +204,9 @@ export function auditKartwebCompatibility(replay) {
       canExportKsv: false,
       canExportTrajectory: false,
       canExportActions: false,
-      headline: '尚未载入回放',
+      headline: 'Replay Not Loaded',
       checks: [],
-      warnings: ['请先选择一条实验或训练回放。'],
+      warnings: ['Please Select an Experiment or Training Replay First.'],
     };
   }
 
@@ -231,43 +231,44 @@ export function auditKartwebCompatibility(replay) {
   const checks = [];
   const warnings = [];
 
-  if (completed) checks.push(`完整完赛 ${formatRaceTime(replay.result?.timeMs) || ''}`.trim());
-  else warnings.push('未完整跑完终点线，无法计入 kartweb.app 完赛成绩');
+  if (completed) checks.push(`Full Finish ${formatRaceTime(replay.result?.timeMs) || ''}`.trim());
+  else warnings.push('Finish Line Not Crossed, Cannot Be Counted for kartweb.app Finish Score');
 
   if (customPhysics) {
-    warnings.push(`含非原生物理配置（${physicsProfile}），AI 榜忽略改装参数（race.build）且按原厂无改车实跑，传上去会偏线`);
+    warnings.push(`Includes Non-Native Physics Configuration (${physicsProfile}), AI Leaderboard Ignores Modification Parameters (race.build) and Runs as Stock Unmodified Car, Uploading Will Cause Deviation`);
   } else {
-    checks.push(`${physicsProfile} 原厂无改车`);
+    checks.push(`${physicsProfile} Stock Unmodified Car`);
   }
 
   if (sourceDualBoostAuto) {
-    warnings.push('训练/回放启用了自动双喷（dualBoostAuto: true），AI 榜强制关闭自动双喷，实跑双喷时机可能走偏');
+    warnings.push('Automatic double boost was enabled during training. The leaderboard disables it, so boost timing may differ.');
   } else {
-    checks.push('关闭自动双喷（显式按键）');
+    checks.push('Disable Auto Dual Boost (Explicit Keypress)');
   }
 
   if (autoResets > 0 || hasAirWall) {
-    warnings.push(`检测到${hasAirWall ? '空气墙' : ''}${hasAirWall && autoResets > 0 ? '与' : ''}${autoResets > 0 ? `${autoResets} 次自动复位` : ''}，正式游戏无此机制会导致实跑偏线`);
+    const assists = [hasAirWall && 'air wall', autoResets > 0 && `${autoResets} automatic reset(s)`].filter(Boolean);
+    warnings.push(`The official game does not support these assists: ${assists.join(' and ')}. The racing line may change.`);
   } else {
-    checks.push('无空气墙/无自动复位');
+    checks.push('No Air Wall / No Auto Reset');
   }
 
   if (Math.abs(startOffset) > 1e-6) {
-    warnings.push(`起跑横向偏移 ${startOffset}m，kartweb.app 计时赛固定为 0m 中央起跑位`);
+    warnings.push(`Start Lateral Offset ${startOffset}m, kartweb.app Time Trial Fixed at 0m Center Start Position`);
   } else {
-    checks.push('0m 标准起跑位');
+    checks.push('0m Standard Start Position');
   }
 
   if (laps && laps !== 2) {
-    warnings.push(`当前为 ${laps} 圈记录（标准计时赛通常为 2 圈）`);
+    warnings.push(`Current is ${laps} Lap Record (Standard Time Trial Usually 2 Laps)`);
   }
 
   if (hasEdgeTicks) {
-    checks.push(`${tickMs}ms 原生无损边沿流`);
+    checks.push(`${tickMs}ms Native Lossless Edge Flow`);
   } else if (hasSamples) {
-    checks.push(`${tickMs}ms 按键区间换算`);
+    checks.push(`${tickMs}ms Key Interval Conversion`);
   } else if (isKsvOnly) {
-    warnings.push('KSV 仅含空间姿态，无原始按键边沿，仅支持导出 .ksv（不支持 AI 榜轨迹 JSON 复跑提交）');
+    warnings.push('KSV Contains Only Spatial Pose, No Raw Key Edge, Only Supports .ksv Export (Does Not Support AI Leaderboard Trajectory JSON Replay Submission)');
   }
 
   const eligible = completed && !customPhysics && !sourceDualBoostAuto && autoResets === 0 && !hasAirWall
@@ -277,20 +278,20 @@ export function auditKartwebCompatibility(replay) {
 
   const vehicleId = Number(replay.signature?.vehicleId) || 1636;
   const vehicleName = replay.meta?.vehicleName || KNOWN_VEHICLE_NAMES[vehicleId] || `Kart ${vehicleId}`;
-  const lobbyHint = `上传前请在 kartweb.app AI 赛大厅先「选择车辆(原厂)」切到「${vehicleName} (${vehicleId})」并选「城镇高速公路 · ${laps || 2} 圈 · 个人赛」，再点开始上传（大厅选项会覆盖 JSON 车型）`;
+  const lobbyHint = `In the kartweb.app AI lobby, choose ${vehicleName} (${vehicleId}) in stock configuration and select Village Highway, ${laps || 2} laps, solo. Lobby settings override the JSON vehicle selection.`;
 
   if (!posesOk && !canExportTrajectory) {
     level = 'blocked';
-    headline = '回放缺少姿态和按键数据，无法导出';
+    headline = 'Replay Lacks Pose and Key Data, Cannot Export';
   } else if (eligible && hasEdgeTicks) {
     level = 'ready';
-    headline = `可直接上传 kartweb.app AI 榜（${checks.join(' · ')}）｜${lobbyHint}`;
+    headline = `Can Be Uploaded Directly to kartweb.app AI Leaderboard (${checks.join(' · ')}) | ${lobbyHint}`;
   } else if (eligible && canExportTrajectory) {
     level = 'ready';
-    headline = `可导出上传 kartweb.app AI 榜（${checks.join(' · ')}，以浏览器实跑为准）｜${lobbyHint}`;
+    headline = `Can Export and Upload to kartweb.app AI Leaderboard (${checks.join(' · ')}, Subject to Browser Actual Run) |${lobbyHint}`;
   } else {
     level = 'warn';
-    headline = `仅供本地分析 / 录像回放：${warnings[0] || '不符合 kartweb.app AI 榜条件'}`;
+    headline = `For Local Analysis / Video Replay Only:${warnings[0] || 'Does Not Meet kartweb.app AI Leaderboard Conditions'}`;
   }
 
   return {
@@ -442,7 +443,7 @@ export function buildKartwebTrajectory(replay, { generator = 'popkart-lab', cont
   const hasEdgeTicks = Array.isArray(trace?.edgeTicks) && trace.edgeTicks.length > 0;
   const hasSamples = Boolean(trace?.complete && Array.isArray(trace?.samples) && trace.samples.length > 0);
   if (!hasEdgeTicks && !hasSamples) {
-    throw new Error('这份回放缺少完整按键边沿或操作记录，无法导出 kartweb.app 轨迹 JSON。');
+    throw new Error('This Replay Lacks Complete Key Edge or Operation Records, Cannot Export kartweb.app Trajectory JSON.');
   }
 
   const durationMs = Number(replay.result?.timeMs) || 0;
@@ -476,7 +477,7 @@ export function buildKartwebTrajectory(replay, { generator = 'popkart-lab', cont
     },
     conversion: {
       sourceConfiguration: {
-        region: '国服',
+        region: 'CN Server',
         resourceVersion: 'p3553',
         track: trackId,
         kart: vehicleId,

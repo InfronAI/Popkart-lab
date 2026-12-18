@@ -10,7 +10,7 @@ import { Policy, Random, decisionObservation, assertCompatible } from '../../app
 import { atomicJson, readJson } from '../../apps/training-lab/src/storage.mjs';
 
 const [stage, output, parentPath, eventNumber] = process.argv.slice(2);
-assert.ok(output && ((stage === 'sft' && !parentPath) || (stage === 'contrast' && parentPath)), '用法：fit-i5gs sft 输出目录 或 fit-i5gs contrast 输出目录 PPO检查点');
+assert.ok(output && ((stage === 'sft' && !parentPath) || (stage === 'contrast' && parentPath)), 'Usage: fit-i5gs sft output_dir or fit-i5gs contrast output_dir PPO_checkpoint');
 const tf = requireLab('@tensorflow/tfjs');
 const parent = parentPath ? readJson(parentPath) : null;
 const config = parent?.config ?? validateConfig({ referenceId:id, trackId:'village_R01', vehicleId:1587, laps:2, seed:73, guidance:1.3,
@@ -21,7 +21,7 @@ const env = await KartEnvironment.create(config);
 assert.equal(env.signature.referenceHash, hash + ':0');
 if (parent) assertCompatible(parent,env.signature);
 mkdirSync(output,{recursive:true});
-assert.ok(!existsSync(path.join(output,'model.json')),'训练目录已有模型');
+assert.ok(!existsSync(path.join(output,'model.json')),'Model already exists in training directory');
 const analysis = {hash,player:'i5gs',laps,drifts,exceeds,nitros};
 atomicJson(path.join(output,'demonstration.json'),analysis);
 const policy = new Policy(config,parent?.policy);
@@ -29,7 +29,7 @@ const initialHash = createHash('sha256').update(JSON.stringify((await policy.ser
 const rng = new Random(config.seed + (parent ? 1009 : 0));
 const pool = [], focused = [];
 const focus=eventNumber===undefined?null:drifts[Number(eventNumber)-1];
-if(eventNumber!==undefined)assert.ok(stage==='contrast' && Number.isInteger(Number(eventNumber)) && focus,'未知的示范事件');
+if(eventNumber!==undefined)assert.ok(stage==='contrast' && Number.isInteger(Number(eventNumber)) && focus,'Unknown demonstration event');
 // Roll out the spatial teacher at multiple starts. For contrastive updates, collect
 // on the PPO policy as well, including the off-line states it actually visits.
 for (const [index,offset] of [-.31,-.12,.12,.31].entries()) {
@@ -57,7 +57,7 @@ for (const [index,offset] of [-.31,-.12,.12,.31].entries()) {
     obs=env.step(parent && index%2 ? prediction : action).observation;
   }
 }
-if(focus)assert.ok(focused.length,'未采到本轮待验证区间的样本');
+if(focus)assert.ok(focused.length,'No samples collected for this round’s validation interval');
 const groups=Object.groupBy(pool,row=>row.type);
 assert.ok(groups.drift?.length && groups.line?.length);
 const counts=Object.fromEntries(Object.entries(groups).map(([k,v])=>[k,v.length]));

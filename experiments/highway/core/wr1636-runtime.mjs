@@ -36,10 +36,10 @@ const clamp = (v, lo = -1, hi = 1) => Math.max(lo, Math.min(hi, v));
 const WRAP = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 const VEHICLE_NAMES = {
-  1636: '光明骑士 迅',
-  1449: '低音炮 V1',
-  1587: '疾影 迅',
-  1574: '黑骑士 迅',
+  1636: 'Light Knight Xun',
+  1449: 'Subwoofer V1.',
+  1587: 'Shadow Xun',
+  1574: 'Shadow Xun',
 };
 
 const assetCache = new Map();
@@ -322,10 +322,10 @@ export async function createWr1636Session({ vehicleId = WR1636_VEHICLE_ID, laps 
   const samples = [];
   const transformSlots = [];
   const steeringTimeline = [];
-  const keyNames = ['油门', '刹车', '左转', '右转', '漂移', '氮气', 'EX 加速'];
+  const keyNames = ['Throttle', 'Brake', 'Turn Left', 'Turn Right', 'Drift', 'Nitro', 'EX ACCELERATION'];
   const definitions = Array.from({ length: 128 }, (_, id) => ({
     id,
-    name: keyNames.filter((_, i) => id & (1 << i)).join(' + ') || '滑行',
+    name: keyNames.filter((_, i) => id & (1 << i)).join(' + ') || 'Coast',
     forward: id & 1,
     reverse: (id >> 1) & 1,
     steer: ((id >> 3) & 1) - ((id >> 2) & 1),

@@ -1,6 +1,6 @@
 /**
  * station_beam1636.cpp — Station-Synchronized Gate DP Beam Solver (10-Core C++20)
- * for stock-1636 (光明骑士 迅) on village_R01 (2 laps, 8ms native ticks).
+ * for stock-1636 (Light Knight Xun) on village_R01 (2 laps, 8ms native ticks).
  *
  * WHY THIS BEATS TIME-SYNCHRONIZED BEAM AND OPEN-LOOP SPLICING:
  *   1. ZERO hairpin-suicide: Gates span cleanly across hairpins (e.g. 6850m -> 7080m).

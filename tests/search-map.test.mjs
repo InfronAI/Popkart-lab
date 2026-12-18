@@ -7,7 +7,7 @@ import { phases, records, sameTick, gateGroups, gateSource, targetMs, tickMs } f
 const file = path => new URL('../' + path, import.meta.url);
 const json = path => JSON.parse(readFileSync(file(path), 'utf8'));
 
-test('搜索技术图谱的节点、连线、上游来源和阶段对应', () => {
+test('Search technical graph for node, connection, upstream source, and stage correspondence', () => {
   assert.deepEqual(lanes.flat().sort(), Object.keys(nodes).sort());
   for (const lane of lanes) assert.equal(lane.length, stages.length);
   for (const [from, to, type] of edges) {
@@ -23,7 +23,7 @@ test('搜索技术图谱的节点、连线、上游来源和阶段对应', () =>
   assert.ok(techniques.some(t => t.name.includes('DAgger')));
 });
 
-test('技术演进只计整步突破，待验证方向和同帧改善不计入', () => {
+test('Technical evolution only counts full step breakthroughs, unverified directions and same-frame improvements not counted', () => {
   assert.deepEqual([...new Set(records.map(r => r.phase))], phases.map((_, i) => i));
   for (const [i, r] of records.entries()) {
     assert.ok(nodes[r.node] && r.node !== 'coverage' && r.change, r.name);
@@ -49,7 +49,7 @@ test('技术演进只计整步突破，待验证方向和同帧改善不计入',
 });
 
 // results/ is an optional local archive. The browser has no dependency on access to it.
-test('历史成绩与本地两圈复验摘要一致', t => {
+test('Historical results consistent with local two-lap re-verification summary', t => {
   const missing = [];
   let checked = 0;
   for (const r of records) {
@@ -68,6 +68,6 @@ test('历史成绩与本地两圈复验摘要一致', t => {
     const evidence = json(path);
     assert.equal(evidence.finishes?.[item.key ?? item.name]?.gateMs ?? evidence.gateMs, item.gate, item.name);
   }
-  if (!checked) return t.skip('未安装可选的本地复验档案');
-  t.diagnostic(`核对 ${checked} 份两圈成绩，缺少 ${missing.length} 份本地档案`);
+  if (!checked) return t.skip('Optional local re-verification archive not installed');
+  t.diagnostic(`Verify ${checked} two-lap results, missing ${missing.length} local archives`);
 });

@@ -14,7 +14,7 @@ import { fitAnchoredActor } from './anchored-training.mjs';
 import { disturbedRace, nominalRace, steerAction } from '../shared/recovery.mjs';
 
 const [file, ...extra] = process.argv.slice(2);
-if (!file || extra.length) throw Error('用法：node bin/lab.mjs train-recovery <墙距制动模型.json>');
+if (!file || extra.length) throw Error('Usage: node bin/lab.mjs train-recovery <Wall Distance Braking Model.json>');
 const bytes = await readFile(file), parent = JSON.parse(bytes);
 const sourceHash = createHash('sha256').update(bytes).digest('hex');
 const config = validateConfig(parent.config);
@@ -91,7 +91,7 @@ const root = resultsDirectory;
 await mkdir(root, { recursive: true });
 const output = await mkdtemp(path.join(root, 'recovery-training-'));
 const modelFile = path.join(output, 'model.json');
-console.log('纠偏训练目录', output);
+console.log('Correction Training Directory', output);
 let best, selectedRound = 0;
 try {
   const reference = validate();
@@ -117,7 +117,7 @@ try {
       atomicJson(modelFile, { ...parent, savedAt: new Date().toISOString(), policy: weights,
         recoveryTraining: { sourceHash, seed, selectedRound, labels: corrections.length } });
     }
-    console.log(`轮次 ${round} · 累计纠正标签 ${corrections.length} · 常规 ${clean.medianMs} ms · 受扰碰撞 ${stress.collisions * stress.count} 次 · 选中第 ${selectedRound} 轮`);
+    console.log(`Round ${round} · Cumulative Correction Labels ${corrections.length} · Standard ${clean.medianMs} ms · Perturbed Collision ${stress.collisions * stress.count} Times · Selected ${selectedRound} Round`);
   }
 } finally {
   optimizer.dispose(); prior.dispose(); policy.dispose(); frozen.dispose();

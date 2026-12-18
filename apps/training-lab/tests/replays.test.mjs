@@ -16,7 +16,7 @@ const { importReplay, getReplay, repackReplay, decodeReplayFile, exportSimulatio
 const { startReplaySession } = await import(pathToFileURL(path.join(KARTSIM, 'client/src/timeattack/replay-session.ts')).href);
 const { ReplayConsole } = await import(pathToFileURL(path.join(KARTSIM, 'client/src/ui/replay-console.ts')).href);
 
-test('导入播放器采用所选车手的姿态与时间，去除重复哨兵并保持四元数插值连续', async () => {
+test('Import player using selected driver’s pose and time, remove duplicate sentinels, and maintain quaternion interpolation continuity', async () => {
   const { trajectoryRun } = await import('../ui/replay/ksv-trajectory.js');
   const { vehicleAt } = await import('../public/telemetry-scene.js');
   const { keyMaskAt } = await import('../public/controls.js');
@@ -35,16 +35,16 @@ test('导入播放器采用所选车手的姿态与时间，去除重复哨兵�
   assert.ok(vehicleAt(late,0).attitude.every(Number.isFinite));
 });
 
-test('实际物理轨迹封装原生 KSV，坐标/朝向/倒计时与网页版播放器一致', async t => {
+test('Actual physics trajectory encapsulates native KSV, coordinates/orientation/countdown consistent with web player', async t => {
   const env = await KartEnvironment.create({ ...DEFAULT_CONFIG, maxEpisodeSeconds: 10 });
   let obs = env.reset();
   while (!env.done) obs = env.step(guideAction(obs)).observation;
   const bytes = exportSimulationKsv(env.replay());
   const { recording } = decodeReplayFile(bytes), stamps = recording.records[0].stamps;
-  assert.equal(recording.isOfficial, false); assert.equal(recording.bestTimeMs, 0, '未完赛不冒充最好成绩');
+  assert.equal(recording.isOfficial, false); assert.equal(recording.bestTimeMs, 0, 'Do not claim best time if not finished');
   assert.equal(recording.trackName, DEFAULT_CONFIG.trackId);
   assert.ok(stamps.at(-1).time * 100 >= env.elapsed + 7000);
-  assert.deepEqual(stamps[0], { ...stamps[70], time: 0 }, '发车前保持原始起点');
+  assert.deepEqual(stamps[0], { ...stamps[70], time: 0 }, 'Maintain original start position before race start');
   const dataset = decodeDataset(bytes), last = dataset.players[0].frames.at(-1), actual = env.poses.at(-1);
   for (let i = 1; i <= 3; i++) assert.ok(Math.abs(last[i] - actual[i]) < 0.11, `coordinate ${i}`);
   for (let i = 4; i <= 7; i++) assert.ok(Math.abs(last[i] - actual[i]) < 0.001, `quaternion ${i}`);
@@ -55,15 +55,15 @@ test('实际物理轨迹封装原生 KSV，坐标/朝向/倒计时与网页版�
   t.mock.method(ReplayConsole, 'open', async () => ({ dispose() {} }));
   await startReplaySession({ host, disposed: false,
     async startRaceFromReady(selection) { prepared = selection.story; host.shell.current = 'Race'; } },
-  { ksv: bytes, riderName: 'AI 测试', kartName: '373', recordMs: 0,
-    trackId: DEFAULT_CONFIG.trackId, trackPath: 'track', trackTitle: '高速', speed: 7, booster: 0, onReturn() {} });
+  { ksv: bytes, riderName: 'AI Test', kartName: '373', recordMs: 0,
+    trackId: DEFAULT_CONFIG.trackId, trackPath: 'track', trackTitle: 'Village Highway', speed: 7, booster: 0, onReturn() {} });
   assert.equal(prepared.ghosts.length, 1);
   assert.equal(prepared.observe.clock.durationMs, stamps.at(-1).time * 100);
   assert.equal(prepared.ghosts[0].equipment.kart, 373);
 
   const meta = importReplay(bytes, 'test.ksv');
   assert.equal(meta.hasRawActions, false); assert.equal(meta.players[0].frames, undefined);
-  assert.deepEqual(decodeReplayFile(repackReplay(meta.id)).recording, recording, '封装保持原始姿态与装备');
+  assert.deepEqual(decodeReplayFile(repackReplay(meta.id)).recording, recording, 'Encapsulate to maintain original pose and equipment');
   const reference = await createRecordedEnvironment({ ...DEFAULT_CONFIG, maxEpisodeSeconds: 10,
     referenceId: meta.id, referencePlayer: 0, epochs: 1 });
   assert.ok(reference.signature.referenceHash.startsWith(meta.id));
@@ -87,11 +87,11 @@ test('实际物理轨迹封装原生 KSV，坐标/朝向/倒计时与网页版�
   const metrics = policy.update(roll, policy.predict(obs, true).value);
   assert.ok(Number.isFinite(metrics.loss)); assert.notDeepEqual((await policy.serialize()).weights, before);
   policy.dispose();
-  await assert.rejects(KartEnvironment.create({ ...DEFAULT_CONFIG, trackId: 'ice_R01', referenceId: meta.id }), /赛道不一致/);
-  await assert.rejects(KartEnvironment.create({ ...DEFAULT_CONFIG, referenceId: meta.id, referencePlayer: 7 }), /没有选择的车手/);
+  await assert.rejects(KartEnvironment.create({ ...DEFAULT_CONFIG, trackId: 'ice_R01', referenceId: meta.id }), /Track mismatch/);
+  await assert.rejects(KartEnvironment.create({ ...DEFAULT_CONFIG, referenceId: meta.id, referencePlayer: 7 }), /No driver selected/);
 });
 
-test('从 KSV 匹配点映射原片帧，跨倒计时的首段和取整后的末帧保持正确', () => {
+test('Map original frames from KSV match points, maintain correctness for the first segment across countdown and the rounded last frame', () => {
   const clock = { leadInMs: 7000, raceMs: 92336, fps: 30, frames: 2771 };
   const points = [[0,0,0], [0,1,7200], [0,2,67600], [0,3,99400]];
   const frame = (index, fraction) => matchedVideoFrame({ index, fraction, points }, clock);
@@ -103,7 +103,7 @@ test('从 KSV 匹配点映射原片帧，跨倒计时的首段和取整后的末
   assert.equal(frame(2, 1), 2770);
 });
 
-test('原片扣罐只定位同一参考中实际命中的帧，重复经过时取首次', () => {
+test('Original frame clipping only locates actual hit frames within the same reference, take the first occurrence when passing repeatedly', () => {
   const clock = { leadInMs: 0, raceMs: 1000, frames: 11 };
   const run = { signature: { referenceHash: 'demo' }, controls: { complete: true },
     referenceComparison: { hash: 'demo', points: [[0,0,0], [1,1,1000]],
@@ -118,7 +118,7 @@ test('原片扣罐只定位同一参考中实际命中的帧，重复经过时�
   assert.deepEqual(matchedReleases(run, clock, []), []);
 });
 
-test('模型画面按实际决策区间显示六键，区分滑行、缺失和末帧', () => {
+test('Model display shows six keys according to actual decision intervals, distinguishing sliding, missing, and last frames', () => {
   const trace = { source: 'simulator-decisions', definitions: [
     { forward: 1, steer: 1, drift: true }, { reverse: 1, steer: -1, boost: true }, { steer: 0 },
   ], samples: [[0, 64, 0], [64, 128, 1], [144, 160, 2]] };
@@ -133,10 +133,10 @@ test('模型画面按实际决策区间显示六键，区分滑行、缺失和�
   assert.equal(modelInputMask({ controls: { ...trace, source: 'video-hud' } }, 0), null);
 });
 
-test('真实旧版双人录像的零时刻哨兵不会误判瞬移，封装后逐帧保持一致', async t => {
-  const fixture = path.resolve(KARTSIM, '../台服资源提取与对比-2026-10-28/extracted/zeta_tw_scenario.rho/zeta_/tw/scenario/chapter1/1-11/village_R01.ksv');
-  if (!existsSync(fixture)) { t.skip('可选原生资源未安装'); return; }
-  const bytes = readFileSync(fixture), meta = importReplay(bytes, '原生双人场景验证.ksv');
+test('Zero-moment sentinels of real old dual replays do not misjudge teleportation, maintain consistency frame by frame after encapsulation', async t => {
+  const fixture = path.resolve(KARTSIM, '../tw-resource-comparison-2026-10-28/extracted/zeta_tw_scenario.rho/zeta_/tw/scenario/chapter1/1-11/village_R01.ksv');
+  if (!existsSync(fixture)) { t.skip('Optional native resources not installed'); return; }
+  const bytes = readFileSync(fixture), meta = importReplay(bytes, 'Native dual scenario validation.ksv');
   assert.equal(meta.headerVersion, 9); assert.equal(meta.players.length, 2);
   assert.deepEqual(decodeReplayFile(repackReplay(meta.id)).recording, decodeReplayFile(bytes).recording);
   const env = await KartEnvironment.create({ ...DEFAULT_CONFIG, referenceId: meta.id, referencePlayer: 1 });
@@ -145,11 +145,11 @@ test('真实旧版双人录像的零时刻哨兵不会误判瞬移，封装后�
   assert.ok(env.result().referenceSamples > 0);
 });
 
-test('损坏、过大和虚假长度录像在导入前被拒绝', () => {
+test('Corrupted, oversized, and invalid length replays rejected before import', () => {
   assert.throws(() => decodeReplayFile(new Uint8Array(10)));
   assert.throws(() => decodeReplayFile(new Uint8Array(8 * 1024 * 1024 + 1)), /8 MB/);
   const declared = new Uint8Array(20); new DataView(declared.buffer).setUint32(0, 40 * 1024 * 1024, true);
   assert.throws(() => decodeReplayFile(declared), /32 MB/);
-  assert.throws(() => exportSimulationKsv({ poses: null }), /重新运行评估/);
+  assert.throws(() => exportSimulationKsv({ poses: null }), /Rerun evaluation/);
 });
 test.after(() => rmSync(dir, { recursive: true, force: true }));

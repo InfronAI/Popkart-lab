@@ -46,7 +46,7 @@ export function servePublicFile(req, res, route) {
   const asset = /^\/race-assets\/((?:view|sound)\.js|(?:audio|nitro-hud|village_R01|forest_R02|ice_R01|desert_R01|rider-1|kart-(?:1|373|1449|1574|1587|1636))\.json|[a-f0-9]{64}\.(?:png|1s|ogg))$/.exec(route);
   if (asset) {
     const file = path.join(ROOT, 'public/race-assets', asset[1]);
-    if (!existsSync(file)) { json(res, { error: '尚未生成三维场景' }, 404); return true; }
+    if (!existsSync(file)) { json(res, { error: '3D scene not generated yet' }, 404); return true; }
     const type = path.extname(file);
     res.setHeader('Content-Type', MIME[type]);
     if (type === '.png' || type === '.1s' || type === '.ogg') res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');

@@ -638,7 +638,7 @@ async function main() {
   fs.writeFileSync(path.join(outDir, 'model.json'), JSON.stringify(mlp.serialize(mean, std)));
   const replayJson = finalRoll.session.buildWebReplayJson({
     id: 'neural-wr1636-stock1636',
-    label: `1636 8ms 闭环神经教师 (${formatTime(finalSum.finishMs)})`,
+    label: `1636 8ms Closed-loop Neural Teacher (${formatTime(finalSum.finishMs)})`,
     kind: 'wr1636-neural',
     bestRound: bestMeta.round,
     parityPosDiffM: +parityPosDiffM.toFixed(6),
@@ -654,7 +654,7 @@ async function main() {
     generatedAt: new Date().toISOString(),
     elapsedSec: +((performance.now() - tStart) / 1000).toFixed(1),
     vehicleId: WR1636_VEHICLE_ID,
-    vehicleName: '光明骑士 迅',
+    vehicleName: 'Light Knight Xun',
     trackId: 'village_R01',
     physicsProfile: 'stock-1636',
     tickMs: WR1636_TICK_MS,

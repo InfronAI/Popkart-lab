@@ -140,7 +140,7 @@ export async function trainLink(id, baseId, onProgress = () => {}) {
           row.single.releaseMs !== metrics.releaseMs ||
           JSON.stringify(row.single.state) !== JSON.stringify(metrics.state)
         )
-          throw Error('Link 对照首漂车态不一致');
+          throw Error('Link Comparison First Drift Vehicle State Inconsistent');
         if (central) {
           const c = r.replay.controls;
           c.source = 'bend-skill-policy';

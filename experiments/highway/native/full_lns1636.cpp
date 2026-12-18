@@ -1,6 +1,6 @@
 /**
  * full_lns1636.cpp — 10-Core C++20 Full-Race Unanchored Island-LNS + Checkpointed Cascade Repair
- * for stock-1636 (光明骑士 迅) on village_R01 (2 laps, 8ms native ticks).
+ * for stock-1636 (Light Knight Xun) on village_R01 (2 laps, 8ms native ticks).
  *
  * THE MISSING LINK:
  *   - Direct full-race exactFinishMs objective (ZERO rigid 6D tether, ZERO heuristic mismatch!).

@@ -8,7 +8,7 @@ const docs = path.join(root, 'docs');
 const args = process.argv.slice(2);
 const terms = args.filter(arg => arg !== '--all').map(arg => arg.toLowerCase());
 if (!terms.length || terms.includes('--help')) {
-  console.log('用法：npm run history -- 第二圈 桥头 放氮\n可输入候选 ID 或多个关键词。默认显示前 8 条，--all 显示全部。');
+  console.log('Usage: npm run history -- lap 2 bridge head nitro\nEnter a candidate ID or keywords. Use --all to show more than eight results.');
   process.exit(0);
 }
 if (terms.length === 1 && /^[a-f0-9]{20}$/.test(terms[0])) {
@@ -20,7 +20,7 @@ if (terms.length === 1 && /^[a-f0-9]{20}$/.test(terms[0])) {
     if (!existsSync(duel)) continue;
     const row = JSON.parse(readFileSync(duel, 'utf8'));
     if (row.challenger === terms[0] && typeof row.promoted === 'boolean') {
-      console.log('正式复验' + (row.promoted ? '已采用' : '未采用') + '　' + path.relative(root, duel));
+      console.log('Official re-verification' + (row.promoted ? 'Adopted' : 'Not adopted') + '  ' + path.relative(root, duel));
     }
   }
 }
@@ -53,11 +53,11 @@ const unique = hits.filter(hit => {
   seen.add(hit.plain);
   return true;
 });
-console.log('匹配 ' + unique.length + ' 条');
+console.log(unique.length + ' matches');
 for (const hit of args.includes('--all') ? unique : unique.slice(0, 8)) {
   const positions = terms.map(term => hit.plain.toLowerCase().indexOf(term)).filter(i => i >= 0);
   const start = positions.length ? Math.max(0, Math.min(...positions) - 25) : 0;
-  console.log('\n' + hit.source + ':' + hit.line + '　' + hit.heading);
+  console.log('\n' + hit.source + ':' + hit.line + '  ' + hit.heading);
   console.log((start ? '…' : '') + hit.plain.slice(start, start + 170) + (hit.plain.length > start + 170 ? '…' : ''));
   for (const file of hit.evidence.slice(0, 2)) console.log('  ' + path.relative(root, file));
 }

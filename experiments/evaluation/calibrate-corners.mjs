@@ -48,7 +48,7 @@ function rank() {
   return candidates.filter(c => c.episodes[0].completed && (clearance || c.episodes[0].boostActivations > 0))
     .sort((a, b) => firstCost(a) - firstCost(b));
 }
-console.log(`${config.trackId} · 初筛 ${candidates.length} 组，${rank().length} 组满足完赛条件`);
+console.log(`${config.trackId} · Initial Screening ${candidates.length} Group,${rank().length} Group Meets Finish Condition`);
 if (clearance) {
   const parents = rank().slice(0, 5);
   for (let i = 0; i < (adaptiveLook ? 15 : 60) && parents.length; i++) {
@@ -60,7 +60,7 @@ if (clearance) {
   }
 }
 const shortlist = rank().slice(0, 10);
-console.log(`开始对 ${shortlist.length} 组候选进行四起点复测`);
+console.log(`Starting Re-test of ${shortlist.length} Group Candidates with Four Start Points`);
 for (const c of shortlist) {
   for (const offset of trainOffsets.slice(1)) c.episodes.push(race(c.tuning, offset));
   const s = summarizeEvaluation(c.episodes);
@@ -75,5 +75,5 @@ await mkdir(root, { recursive: true });
 const dir = await mkdtemp(path.join(root, clearance ? 'clearance-calibration-' : 'corner-calibration-'));
 atomicJson(path.join(dir, 'calibration.json'), { format: clearance ? 'kart-clearance-calibration-v1' : 'kart-corner-calibration-v1',
   seed, signature: env.signature, ...(adaptiveLook && { adaptiveLook }), trainOffsets, candidates, selected });
-if (!selected) throw Error('候选示范均未满足四起点标定条件：' + dir);
+if (!selected) throw Error('Candidate Demos Did Not Meet Four Start Point Calibration Condition:' + dir);
 console.log(dir, selected.tuning, selected.episodes.map(e => [e.timeMs, e.collisions, e.boostActivations]));

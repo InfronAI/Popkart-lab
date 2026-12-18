@@ -1,5 +1,5 @@
 /**
- * 10-Core Soft-Wall Tunneling + Zero-Integral Dipole Direct-Finish Worker for stock-1636 光明骑士 迅.
+ * 10-Core Soft-Wall Tunneling + Zero-Integral Dipole Direct-Finish Worker for stock-1636 Light Knight Xun.
  *
  * Key breakthrough over binary-death local ES:
  *  1. NEVER aborts on a light wall graze (hardCrashes <= maxHc); scores by continuous

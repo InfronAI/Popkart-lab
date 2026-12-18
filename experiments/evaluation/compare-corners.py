@@ -25,16 +25,16 @@ def main():
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--old-label", default="上一版")
-    parser.add_argument("--new-label", default="新版")
+    parser.add_argument("--old-label", default="Previous Version")
+    parser.add_argument("--new-label", default="New Version")
     args = parser.parse_args()
     replays = [json.loads(p.read_text()) for p in (args.before, args.after)]
     if (replays[0]["signature"] != replays[1]["signature"] or
             replays[0]["controls"]["startOffset"] != replays[1]["controls"]["startOffset"]):
-        parser.error("两局的规则和起点偏移必须一致")
+        parser.error("Rules and Start Offsets for Both Rounds Must Be Consistent")
     laps = [first_lap(r) for r in replays]
     if any(len(lap["x"]) < 2 for lap in laps):
-        parser.error("两份轨迹都需要包含第一圈的行驶记录")
+        parser.error("Both Trajectories Must Include First Lap Driving Records")
     old = laps[0]
     hits = np.flatnonzero(np.diff(old["collisions"], prepend=0) > 0)
     anchors = []
@@ -42,7 +42,7 @@ def main():
         if all(np.hypot(old["x"][i] - old["x"][j], old["z"][i] - old["z"][j]) > 35 for j in anchors):
             anchors.append(i)
     if not anchors:
-        parser.error("基线第一圈没有记录碰撞")
+        parser.error("Baseline First Lap Had No Collision Records")
     anchors = anchors[:3]
     for family in ("PingFang SC", "Heiti SC", "Noto Sans CJK SC", "Microsoft YaHei"):
         if family in font_manager.get_font_names():
@@ -52,7 +52,7 @@ def main():
     colors = ["#884831", "#006e77"]
     labels = [args.old_label, args.new_label]
     fig, axes = plt.subplots(2, len(anchors), squeeze=False, figsize=(4.4 * len(anchors), 6.1), layout="constrained")
-    fig.suptitle("第一圈碰撞位置与过弯速度", fontsize=17, weight="semibold")
+    fig.suptitle("First Lap Collision Position and Cornering Speed", fontsize=17, weight="semibold")
     for col, anchor in enumerate(anchors):
         x, z = old["x"][anchor], old["z"][anchor]
         plan, speed = axes[:, col]
@@ -65,10 +65,10 @@ def main():
             plan.plot(lap["x"][chosen] - x, lap["z"][chosen] - z, color=colors[j], lw=2, label=labels[j])
             speed.plot(delta[chosen], lap["speedKmh"][chosen], color=colors[j], lw=2)
         plan.scatter(0, 0, marker="x", color="#982c19", s=58, zorder=4)
-        plan.set(aspect="equal", title=f"基线碰撞 {old['timeMs'][anchor] / 1000:.2f} 秒",
-                 xlabel="相对 X（米）", ylabel="相对 Z（米）")
+        plan.set(aspect="equal", title=f"Baseline Collision {old['timeMs'][anchor] / 1000:.2f} s",
+                 xlabel="Relative X (m)", ylabel="Relative Z (meters)")
         speed.axvline(0, color="#818b93", ls=":", lw=1)
-        speed.set(xlabel="距各自最近点的行驶距离（米）", ylabel="车速（km/h）", xlim=(-100, 100))
+        speed.set(xlabel="Distance to nearest point (meters)", ylabel="Speed (km/h)", xlim=(-100, 100))
         for ax in (plan, speed):
             ax.grid(alpha=0.18)
             ax.spines[["top", "right"]].set_visible(False)

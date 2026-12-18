@@ -16,7 +16,7 @@ import { studySplits } from '../highway/diagnostics/study-splits.mjs';
 import { countBoostActivations } from '../shared/cornering.mjs';
 
 const [taskId, arm, output] = process.argv.slice(2);
-assert.ok(taskId && ['route', 'route-trace', 'video', 'aligned', 'aligned-window', 'publish'].includes(arm) && output, '用法：任务编号 route|route-trace|video|aligned 输出文件，或任务编号 aligned-window|publish 结果目录');
+assert.ok(taskId && ['route', 'route-trace', 'video', 'aligned', 'aligned-window', 'publish'].includes(arm) && output, 'Usage: task_id route|route-trace|video|aligned output_file, or task_id aligned-window|publish results_dir');
 const task = readJson(path.join(taskDir(taskId), 'task.json')), c = task.config;
 assert.ok(task.initialPolicy === 'seeded' && !task.parentId && task.steps === c.totalSteps);
 const env = await KartEnvironment.create(c);

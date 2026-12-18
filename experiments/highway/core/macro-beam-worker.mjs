@@ -1,5 +1,5 @@
 /**
- * 10-Core Global Macro-Line Beam & Structural Topology Worker for stock-1636 光明骑士 迅.
+ * 10-Core Global Macro-Line Beam & Structural Topology Worker for stock-1636 Light Knight Xun.
  *
  * Zero physics modifications — runs official createWr1636Session({ vehicleId: 1636, dualBoostAuto: false }).
  * Supports three complementary global search modes:

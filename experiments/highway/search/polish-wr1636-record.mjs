@@ -322,7 +322,7 @@ async function saveWinner(outPrefix, baseTicks, meta, vehicleId = WR1636_VEHICLE
   };
   const replayJson = sRec.buildWebReplayJson({
     id,
-    label: `${asset.vehicleName} (${asset.vehicleId}) 8ms 精修破纪录 (${fmt(sum.finishMs)})`,
+    label: `${asset.vehicleName} (${asset.vehicleId}) 8ms Refined Record (${fmt(sum.finishMs)})`,
     kind: 'wr1636-record',
     vehicleName: asset.vehicleName,
     parityEndPosDiffM: +parityDiffM.toFixed(6),

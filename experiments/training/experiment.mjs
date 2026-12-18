@@ -15,9 +15,9 @@ const config = { trackId: 'village_R01', vehicleId: 373, laps: 2, seed: 42,
 const { values } = parseArgs({ options: { 'from-imitation': { type: 'string' }, 'learning-rate': { type: 'string' } } });
 const sourcePath = values['from-imitation'];
 if (values['learning-rate'] !== undefined) {
-  assert.ok(sourcePath, '--learning-rate 用于 --from-imitation 微调实验');
+  assert.ok(sourcePath, '--learning-rate for --from-imitation fine-tuning experiments');
   config.learningRate = Number(values['learning-rate']);
-  assert.ok(config.learningRate >= 0.000001 && config.learningRate <= 0.01, '学习率须在 0.000001 至 0.01 之间');
+  assert.ok(config.learningRate >= 0.000001 && config.learningRate <= 0.01, 'Learning rate must be between 0.000001 and 0.01');
 }
 
 async function waitForBudget(id, steps) {
@@ -31,19 +31,19 @@ async function saveJson(file, data) {
 }
 
 const state = await (await request('state')).json();
-assert.equal(state.online, false, '需要本地训练台');
-assert.equal(state.capacity, 1, '请以 KART_AI_WORKERS=1 启动训练台');
-assert.ok(state.resources.tracks.find(t => t.id === config.trackId)?.available, '城镇高速资源未就绪');
+assert.equal(state.online, false, 'Local training stand required');
+assert.equal(state.capacity, 1, 'Please start the training platform with KART_AI_WORKERS=1');
+assert.ok(state.resources.tracks.find(t => t.id === config.trackId)?.available, 'Village Highway resources not ready');
 const results = path.join(root, 'results');
 await mkdir(results, { recursive: true });
 const output = await mkdtemp(path.join(results, sourcePath ? 'finetune-' : 'highway-'));
-console.log(`实验目录 ${output}`);
+console.log(`Experiment directory ${output}`);
 
 async function run(name, guidance, parentId) {
   const dir = path.join(output, name);
   await mkdir(dir);
-  const task = await (await request('tasks', { parentId, name: parentId ? `城镇高速 · 模仿后 PPO · 学习率 ${config.learningRate ?? state.defaults.learningRate}` :
-    `城镇高速 · 引导 ${guidance} · 8192 步`, config: { ...config, guidance } })).json();
+  const task = await (await request('tasks', { parentId, name: parentId ? `Village Highway · Imitation After PPO · Learning Rate ${config.learningRate ?? state.defaults.learningRate}` :
+    `Village Highway · Guidance ${guidance} · 8192 Steps`, config: { ...config, guidance } })).json();
   await saveJson(path.join(dir, 'task-id.json'), { id: task.id });
   const route = `tasks/${task.id}`;
   const completed = await waitForBudget(task.id, config.totalSteps);
@@ -57,7 +57,7 @@ async function run(name, guidance, parentId) {
     '--model', modelFile, '--episodes', String(config.evaluationEpisodes), '--output', evalDir],
   { cwd: lab, stdio: 'inherit' });
   const report = JSON.parse(await readFile(path.join(evalDir, 'report.json'), 'utf8'));
-  assert.deepEqual(report.episodes, completed.evaluation.episodes, '独立评估应重现最后一轮结果');
+  assert.deepEqual(report.episodes, completed.evaluation.episodes, 'Independent evaluation should reproduce last round results');
 
   // The lab's latest replay is the last start offset of the final evaluation batch.
   const replay = await (await request(route + '/replay')).json();
@@ -100,10 +100,10 @@ async function finetune() {
   const bytes = await readFile(sourcePath);
   const checkpoint = JSON.parse(bytes);
   for (const key of ['trackId', 'vehicleId', 'laps', 'seed']) {
-    assert.equal(checkpoint.config[key], config[key], `模型的 ${key} 与基准实验不一致`);
+    assert.equal(checkpoint.config[key], config[key], `Model’s ${key} Inconsistent with baseline experiment`);
   }
   assert.equal(checkpoint.config.guidance, 0);
-  const parent = await (await request('models/import', { name: '城镇高速 · 模仿学习 · 零引导', checkpoint })).json();
+  const parent = await (await request('models/import', { name: 'Village Highway · Imitation Learning · Zero Guidance', checkpoint })).json();
   await saveJson(path.join(output, 'source.json'), { taskId: parent.id, path: path.resolve(sourcePath),
     sha256: createHash('sha256').update(bytes).digest('hex') });
   await request(`tasks/${parent.id}/evaluate`, { kind: 'latest' });

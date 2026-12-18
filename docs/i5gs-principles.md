@@ -1,23 +1,23 @@
-# i5gs 原始 KSV 示范基准与教师提炼原则
+# i5gs Original KSV Demonstration Baseline and Teacher Refinement Principles
 
-本项目的唯一示范目标为 [village_R01_7.ksv](../experiments/highway/references/village_R01_7.ksv)（城镇高速正向，车手 `i5gs`，疾影 `1587 / zenithXUN`，国服速度档 `7`，SHA-256 `ca6fc4b772723364167f272d98e77e9880684528cbc3b21495353561383a8c50`）。录像标注成绩为 `1:34.998`，按轨迹过线插值 `1:34.944`。
+The sole demonstration target for this project is [village_R01_7.ksv](../experiments/highway/references/village_R01_7.ksv) (Village Highway forward, driver `i5gs`, Shadow Xun `1587 / zenithXUN`, Chinese server speed tier `7`, SHA-256 `ca6fc4b772723364167f272d98e77e9880684528cbc3b21495353561383a8c50`). The recorded time is `1:34.998`, interpolated by trajectory crossing `1:34.944`.
 
-## 原录像逐圈概况
+## Original Recording Per-Lap Overview
 
-| 原录像观测 | 第一圈 | 第二圈 |
+| Original recording observation | First lap | Second lap |
 | --- | ---: | ---: |
-| 估算圈时 | 47.950 秒 | 46.994 秒 |
-| 水平轨迹平均速度 | 266.34 km/h | 271.89 km/h |
-| 进入漂移状态次数 / 累计时长 | 19 / 27.8 秒 | 18 / 28.4 秒 |
-| EX 启动时刻（自该圈开始） | 16.70、41.40 秒 | 15.55、40.25 秒 |
-| 可辨识氮气释放次数 | 2（连续接续） | 3（连续接续） |
+| Estimated Lap Time | 47.950 seconds | 46.994 seconds |
+| Average Horizontal Trajectory Speed | 266.34 km/h | 271.89 km/h |
+| Drift Initiation Count / Cumulative Duration | 19 / 27.8 seconds | 18 / 28.4 seconds |
+| EX Start Time (from lap start) | 16.70, 41.40 seconds | 15.55, 40.25 seconds |
+| Identifiable Nitro Release Count | 2 (consecutive) | 3 (consecutive) |
 
-## 教师提炼的核心原则（v2）
+## Teacher Refinement Core Principles (v2)
 
-详细物理机理与复验结果见 [底层物理基准与驱动机理](decisions/i5gs-physics-and-mechanics.md) 和 [教师重建 v2 与 16ms 神经教师](decisions/i5gs-teacher-v2-reconstruction.md)。
+Detailed physical mechanisms and verification results can be found in [Underlying Physics Baseline and Driving Mechanisms](decisions/i5gs-physics-and-mechanics.md) and [Teacher Reconstruction v2 and 16ms Neural Teacher](decisions/i5gs-teacher-v2-reconstruction.md).
 
-1. **逐弯连续，禁止重置车态**：先通过首弯（发车 → 首个右弯 405m）验收，再通过 `--prefix` / `--prefix-trim` 直接继承上一段真实跑出的车速、侧滑、氮气库存与槽量，向第二弯（730m）及整圈滚动延伸。
-2. **原生 16ms 零误差复验**：教师输出的原生键盘掩码必须经官方 `createKeyboardDrive` 逐帧复跑，校验位置差为 `0.000000m`、零碰撞，并导出原生 `.ksv` 供可视化核对。
-3. **显式区分三类物理口径**：固定区分裸车 `stock (3955.56)`、官方飞宠主基准 `pet800 (4755.56)` 与起步拟合诊断口径 `fitted / fittedGarage (5340)`，绝不把诊断参数混入主基准。
-4. **全状态对齐而非只追总用时**：同时核对分段时间、轨迹位置 RMSE、有符号侧滑角相关性（确保复现真实 `+51° → -46° → -58° → 0°` 甩漂与回正，而不是跳过第二漂）、放氮/双加速对齐率以及出口车态与氮气库存。
-5. **多起点硬化 + 无时钟空间编码神经教师**：单一中心起点按键对发车偏移敏感，必须先做多起点硬化扩宽安全管廊，再用 60 维多频 Fourier 赛道空间编码 + Clean Tube-DAgger 训练 16ms 闭环神经教师，并在完全未见过的独立 Holdout 偏移上验收零碰撞通过率。
+1. **Continuous Per-Corner, No Car State Reset**: First, pass the initial turn (start → first right turn 405m) for acceptance, then inherit the speed, slip angle, nitro stock, and slot from the previous segment's actual run via `--prefix` / `--prefix-trim`, and extend rolling to the second turn (730m) and the entire lap.
+2. **Native 16ms Zero-Error Replay**: Teacher-output native keyboard masks must be replayed frame-by-frame by the official `createKeyboardDrive`, verifying position difference as `0.000000m`, zero collisions, and exporting native `.ksv` for visual verification.
+3. **Explicit Distinction of Three Physics Profiles**: Strictly distinguish between stock `stock (3955.56)`, official pet main benchmark `pet800 (4755.56)`, and start-fit diagnostic profile `fitted / fittedGarage (5340)`, never mixing diagnostic parameters into the main benchmark.
+4. **Full State Alignment, Not Just Total Time**: Simultaneously verify split times, trajectory position RMSE, signed slip angle correlation (to ensure reproduction of real `+51° → -46° → -58° → 0°` drifts and recoveries, not skipping the second drift), nitro/dual-acceleration alignment rate, and exit vehicle state and nitro stock.
+5. **Multi-start Hardening + Clockless Spatial Encoding Neural Teacher**: Single center start button is sensitive to launch offset, requiring multi-start hardening to widen the safety corridor first, then training a 16ms closed-loop neural teacher using 60-dimensional multi-frequency Fourier track spatial encoding + Clean Tube-DAgger, and validating zero-collision pass rate on completely unseen independent Holdout offsets.

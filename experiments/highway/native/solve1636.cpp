@@ -1,5 +1,5 @@
 /**
- * 10-Core Bit-Exact C++20 Native 8ms Solver for stock-1636 (光明骑士 迅) on village_R01.
+ * 10-Core Bit-Exact C++20 Native 8ms Solver for stock-1636 (Light Knight Xun) on village_R01.
  *
  * Modes:
  *   beam   --start-tick T --width W --chunk C --polish-secs S --out OUT.json

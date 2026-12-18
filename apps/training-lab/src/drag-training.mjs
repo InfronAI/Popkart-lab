@@ -140,7 +140,7 @@ export async function trainDrag(id, baseId, onProgress = () => {}) {
           JSON.stringify(r.metrics.state) !== JSON.stringify(row.single.state) ||
           row.single.releaseMs !== r.metrics.releaseMs
         )
-          throw Error('拖漂对照在松键前的车态不一致');
+          throw Error('Drag drift inconsistency before key release');
         if (central) atomicJson(path.join(out, 'drag-' + goal + '.json'), r.replay);
       }
       rows.push(row);

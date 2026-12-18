@@ -1,8 +1,8 @@
 const $ = id => document.getElementById(id);
 const url = new URL(location.href), task = url.searchParams.get('task');
-const ms = value => (value / 1000).toFixed(3) + ' 秒';
+const ms = value => (value / 1000).toFixed(3) + ' s';
 const count = hits => hits.reduce((sum, h) => sum + h.count, 0);
-const conditions = ['原决策', '本步不放 EX，保持方向', '本步放 EX，取路线方向', '本步不放 EX，取路线方向'];
+const conditions = ['Original Decision', 'No EX this step, maintain direction', 'Use EX this step, take route direction', 'No EX this step, take route direction'];
 
 function plot(canvas, extent) {
   const width = canvas.clientWidth, height = canvas.clientHeight, scale = window.devicePixelRatio || 1;
@@ -29,20 +29,20 @@ function plot(canvas, extent) {
 }
 
 async function load() {
-  if (!task) throw Error('请从训练任务的策略来源打开碰撞对照。');
+  if (!task) throw Error('Please open collision comparison from the strategy source of the training task.');
   $('back').href = './?task=' + encodeURIComponent(task) + '&panel=policy#race-monitor';
   const response = await fetch('./api/tasks/' + encodeURIComponent(task) + '/exceedcollisions');
   const report = await response.json();
-  if (!response.ok) throw Error(report.error || '读取失败');
+  if (!response.ok) throw Error(report.error || 'Load failed');
   const all = report.episodes.flatMap(e => e.hits.map(hit => ({ hit, episode: e })));
   const total = count(all.map(x => x.hit));
   const recent = count(all.filter(x => x.hit.releaseTime !== null).map(x => x.hit));
-  $('status').textContent = report.name + ' · 种子 ' + report.seed + ' · 学习率 ' + report.learningRate + ' · ' + report.steps.toLocaleString() + ' 步检查点';
-  $('summary').textContent = report.episodes.length + ' 个起点共 ' + total + ' 次碰撞，其中 ' + recent + ' 次发生在 EX 决策后的 ' + ms(report.windowMs) + '内。';
+  $('status').textContent = report.name + ' · Seed ' + report.seed + ' · Learning Rate ' + report.learningRate + ' · ' + report.steps.toLocaleString() + ' Step Checkpoint';
+  $('summary').textContent = report.episodes.length + ' Start Points ' + total + ' Collisions, of which ' + recent + ' After EX decision ' + ms(report.windowMs) + 'Inside.';
   $('report').hidden = false;
   if (report.steeringCheck?.length) {
     $('direction-test').hidden = false;
-    const time = r => r.completed ? (r.time / 1000).toFixed(3) : '未完赛';
+    const time = r => r.completed ? (r.time / 1000).toFixed(3) : 'Not finished';
     for (const {offset, original, aligned} of report.steeringCheck) {
       const row = $('direction-rows').insertRow();
       for (const v of [offset.toFixed(1), aligned.changed, time(original) + ' / ' + time(aligned),
@@ -61,7 +61,7 @@ async function load() {
     .sort((a,b) => b.sum - a.sum || a.id-b.id);
   for (const s of sections) {
     const exCount = count(s.entries.filter(x=>x.hit.releaseTime !== null).map(x=>x.hit));
-    $('section').add(new Option('路段 ' + s.id + ' · ' + s.sum + ' 次碰撞 · EX 决策后 ' + exCount + ' 次', String(s.id)));
+    $('section').add(new Option('Segment ' + s.id + ' · ' + s.sum + ' Collisions · After EX decision ' + exCount + ' times', String(s.id)));
   }
   const selected = all.find(({hit,episode}) => String(hit.time) === url.searchParams.get('hit') &&
     String(episode.offset) === url.searchParams.get('offset'));
@@ -91,7 +91,7 @@ async function load() {
     const a = base.line[Math.min(frame,base.line.length-1)], b = branch.line[Math.min(frame,branch.line.length-1)];
     chart.dot(a,'#d1ed92',6,true); chart.dot(b,'#79c7ff',3.5);
     $('clock').textContent = ms(frame * 16);
-    $('separation').textContent = '两车平面间距 ' + Math.hypot(a[0]-b[0], a[1]-b[1]).toFixed(2) + ' 米。';
+    $('separation').textContent = 'Inter-vehicle planar distance ' + Math.hypot(a[0]-b[0], a[1]-b[1]).toFixed(2) + ' m.';
   }
 
   function selectBranch() {
@@ -109,20 +109,20 @@ async function load() {
     drawCourse();
     syncBraking(event, episode);
     experiment = episode.cases.find(c=>c.time === event.releaseTime);
-    $('event').textContent = '碰撞帧 ' + ms(event.time) + '，圈内进度 ' + event.lapPct.toFixed(1) +
-      '%。当时选择「' + report.names[event.action] + '」，车辆' + (event.exActive ? '正在 EX 加速' : '未处于 EX 加速状态') + '。' +
-      (experiment ? '' : '此前 ' + ms(report.windowMs) + '内没有触发 EX 的决策。');
+    $('event').textContent = 'Collision frame ' + ms(event.time) + ', Lap progress ' + event.lapPct.toFixed(1) +
+      '%. Decision made: ”' + report.names[event.action] + '”, Vehicle' + (event.exActive ? 'is in EX acceleration' : 'Not in EX acceleration') + '.' +
+      (experiment ? '' : 'Previously ' + ms(report.windowMs) + 'No EX decision triggered within.');
     $('replay').hidden = !episode.trace;
     $('replay').href = './telemetry.html?' + new URLSearchParams({ task, study:episode.trace, analysis:'ex', hit:event.time, at:event.time, panel:'policy' });
     $('comparison').hidden = !experiment;
     if (!experiment) return;
-    $('origin').textContent = ms(experiment.time) + '，能量 ' + (experiment.energy*100).toFixed(1) +
-      '%。模型选择「' + report.names[experiment.action] + '」，路线建议「' + report.names[experiment.guide] +
-      '」。碰撞发生在此决策后 ' + (event.time-experiment.time) + ' 毫秒。';
+    $('origin').textContent = ms(experiment.time) + ', Energy ' + (experiment.energy*100).toFixed(1) +
+      '%. Model chose ”' + report.names[experiment.action] + '”, Route suggested ”' + report.names[experiment.guide] +
+      '”. Collision occurred after this decision ' + (event.time-experiment.time) + ' ms.';
     $('rows').replaceChildren(); $('branch').replaceChildren();
     experiment.actions.forEach((id,i) => {
       const result = experiment.outcomes[id], row = $('rows').insertRow();
-      for (const v of [conditions[i], report.names[id], result.releases.length ? result.releases[0]-experiment.time : '无',
+      for (const v of [conditions[i], report.names[id], result.releases.length ? result.releases[0]-experiment.time : 'None',
         count(result.hits), result.distance.toFixed(2), result.maxError.toFixed(2)]) row.insertCell().textContent = String(v);
       $('branch').add(new Option(conditions[i] + ' · ' + report.names[id],String(i)));
     });
@@ -133,8 +133,8 @@ async function load() {
   }
   function selectSection(target) {
     const entries = bySection.get(Number($('section').value));
-    $('hit').replaceChildren(...entries.map(({hit,episode}) => new Option(episode.offset.toFixed(1) + ' 米起点 · 第 ' + hit.lap +
-      ' 圈 · ' + ms(hit.time) + (hit.releaseTime !== null ? ' · 有 EX 对照' : ''))));
+    $('hit').replaceChildren(...entries.map(({hit,episode}) => new Option(episode.offset.toFixed(1) + ' m Start · Lap ' + hit.lap +
+      ' · ' + ms(hit.time) + (hit.releaseTime !== null ? ' · With EX comparison' : ''))));
     const index = target ? entries.indexOf(target) : entries.findIndex(x=>x.hit.releaseTime !== null);
     $('hit').selectedIndex = Math.max(0,index); selectHit();
   }
@@ -142,8 +142,8 @@ async function load() {
   $('hit').onchange = selectHit; $('branch').onchange = selectBranch; $('frame').oninput = drawLocal;
   selectSection(selected);
   const destinations = [
-    ['collision-locations','定位碰撞'], ['braking','提前制动'], ['lap-validation','新起点验证'],
-    ['gate-check','转向条件'], ['exit-results','出弯回放'], ['race-impact','逐圈走线'], ['direction-test','EX 转向']
+    ['collision-locations','Locate Collision'], ['braking','Early braking'], ['lap-validation','New start validation'],
+    ['gate-check','Steering condition'], ['exit-results','Exit corner replay'], ['race-impact','Per-lap line'], ['direction-test','EX steering']
   ];
   for (const [id,label] of destinations) {
     if ($(id).hidden) continue;
@@ -175,48 +175,48 @@ function brakingPanel(report) {
   const data = report.braking;
   if (!data?.passages?.length) return () => {};
   $('braking').hidden = false;
-  const variants = ['原决策', '提前 ' + data.near + ' m', '提前 ' + data.far + ' m'];
+  const variants = ['Original Decision', 'Early ' + data.near + ' m', 'Early ' + data.far + ' m'];
   const colors = ['#d2ec91', '#76c8ff', '#ffb278'];
   const cellRow = (id, values) => {
     const row = $(id).insertRow();
     for (const value of values) row.insertCell().textContent = String(value);
   };
-  $('brake-method').textContent = '按中央起点的碰撞位置标定。三组从同一状态出发，在标定位置前 ' +
-    data.near + ' 或 ' + data.far + ' 米后的第一个决策步刹车 ' + data.pulseMs +
-    ' 毫秒，每步沿用模型当时选的方向，随后恢复模型驾驶。统一在标定位置后 ' + data.exit + ' 米结算。';
+  $('brake-method').textContent = 'Brake at the first decision step before the marked position by ' +
+    data.near + ' or ' + data.far + ' m after. ' + data.pulseMs +
+    ' ms, each step uses the direction chosen by the model at that time, then resumes model driving. Unified settlement ' + data.exit + ' m after the marked position.';
   const passagePicker = $('brake-passage');
   for (const [index,p] of data.points.entries()) {
-    const group = document.createElement('optgroup'), title = '路段 ' + p.section + ' · ' + p.pct.toFixed(2) + '%';
+    const group = document.createElement('optgroup'), title = 'Segment ' + p.section + ' · ' + p.pct.toFixed(2) + '%';
     group.label = title;
     const matching = data.passages.filter(x=>x.index===index);
     cellRow('brake-totals', [title, matching.length, ...variants.map((_,i)=>matching.reduce((n,x)=>n+x.runs[i].collisions,0))]);
-    for (const item of matching) group.append(new Option(title + ' · ' + item.offset.toFixed(1) + ' 米起点 · 第 ' + item.lap +
-      ' 圈 · ' + item.runs[0].collisions + ' 次碰撞',String(data.passages.indexOf(item))));
+    for (const item of matching) group.append(new Option(title + ' · ' + item.offset.toFixed(1) + ' m Start · Lap ' + item.lap +
+      ' · ' + item.runs[0].collisions + ' Collisions',String(data.passages.indexOf(item))));
     passagePicker.append(group);
   }
   $('brake-validation').hidden = !data.races;
   if (data.races) {
-    const chosen = data.plan.map(p=>'路段 ' + data.points[p.index].section + '（' + data.points[p.index].pct.toFixed(2) + '%）前 ' + p.lead + ' 米');
-    $('brake-plan').textContent = '仅用中央起点选方案。要求两圈合计碰撞更少、每圈都未增加；并列时选区间总用时较短者。' +
-      (chosen.length ? '每圈在' + chosen.join('、') + '按赛道距离触发一次短刹。' : '各位置均沿用原模型。') +
-      '新增起点为 −0.3 和 +0.3 米。';
-    const time = run=> run.completed ? (run.time/1000).toFixed(3) : '未完赛';
+    const chosen = data.plan.map(p=>'Segment ' + data.points[p.index].section + ' (' + data.points[p.index].pct.toFixed(2) + '%) before ' + p.lead + ' m');
+    $('brake-plan').textContent = 'Use only central start solution. Require fewer total collisions over two laps, with no increase per lap. In case of a tie, choose the one with shorter total interval time.' +
+      (chosen.length ? 'Each lap at' + chosen.join(', ') + 'Trigger a short brake once per lap based on track distance.' : 'All positions use the original model.') +
+      'New starts are -0.3 and +0.3 m.';
+    const time = run=> run.completed ? (run.time/1000).toFixed(3) : 'Not finished';
     for (const {offset, original, adjusted} of data.races) cellRow('brake-races', [offset.toFixed(1)+' m',
       adjusted.pulses, original.collisions+' / '+adjusted.collisions, time(original)+' / '+time(adjusted)]);
   }
   if (data.steeringGate?.length) {
     $('gate-check').hidden = false;
-    const models = ['original','adjusted','gated'], names = ['原模型','固定短刹','按转向短刹'];
+    const models = ['original','adjusted','gated'], names = ['Baseline Model','Fixed short brake','Steering-based short brake'];
     for (const heldOut of [true,false]) {
       const subset = data.steeringGate.filter(r=>r.heldOut===heldOut);
       for (const [i,key] of models.entries()) {
         const finished = subset.filter(r=>r[key].completed);
         const seconds = finished.length ? (finished.reduce((n,r)=>n+r[key].time,0)/finished.length/1000).toFixed(3) : '—';
-        cellRow('gate-totals',[heldOut?'新增验证':'已有对照',names[i],finished.length+' / '+subset.length,
+        cellRow('gate-totals',[heldOut?'New validation':'Existing comparison',names[i],finished.length+' / '+subset.length,
           subset.reduce((n,r)=>n+r[key].collisions,0),seconds]);
       }
-      for (const r of subset) cellRow('gate-runs',[(heldOut?'新增 ':'已有 ')+r.offset+' m',r.gated.pulses,
-        models.map(k=>r[k].collisions).join(' / '),models.map(k=>r[k].completed?(r[k].time/1000).toFixed(3):'未完赛').join(' / ')]);
+      for (const r of subset) cellRow('gate-runs',[(heldOut?'New ':'Existing ')+r.offset+' m',r.gated.pulses,
+        models.map(k=>r[k].collisions).join(' / '),models.map(k=>r[k].completed?(r[k].time/1000).toFixed(3):'Not finished').join(' / ')]);
     }
   }
   for (const race of data.races || []) for (const w of race.exits || []) {
@@ -234,7 +234,7 @@ function brakingPanel(report) {
       if (key==='isolated') params.set('brake','once');
       link.href='./paired-replay.html?'+params;
       link.textContent=counts+' ↗';
-      link.setAttribute('aria-label',race.offset+' 米起点，第 '+w.lap+' 圈，'+(key==='isolated'?'仅本次短刹':'每圈短刹')+'，碰撞 '+counts);
+      link.setAttribute('aria-label',race.offset+' m start, Lap '+w.lap+' ,'+(key==='isolated'?'This Short Brake Only':'Short Brakes Per Lap')+', Collision '+counts);
       cell.append(link);
     }
   }
@@ -271,23 +271,23 @@ function brakingPanel(report) {
         const a=x(s[1]),b=y(s[2]);g.beginPath();g.moveTo(a-4,b-4);g.lineTo(a+4,b+4);g.moveTo(a+4,b-4);g.lineTo(a-4,b+4);g.stroke();
       }
       const s=r.samples.find(row=>row[1]>=meter);
-      readings.push(variants[i]+' '+(s?s[2].toFixed(1)+' km/h':'未到达'));
+      readings.push(variants[i]+' '+(s?s[2].toFixed(1)+' km/h':'Not reached'));
     });
     g.restore();
-    $('brake-reading').textContent = meter+' m · '+readings.join('　');
+    $('brake-reading').textContent = meter+' m · '+readings.join('  ');
   }
   function renderPassage() {
     passage = data.passages[Number(passagePicker.value)];
     const episode = report.episodes.find(e=>e.offset===passage.offset);
-    $('brake-entry').textContent = '原模型进入该路段时为 ' + passage.entrySpeed.toFixed(1) +
-      ' km/h（'+ms(passage.entryTime)+'）。' + (passage.hits.length ? '碰撞前一物理帧为 '+
-      passage.hits.map(h=>h.speedBefore.toFixed(1)+' km/h').join('、')+'。' : '本次通过的测量区内无碰撞。');
+    $('brake-entry').textContent = 'Original model entering this segment was ' + passage.entrySpeed.toFixed(1) +
+      ' km/h ('+ms(passage.entryTime)+').' + (passage.hits.length ? 'Physics frame before collision was '+
+      passage.hits.map(h=>h.speedBefore.toFixed(1)+' km/h').join(', ')+'.' : 'No collision within the measured zone passed this time.');
     const at = passage.runs[0].begin;
     $('brake-play').href = './telemetry.html?' + new URLSearchParams({ task, analysis:'ex', study:episode.trace, brake:passageKey(passage), at, hit:passage.hits[0]?.time??0, panel:'policy' });
     $('brake-runs').replaceChildren();
-    passage.runs.forEach((r,i)=>cellRow('brake-runs',[variants[i],r.firstBrake?r.firstBrake.meters.toFixed(1)+' m':'无',
-      r.markSpeed==null?'未到达':r.markSpeed.toFixed(1)+' km/h', r.collisions,r.finished?ms(r.duration):'未通过',
-      [...new Set(r.replaced)].map(id=>report.names[id]).join('、') || '—']));
+    passage.runs.forEach((r,i)=>cellRow('brake-runs',[variants[i],r.firstBrake?r.firstBrake.meters.toFixed(1)+' m':'None',
+      r.markSpeed==null?'Not reached':r.markSpeed.toFixed(1)+' km/h', r.collisions,r.finished?ms(r.duration):'Failed',
+      [...new Set(r.replaced)].map(id=>report.names[id]).join(', ') || '—']));
     renderPlot();
   }
   passagePicker.onchange = () => {
@@ -309,12 +309,12 @@ function raceImpactPanel(data, report, cellRow) {
   const races = data.races?.filter(r=>r.sections?.length);
   if (!races?.length) return;
   const start = $('impact-start'), section = $('impact-section');
-  const labels = ['原模型', '短刹方案'];
+  const labels = ['Baseline Model', 'Short brake strategy'];
   const colors = ['#d2ec91', '#76c8ff'];
   const difference = n => n>0 ? '+'+n : String(n);
   const sectionDelta = s => count(s.adjusted.hits)-count(s.original.hits);
   const lookup = (name,choices,fallback) => choices.includes(url.searchParams.get(name)) ? url.searchParams.get(name) : fallback;
-  for (const race of races) start.add(new Option(race.offset.toFixed(1)+' m · 总碰撞 '+
+  for (const race of races) start.add(new Option(race.offset.toFixed(1)+' m · Total collisions '+
     race.original.collisions+' → '+race.adjusted.collisions,String(race.offset)));
   start.value = lookup('start',[...start.options].map(o=>o.value),String((races.find(r=>r.adjusted.collisions>r.original.collisions) || races[0]).offset));
   let race, sites, site;
@@ -332,8 +332,8 @@ function raceImpactPanel(data, report, cellRow) {
   function selectSite() {
     site = sites.find(s=>s.lap+','+s.section===section.value);
     const base=count(site.original.hits), trial=count(site.adjusted.hits);
-    $('impact-total').textContent = '第 '+site.lap+' 圈，路段 '+site.section+' 的碰撞从 '+base+' 次变为 '+trial+
-      ' 次。该起点两圈总变化为 '+difference(race.adjusted.collisions-race.original.collisions)+' 次。';
+    $('impact-total').textContent = 'Lap '+site.lap+' Lap, Segment '+site.section+' collisions changed from '+base+' to '+trial+
+      ' Total change for this start over two laps is '+difference(race.adjusted.collisions-race.original.collisions)+' times.';
     const links = $('exit-links');
     links.replaceChildren();
     const exits = race.exits?.filter(w=>w.lap===site.lap) || [];
@@ -341,7 +341,7 @@ function raceImpactPanel(data, report, cellRow) {
     for (const w of exits) {
       const a = document.createElement('a');
       a.href = './paired-replay.html?'+new URLSearchParams({task,compare:'brake-exit',start:race.offset,lap:w.lap,point:w.index,site:section.value});
-      a.textContent = '并排回看第 '+w.lap+' 圈路段 '+data.points[w.index].section+' 的刹车与出弯 ↗';
+      a.textContent = 'Side-by-side view of Lap '+w.lap+' Segment '+data.points[w.index].section+' braking and exit corner ↗';
       links.append(a,document.createTextNode(' '));
     }
     $('impact-hits').replaceChildren();
@@ -350,14 +350,14 @@ function raceImpactPanel(data, report, cellRow) {
       for (const h of run.hits) cellRow('impact-hits',[labels[i],ms(h.time),h.meters.toFixed(1)+' m',h.speedBefore.toFixed(1)+' km/h',h.count]);
       if (!run.hits.length) cellRow('impact-hits',[labels[i],'—','—','—',0]);
     });
-    $('impact-entry').textContent = '进入所选路段的首个物理帧：'+runs.map((r,i)=>labels[i]+' '+
-      (r.line.length ? r.line[0][4].toFixed(1)+' km/h（'+ms(r.line[0][2])+'）':'未经过')).join('，')+'。';
+    $('impact-entry').textContent = 'First physics frame entering the selected segment:'+runs.map((r,i)=>labels[i]+' '+
+      (r.line.length ? r.line[0][4].toFixed(1)+' km/h ('+ms(r.line[0][2])+')':'Not passed')).join(', ')+'.';
     draw();
   }
   function selectStart(restore) {
     race = races.find(r=>String(r.offset)===start.value);
     sites = [...race.sections].sort((a,b)=>sectionDelta(b)-sectionDelta(a) || a.lap-b.lap || a.section-b.section);
-    section.replaceChildren(...sites.map(s=>new Option('第 '+s.lap+' 圈 · 路段 '+s.section+' · 碰撞 '+
+    section.replaceChildren(...sites.map(s=>new Option('Lap '+s.lap+' Lap · Segment '+s.section+' · Collision '+
       count(s.original.hits)+' → '+count(s.adjusted.hits),s.lap+','+s.section)));
     if (restore) section.value=lookup('site',[...section.options].map(o=>o.value),section.value);
     $('impact-triggers').replaceChildren();
@@ -386,12 +386,12 @@ function lapValidationPanel(data,cellRow) {
   const validation = data.lapValidation;
   if (!validation?.rows.length) return;
   const {rows,ends} = validation;
-  const names = { original:'原模型',first:'仅第一圈短刹',second:'仅第二圈短刹',both:'每圈短刹' };
+  const names = { original:'Baseline Model',first:'First lap short brake only',second:'Second lap short brake only',both:'Short Brakes Per Lap' };
   const total = {};
   $('lap-validation').hidden = false;
-  $('lap-method').textContent = '在路段 '+data.points[validation.index].section+' 的标定位置前 '+Math.abs(validation.from)+
-    ' 米短刹 '+data.pulseMs+' 毫秒。四组使用同一检查点，在相同的 '+rows.length+
-    ' 个新起点各跑两圈，起点从 '+rows[0].offset+' 到 +'+rows.at(-1).offset+' 米。';
+  $('lap-method').textContent = 'In Segment '+data.points[validation.index].section+' before the marked position by '+Math.abs(validation.from)+
+    ' m short brake '+data.pulseMs+' ms. Four sets use the same checkpoint, run two laps each at the same '+rows.length+
+    ' new starts, from '+rows[0].offset+' to +'+rows.at(-1).offset+' m.';
   for (const [key,label] of Object.entries(names)) {
     const runs = rows.map(r=>r[key]), finished = runs.filter(r=>r.completed);
     total[key] = runs.reduce((sum,r)=>sum+r.collisions,0);
@@ -401,22 +401,22 @@ function lapValidationPanel(data,cellRow) {
       key==='original'?'—':[-1,0,1].map(v=>changes.filter(n=>v===n).length).join(' / ')]);
     if (key!=='original') $('lap-arm').add(new Option(label,key));
   }
-  const change = delta => delta>0?'增加 '+delta+' 次':delta<0?'减少 '+(-delta)+' 次':'持平';
-  $('lap-effect').textContent = '比较两圈总碰撞：第一圈沿用原模型时，加入第二圈短刹使总碰撞'+
-    change(total.second-total.original)+'；第一圈已经短刹时，再加入第二圈短刹使总碰撞'+change(total.both-total.first)+'。';
+  const change = delta => delta>0?'increment '+delta+' times':delta<0?'Decrease '+(-delta)+' times':'Hold';
+  $('lap-effect').textContent = 'Compare total collisions for two laps: first lap using original model, adding second lap short brake to total collisions'+
+    change(total.second-total.original)+'; first lap already short braked, adding second lap short brake to total collisions'+change(total.both-total.first)+'.';
   if (validation.examples?.length) {
     const links=$('lap-examples');
     links.hidden=false;
-    links.append('并排回看全程碰撞减少和增加最多的起点。并列时取最靠近中央的位置。');
+    links.append('View start points with most collision decrease and increase across the full replay. For ties, use the position closest to the center.');
     for (const example of validation.examples) {
       const row=rows.find(r=>r.offset===example.offset);
       const link=document.createElement('a');
-      link.textContent=example.offset+' m，'+row.original.collisions+' → '+row.second.collisions+' 次 ↗';
+      link.textContent=example.offset+' m, '+row.original.collisions+' → '+row.second.collisions+' Next ↗';
       link.href='./paired-replay.html?'+new URLSearchParams({task,compare:'brake-exit',start:example.offset,point:validation.index,lap:2,brake:'once'});
-      links.append('　',link);
+      links.append('  ',link);
     }
   }
-  for (const end of ends) $('lap-end').add(new Option('标定位置后 '+end+' 米',String(end)));
+  for (const end of ends) $('lap-end').add(new Option('After calibration '+end+' m',String(end)));
   $('lap-end').value = ends.includes(Number(url.searchParams.get('end'))) ? url.searchParams.get('end') : String(ends.at(-1));
   const requested = url.searchParams.get('arm');
   $('lap-arm').value = ['first','second','both'].includes(requested)?requested:'second';
@@ -428,14 +428,14 @@ function lapValidationPanel(data,cellRow) {
       const hits=[0,1].map(lap=>{
         const counts=rows.map(r=>r[arm].laps[lap][field]).filter(Number.isFinite);
         const sum=counts.reduce((n,v)=>n+v,0);
-        return counts.length===rows.length?sum:sum+'（'+counts.length+' 场到达）';
+        return counts.length===rows.length?sum:sum+' ('+counts.length+' Reached)';
       });
       cellRow('lap-window',[name,...hits]);
     }
     for (const row of rows) {
       const pair=[row.original,row[key]];
-      cellRow('lap-rows',[row.offset.toFixed(3),pair.map(r=>r.laps[1][field]??'未到达').join(' / '),
-        pair.map(r=>r.collisions).join(' / '),pair.map(r=>r.completed?(r.time/1000).toFixed(3):'未完赛').join(' / '),row[key].pulses]);
+      cellRow('lap-rows',[row.offset.toFixed(3),pair.map(r=>r.laps[1][field]??'Not reached').join(' / '),
+        pair.map(r=>r.collisions).join(' / '),pair.map(r=>r.completed?(r.time/1000).toFixed(3):'Not finished').join(' / '),row[key].pulses]);
     }
   }
   function select() {

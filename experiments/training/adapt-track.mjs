@@ -15,13 +15,13 @@ import { evaluateModel, validateDrivingPolicy } from '../evaluation/evaluate-mod
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { 'source-weight': { type: 'string', default: '0.015' } } });
 const [modelFile, calibrationFile, ...extra] = positionals;
-if (!modelFile || extra.length) throw Error('用法：node bin/lab.mjs adapt-track [--source-weight 系数] <原权重跨赛道模型.json> [目标赛道墙距标定.json]');
+if (!modelFile || extra.length) throw Error('Usage: node bin/lab.mjs adapt-track [--source-weight factor] <original weight cross-track model.json> [Target Track Wall Distance Calibration.json]');
 const anchorWeight = Number(values['source-weight']);
-assert.ok(Number.isFinite(anchorWeight) && anchorWeight > 0, '原赛道输出误差系数必须为有限正数');
+assert.ok(Number.isFinite(anchorWeight) && anchorWeight > 0, 'Original track output error coefficient must be a finite positive number');
 const bytes = await readFile(modelFile), model = JSON.parse(bytes);
 const digest = data => createHash('sha256').update(data).digest('hex');
 const transfer = model.trackTransfer;
-assert.equal(transfer?.targetTrainingSteps, 0, '需要原权重跨赛道模型');
+assert.equal(transfer?.targetTrainingSteps, 0, 'Requires original weight cross-track model');
 assert.equal(digest(JSON.stringify(model.policy.weights)), transfer.weightsSHA256);
 const targetConfig = validateConfig(model.config);
 const sourceConfig = validateConfig({ ...targetConfig, trackId: transfer.sourceSignature.trackId });
@@ -84,7 +84,7 @@ const dir = await mkdtemp(path.join(root, 'adapt-' + targetConfig.trackId + '-')
 const sourceDir = path.join(dir, sourceConfig.trackId);
 const provenance = { initialCheckpointSHA256: digest(bytes), sourceSignature: source.signature, targetSignature: target.signature,
   initialWeightsSHA256: transfer.weightsSHA256, teacher: teacherName, calibrationHash, seed };
-console.log('双赛道适应训练', dir);
+console.log('Dual track adaptation training', dir);
 let selectedRound = 0, best = null;
 try {
   addSourceSamples(obs => frozen.predict(obs, true).action, trainOffsets);
@@ -109,7 +109,7 @@ try {
           config, signature, policy: weights, trackAdaptation });
       }
     }
-    console.log(`第 ${round} 轮 · 原赛道 ${result.home.completed}/2、${result.home.medianMs ?? '—'} ms、平均碰撞 ${result.home.collisions} · 新赛道 ${result.away.completed}/2、${result.away.medianMs ?? '—'} ms、平均碰撞 ${result.away.collisions} · 选中第 ${selectedRound} 轮`);
+    console.log(`Lap ${round} Wheel · Original Track ${result.home.completed}/2, ${result.home.medianMs ?? '—'} ms, Average Collision ${result.home.collisions} · New Track ${result.away.completed}/2, ${result.away.medianMs ?? '—'} ms, Average Collision ${result.away.collisions} · Selected ${selectedRound} Round`);
   }
 } finally {
   optimizer.dispose(); prior.dispose(); frozen.dispose(); policy.dispose();

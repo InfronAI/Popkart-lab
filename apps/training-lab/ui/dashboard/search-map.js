@@ -25,8 +25,8 @@ const gap = best.ms - targetMs;
 const used = techniques.filter(item => item.node !== 'coverage');
 const num = i => String(i).padStart(2, '0');
 const highlights = new Map([
-  ['WR00', '原生基线'], ['Mirror', '两圈桥前改线'], ['Switch', '先喷后氮'],
-  ['Maple', '借线重接'], ['Lark', '上坡联调'], [best.name, '跨圈保住领先'],
+  ['WR00', 'Native baseline'], ['Mirror', 'Change line before bridge for two laps'], ['Switch', 'Boost then nitro'],
+  ['Maple', 'Line assist reconnect'], ['Lark', 'Uphill joint tuning'], [best.name, 'Maintain lead across lap'],
 ]);
 
 function trendShortcut() {
@@ -35,26 +35,26 @@ function trendShortcut() {
     const y = 3 + 27 * (records[0].ms - r.ms) / (records[0].ms - best.ms);
     return (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
   }).join('');
-  return `<button class="sm-trend" data-record="${records.length - 1}" aria-label="跳到成绩突破路线">
+  return `<button class="sm-trend" data-record="${records.length - 1}" aria-label="Jump to record breakthrough route">
     <svg viewBox="0 0 111 34" width="111" height="34" aria-hidden="true">
       <path d="${path}V34H2Z" fill="#c6ec7016"/><path d="${path}" fill="none" stroke="currentColor" stroke-width="2"/>
       <circle cx="106" cy="30" r="3.2" fill="currentColor"/>
-    </svg>突破路线 ↓</button>`;
+    </svg>Breakthrough route ↓</button>`;
 }
 
 function flowTemplate() {
   return `<section class="sm-panel sm-flow" aria-labelledby="sm-flow-title">
     <div class="sm-main">
       <div class="sm-section-head">
-        <h2 id="sm-flow-title">技术协作流程</h2>
-        <div class="sm-key"><span>已实践</span><span>当前重点</span><span>下一步</span></div>
+        <h2 id="sm-flow-title">Technical collaboration process</h2>
+        <div class="sm-key"><span>Practiced</span><span>Current focus</span><span>Next step</span></div>
       </div>
       <div class="sm-canvas">
         <div class="sm-stages">${stages.map((s, i) => `<span><b>${num(i + 1)}</b>${s}</span>`).join('')}</div>
         <div class="sm-graph">
           <svg class="sm-links" aria-hidden="true"></svg>
           ${lanes.map((lane, i) => `<div class="sm-lane">
-            <span class="sm-lane-name">${['两圈计时', '走线探索', '教师与训练'][i]}</span>
+            <span class="sm-lane-name">${['Two lap timing', 'Line exploration', 'Teacher and training'][i]}</span>
             ${lane.map(id => {
               const node = nodes[id];
               return `<button type="button" class="sm-node" data-node="${id}" aria-controls="sm-detail" aria-pressed="false">
@@ -63,9 +63,9 @@ function flowTemplate() {
                 ${node.status ? `<b>${node.status}</b>` : ''}
               </button>`;
             }).join('')}</div>`).join('')}
-          <span class="sm-feedback">1636 刷圈 · 复验后回存历史库</span>
-          <span class="sm-native">1636 原生教师直接蒸馏</span>
-          <span class="sm-retrain">偏移样本回训</span>
+          <span class="sm-feedback">1636 lap record · Save to history after re-verification</span>
+          <span class="sm-native">Direct distillation from 1636 native teacher</span>
+          <span class="sm-retrain">Retrain offset samples</span>
         </div>
       </div>
     </div>
@@ -76,17 +76,17 @@ function flowTemplate() {
 function showNode(container, id) {
   const node = nodes[id];
   const related = side => edges.filter(edge => edge[1 - side] === id).map(edge => edge[side]);
-  const links = side => related(side).map(key => `<button data-link="${key}">${nodes[key].title}</button>`).join('') || '项目原始数据';
+  const links = side => related(side).map(key => `<button data-link="${key}">${nodes[key].title}</button>`).join('') || 'Project original data';
   const method = node.method || 'evolution';
-  const status = node.status === '下一步' ? '待验证' : node.status ? '当前重点' : '技术环节';
+  const status = node.status === 'Next step' ? 'To be verified' : node.status ? 'Current focus' : 'Technical aspects';
   const example = records.findLastIndex(r => r.node === id);
   const record = records[example];
   container.innerHTML = `<div class="sm-kicker">${glyph(node.icon)} ${status}</div>
     <h3>${node.title}</h3><p>${node.intro}</p>
-    <dl><dt>上游</dt><dd>${links(0)}</dd><dt>产出</dt><dd>${node.output}</dd><dt>下游</dt><dd>${links(1)}</dd></dl>
-    ${record ? `<button class="sm-example" data-record="${example}">${example ? '相关突破' : '导入基线'}　${record.name} · ${fmt(record.ms)} ↓</button>` : ''}
-    <div class="sm-foot"><button data-filter="${id}">查看 ${node.methods.length} 项${id === 'coverage' ? '计划' : '技术'} ↓</button>
-    <a href="#${id === 'coverage' ? 'training-methods' : 'experiments-' + method}">${id === 'coverage' ? '训练方案' : '相关实验'} ↗</a></div>`;
+    <dl><dt>Upstream</dt><dd>${links(0)}</dd><dt>Output</dt><dd>${node.output}</dd><dt>Downstream</dt><dd>${links(1)}</dd></dl>
+    ${record ? `<button class="sm-example" data-record="${example}">${example ? 'Related breakthroughs' : 'Import baseline'}  ${record.name} · ${fmt(record.ms)} ↓</button>` : ''}
+    <div class="sm-foot"><button data-filter="${id}">View start probability for ${node.methods.length} Item${id === 'coverage' ? 'Plan' : 'Technology'} ↓</button>
+    <a href="#${id === 'coverage' ? 'training-methods' : 'experiments-' + method}">${id === 'coverage' ? 'Training plan' : 'Related experiments'} ↗</a></div>`;
   container.dataset.tone = id;
 }
 
@@ -134,9 +134,9 @@ function drawLinks(graph, selected) {
 function historyTemplate() {
   return `<section class="sm-panel sm-history" aria-labelledby="sm-history-title">
     <div class="sm-main">
-      <div class="sm-section-head"><h2 id="sm-history-title">成绩突破路线</h2>
-        <span class="sm-context">WR00 以来快了 <b>${records[0].ms - best.ms} ms</b> · ${records.length} 个成绩点</span></div>
-      <div class="sm-periods" role="group" aria-label="按技术阶段跳转">
+      <div class="sm-section-head"><h2 id="sm-history-title">Record breakthrough route</h2>
+        <span class="sm-context">Faster since WR00 <b>${records[0].ms - best.ms} ms</b> · ${records.length} Record points</span></div>
+      <div class="sm-periods" role="group" aria-label="Jump by technical stage">
         ${phases.map(([title], index) => {
           const start = records.findIndex(r => r.phase === index);
           const end = records.findLast(r => r.phase === index);
@@ -147,25 +147,25 @@ function historyTemplate() {
       <p id="sm-takeaway"></p>
       <div class="sm-plot">
         <svg aria-hidden="true"></svg>
-        <input type="range" min="0" max="${records.length - 1}" step="1" value="${records.length - 1}" aria-label="拖动或用左右键选择历史成绩">
+        <input type="range" min="0" max="${records.length - 1}" step="1" value="${records.length - 1}" aria-label="Drag or use left/right keys to select historical records">
       </div>
-      <div class="sm-plot-note">点击曲线或用方向键逐条查看。横轴按突破先后等距排列，越低越快。阶段差值从上一阶段末次成绩算起，首段从 WR00 算起。</div>
+      <div class="sm-plot-note">Click curve or use arrow keys to view one by one. Horizontal axis arranged equally by breakthrough order, lower is faster. Stage difference calculated from last record of previous stage, first stage from WR00.</div>
     </div>
     <aside class="sm-record">
       <div class="sm-record-nav">
-        <button data-step="-1" aria-label="上一条成绩">${glyph('left')}</button>
-        <select id="sm-pick" aria-label="按名称或成绩定位记录">
+        <button data-step="-1" aria-label="Previous record">${glyph('left')}</button>
+        <select id="sm-pick" aria-label="Locate record by name or time">
         ${records.map(({ name, ms }, i) => `<option value="${i}">${name} · ${fmt(ms)}</option>`).join('')}</select>
-        <button data-step="1" aria-label="下一条成绩">${glyph('right')}</button>
+        <button data-step="1" aria-label="Next record">${glyph('right')}</button>
       </div>
       <div id="sm-record-details" aria-live="polite" aria-atomic="true"></div>
     </aside>
     <details class="sm-log">
-      <summary>逐次突破与所用技术 <span>${records.length} 条 · 含导入基线</span>${glyph('down')}</summary>
-      <div class="sm-sequence" tabindex="0" aria-label="按成绩先后排列的技术明细">
-        ${records.map((r, i) => `${records[i-1]?.phase !== r.phase ? `<h3>${num(r.phase+1)}　${phases[r.phase][0]}</h3>` : ''}
+      <summary>Sequential breakthroughs and technologies used <span>${records.length} Records · Including imported baseline</span>${glyph('down')}</summary>
+      <div class="sm-sequence" tabindex="0" aria-label="Technical details sorted by record order">
+        ${records.map((r, i) => `${records[i-1]?.phase !== r.phase ? `<h3>${num(r.phase+1)}  ${phases[r.phase][0]}</h3>` : ''}
           <button data-record="${i}"><strong>${r.name}</strong>
-            <span>${fmt(r.ms)}</span><b>${i ? '−' + (records[i-1].ms - r.ms) + ' ms' : '基线'}</b>
+            <span>${fmt(r.ms)}</span><b>${i ? '−' + (records[i-1].ms - r.ms) + ' ms' : 'Baseline'}</b>
             <em>${nodes[r.node].title}</em><span>${r.change}</span></button>`).join('')}
       </div>
     </details>
@@ -200,7 +200,7 @@ function drawPlot(plot, index) {
   plot.querySelector('svg').innerHTML = `<defs>
     <linearGradient id="sm-shade" x2="0" y2="1"><stop stop-color="#93c6cb" stop-opacity=".16"/><stop offset="1" stop-color="#93c6cb" stop-opacity="0"/></linearGradient></defs>
     <rect x="${x(first)-4}" y="4" width="${x(last) - x(first)+8}" height="${bottom-4}" fill="#c8ef750a" rx="4"/>
-    ${axes}<text x="${right}" y="${bottom+17}" text-anchor="end" fill="#72c9ff">目标 ${fmt(targetMs)}</text>
+    ${axes}<text x="${right}" y="${bottom+17}" text-anchor="end" fill="#72c9ff">Target ${fmt(targetMs)}</text>
     <path d="${line}V${bottom}H${left}Z" fill="url(#sm-shade)"/>
     <path d="${line}" fill="none" stroke="#81a7b5" stroke-width="1.6"/>
     <path d="M${x(first)} ${cy(first)}${records.slice(first+1,last+1).map((r,i) => `H${x(first+i+1)}V${y(r.ms)}`).join('')}" stroke="var(--lime)" stroke-width="2.4" fill="none"/>
@@ -213,22 +213,22 @@ function drawPlot(plot, index) {
 function recentTemplate() {
   const current = sameTick.at(-1);
   return `<div class="sm-focus">
-    <button data-link="relay"><strong>${glyph('route')} 当前 · 从出弯追到下一喷</strong>
-      <span>${best.name} 借用首圈上桥转向，超过 CUDA v64，跑出 ${fmt(best.ms)}。${current.name} 追平纪录。飞坡新路线一度更快，补气和第二喷接上后仍慢 16 毫秒。</span></button>
-    <button data-link="coverage"><strong>${glyph('target')} 下一步 · ${nodes.coverage.title}</strong>
-      <span>参考次圈的收漂节奏，观察首圈五喷后的优势能否保留到上桥。按终点门插值估算，还需提前约 ${(current.gate - best.ms + tickMs).toFixed(2)} 毫秒才能跑到 ${fmt(best.ms - tickMs)}。</span></button>
+    <button data-link="relay"><strong>${glyph('route')} Current · Chasing from exit to next boost</strong>
+      <span>${best.name} Borrowing the first lap bridge turn to overtake CUDA v64, achieving ${fmt(best.ms)}.${current.name} Match Record. New ramp route was faster briefly, still 16ms slower after air refill and second boost connect.</span></button>
+    <button data-link="coverage"><strong>${glyph('target')} Next Step · ${nodes.coverage.title}</strong>
+      <span>Referencing the drift exit rhythm of the second lap, observe if the advantage after the first lap’s five boosts can be maintained until the bridge. Estimating by the finish gate interpolation, approximately ${(current.gate - best.ms + tickMs).toFixed(2)} ms earlier is needed to achieve ${fmt(best.ms - tickMs)}.</span></button>
   </div>`;
 }
 
 function catalogTemplate() {
   return `<section class="sm-panel sm-catalog" aria-labelledby="sm-library-title">
-    <div class="sm-section-head"><h2 id="sm-library-title">技术索引</h2>
+    <div class="sm-section-head"><h2 id="sm-library-title">Technique Index</h2>
       <div class="sm-tools">
-        <label>${glyph('find')}<input id="sm-query" type="search" aria-label="搜索技术、说明或来源" placeholder="搜索技术或源文件"></label>
-        <select id="sm-filter" aria-label="筛选技术环节"><option value="">全部环节</option>
+        <label>${glyph('find')}<input id="sm-query" type="search" aria-label="Search technique, description, or source" placeholder="Search technique or source file"></label>
+        <select id="sm-filter" aria-label="Filter technique segments"><option value="">All segments</option>
           ${Object.entries(nodes).map(([id, n]) => `<option value="${id}">${n.title} · ${n.methods.length}</option>`).join('')}
         </select>
-        <button id="sm-clear">重置</button>
+        <button id="sm-clear">Reset</button>
       </div>
     </div>
     <p id="sm-count" role="status"></p>
@@ -239,16 +239,16 @@ function catalogTemplate() {
 export function renderSearchMap(root) {
   if (root.querySelector('.sm-flow')) return;
   root.innerHTML = `<div class="sm-title">
-    <div><h1 id="search-map-title">搜索技术图谱</h1><p>城镇高速公路 <i>·</i> ${snapshotDay} 实验快照 <i>·</i> ${used.length} 项已实践技术 <i>·</i> <a href="#race-guide" class="rg-link">查看分段跑法 →</a></p></div>
+    <div><h1 id="search-map-title">Search Methods</h1><p>Village Highway <i>·</i> ${snapshotDay} Experiment Snapshot <i>·</i> ${used.length} Techniques Practiced <i>·</i> <a href="#race-guide" class="rg-link">View Race Guide →</a></p></div>
     <div class="sm-stats">
       ${trendShortcut()}
-      <div><small>原厂 1636 · 两圈最佳</small><strong>${fmt(best.ms)}</strong></div>
-      <div><small>目标用时</small><strong>${fmt(targetMs)}</strong></div>
-      <div><small>距目标 ${gap / tickMs} 帧</small><strong>${gap} <span>ms</span></strong></div>
+      <div><small>Stock 1636 · Best Two Laps</small><strong>${fmt(best.ms)}</strong></div>
+      <div><small>Target Time</small><strong>${fmt(targetMs)}</strong></div>
+      <div><small>From Target ${gap / tickMs} Frames</small><strong>${gap} <span>ms</span></strong></div>
     </div>
   </div>
   ${flowTemplate()}${recentTemplate()}${historyTemplate()}${catalogTemplate()}
-  <p class="sm-notes">计时口径为原厂 1636、7 档、0 m 起跑、8 ms、手动双加速、无空气墙。按相邻代表成绩计算差值，同帧路线只记一次。资料来自项目决策记录和本地复验文件。</p>`;
+  <p class="sm-notes">Timing calibrated to Stock 1636, 7 gears, 0 m start, 8 ms, manual dual acceleration, no air wall. Differences calculated by adjacent representative results, same frame routes counted once. Data from project decision records and local re-verification files.</p>`;
   const get = selector => root.querySelector(selector);
   const graph = get('.sm-graph'), plot = get('.sm-plot'), range = get('.sm-plot input');
   const search = get('#sm-query'), filter = get('#sm-filter');
@@ -275,13 +275,13 @@ export function renderSearchMap(root) {
     root.querySelectorAll('[data-phase]').forEach(btn => btn.setAttribute('aria-pressed', String(+btn.dataset.phase === r.phase)));
     get('#sm-takeaway').textContent = phases[r.phase][1];
     get('#sm-record-details').innerHTML = `<div class="sm-record-title"><strong>${fmt(r.ms)}</strong>
-      <span>${gain ? '快 ' + gain + ' ms · ' + gain/tickMs + ' 帧' : '导入基线'}</span></div>
+      <span>${gain ? 'Fast ' + gain + ' ms · ' + gain/tickMs + ' Frames' : 'Import baseline'}</span></div>
       <h3>${r.name}<small>${num(index+1)} / ${records.length}</small></h3>
       <p>${r.change}</p>
-      ${r === best ? `<p class="sm-delta">比 CUDA v9（1:30.928）快 ${records.find(p => p.name === 'CUDA v9').ms - best.ms} ms</p>` : ''}
+      ${r === best ? `<p class="sm-delta">Faster than CUDA v9 (1:30.928) ${records.find(p => p.name === 'CUDA v9').ms - best.ms} ms</p>` : ''}
       <button class="sm-jump" data-link="${r.node}">${glyph(nodes[r.node].icon)}${nodes[r.node].title} ↗</button>
-      <details><summary>复验文件与口径</summary><code>${r.file}</code>
-      <p>独立两圈，0 硬撞、0 复位。差值含该次所有改动。${variants.length ? '以下路线整步计时相同，过门插值仅供诊断。' : ''}</p>
+      <details><summary>Re-verification Files and Calibration</summary><code>${r.file}</code>
+      <p>Independent two laps, 0 hard collisions, 0 resets. Difference includes all changes in this run.${variants.length ? 'The following routes have identical step timing; gate interpolation is for diagnosis only.' : ''}</p>
       ${variants.map(item => `<p>${item.name} · ${item.change} · ${item.gate.toFixed(3)} ms</p><code>${gateSource(item)}</code>`).join('')}</details>`;
     drawPlot(plot, index);
     chooseNode(r.node);
@@ -293,12 +293,12 @@ export function renderSearchMap(root) {
       && [item.name, item.description, item.source, nodes[item.node].title].some(t => t.toLowerCase().includes(q)));
     const planned = items.filter(item => item.node === 'coverage').length;
     get('#sm-count').textContent = items.length
-      ? `${items.length - planned} 项已实践 · ${planned} 项待验证　展开查看做法与项目来源`
-      : '没有匹配的技术，试试其他关键词或重置筛选。';
+      ? `${items.length - planned} Practiced · ${planned} To Verify  Expand to view methods and project sources`
+      : 'No matching techniques, try other keywords or reset filters.';
     get('#sm-cards').innerHTML = items.map(item => `<details>
-      <summary>${glyph(nodes[item.node].icon)}<span>${escape(item.name)}</span>${item.node === 'coverage' ? '<b>计划</b>' : ''}${glyph('down')}</summary>
+      <summary>${glyph(nodes[item.node].icon)}<span>${escape(item.name)}</span>${item.node === 'coverage' ? '<b>Plan</b>' : ''}${glyph('down')}</summary>
       <div><p>${escape(item.description)}</p><code>${escape(item.source)}</code>
-      <button data-link="${item.node}">定位到${nodes[item.node].title} ↑</button></div></details>`).join('');
+      <button data-link="${item.node}">Go to${nodes[item.node].title} ↑</button></div></details>`).join('');
   }
 
   function reveal(element) {

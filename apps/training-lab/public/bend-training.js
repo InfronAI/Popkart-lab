@@ -1,15 +1,15 @@
 import { dragPlanLabel, median, summarizeLink } from './controls.js';
 const el = (id) => document.getElementById(id);
 const modes = {
-  link: '首弯 Link 训练与评估',
-  drag: '首弯拖漂训练与评估',
-  landing: '落地飘训练与评估',
-  scratch: '从零 PPO',
-  imitation: '示范预训练 + PPO',
-  prepare: '准备同入口试跑与示范',
-  repeat: '首弯连续起漂专项',
+  link: 'First turn Link training and evaluation',
+  drag: 'First turn drift training and evaluation',
+  landing: 'Landing drift training and evaluation',
+  scratch: 'Zero-Shot PPO',
+  imitation: 'Demo Pre-training + PPO',
+  prepare: 'Prepare for same entry trial run and demonstration',
+  repeat: 'First Corner Continuous Drift Specialization',
 };
-const seconds = (ms) => (Number.isFinite(ms) ? (ms / 1000).toFixed(3) + ' 秒' : '—');
+const seconds = (ms) => (Number.isFinite(ms) ? (ms / 1000).toFixed(3) + ' s' : '—');
 let report,
   timer,
   serial = 0,
@@ -27,7 +27,7 @@ async function api(suffix = '', data) {
       : {},
   );
   const body = await res.json();
-  if (!res.ok) throw Error(body.error || '读取失败');
+  if (!res.ok) throw Error(body.error || 'Load failed');
   return body;
 }
 function row(body, cells) {
@@ -42,26 +42,26 @@ function detail(r) {
   const d = document.createElement('details'),
     label = document.createElement('summary'),
     p = document.createElement('p');
-  label.textContent = r.exit ? seconds(r.ms) : '未通过';
+  label.textContent = r.exit ? seconds(r.ms) : 'Failed';
   const action = r.actions?.[0],
     chosen =
       action === undefined || action === 0
-        ? '普通转向'
-        : '入弯后沿入口方向行进 ' +
+        ? 'Normal Steering'
+        : 'Move along entry direction after turn ' +
           [0, 19, 27, 35, 43][action] +
-          ' 米，持键 ' +
+          ' m, holding key ' +
           ([96, 160, 224, 288, 352][r.actions[1]] ?? '—') +
-          ' 毫秒';
+          ' ms';
   p.textContent =
     chosen +
-    '。碰撞 ' +
+    'Collision ' +
     r.collisions +
-    ' 次，实际起漂 ' +
+    ' times, actual drift initiation ' +
     r.accepted +
-    ' 次，' +
-    (r.short ? '已触发小喷' : '未触发小喷') +
-    '。' +
-    (r.exit ? '出口速度 ' + r.kmh.toFixed(1) + ' km/h。' : '');
+    ' times,' +
+    (r.short ? 'Mini-boost triggered' : 'Mini-boost not triggered') +
+    '.' +
+    (r.exit ? 'Exit speed ' + r.kmh.toFixed(1) + ' km/h.' : '');
   d.append(label, p);
   return d;
 }
@@ -86,7 +86,7 @@ function display() {
     let replay = '—';
     if ([8, 16].includes(i)) {
       replay = document.createElement('a');
-      replay.textContent = '回看 3D ↗';
+      replay.textContent = 'Replay 3D ↗';
       replay.href =
         './drive.html?' +
         new URLSearchParams({
@@ -101,14 +101,14 @@ function display() {
       rows.filter((r) => r.actions[0] === 0).length + ' / ' + rows.length,
       rows.filter((r) => r.skill).length + ' / ' + rows.length,
       seconds(elapsed),
-      saved === null ? '—' : saved + ' 毫秒',
+      saved === null ? '—' : saved + ' ms',
       replay,
     ]);
   }
   selected.forEach((k) =>
     row(el('entries'), [
       report.baselines[k].gate.speed.toFixed(1) + ' km/h',
-      report.testEntries[k].offset + ' 米',
+      report.testEntries[k].offset + ' m',
       detail(report.baselines[k]),
       ...evals.map((e) => detail(e.rows[k])),
     ]),
@@ -127,17 +127,17 @@ function showRepeat(study) {
       './drive.html?' +
       new URLSearchParams({ bend: report.id, checkpoint: 'repeat-double', at: double.practice.firstRelease });
   el('repeat-method').textContent =
-    '固定第 16 轮示范组的首漂策略，在松开漂移键时决定是否再次起漂。用 ' +
+    'Fixed first drift strategy of demo group’s 16th round, deciding whether to drift again upon releasing drift key. Compare ' +
     model.samples.length +
-    ' 个训练入口比较 ' +
+    ' training entries for ' +
     model.plans.length +
-    ' 种方案，按最相近的三个车态估计各方案得分，再用另外 ' +
+    ' schemes, estimate each scheme’s score by the three closest car states, then evaluate with another ' +
     rows.length +
-    ' 个入口评估。技巧优先奖励两次有效起漂和两次独立小喷，用时优先按过线用时选择。';
+    ' entries. Skill priority rewards two valid drifts and two independent mini-boosts, time priority selects by finish time.';
   for (const [key, name] of [
-    ['single', '首漂对照'],
-    ['practice', '技巧优先'],
-    ['pace', '用时优先'],
+    ['single', 'First Drift Baseline'],
+    ['practice', 'Technique Priority'],
+    ['pace', 'Time Priority'],
   ]) {
     const clean = rows.filter((r) => r[key].exit);
     const paired = clean.filter((r) => r.single.exit);
@@ -152,42 +152,42 @@ function showRepeat(study) {
         checkpoint: key === 'single' ? study.base : 'repeat-' + key,
         at: central[key].firstRelease ?? central.gate.time,
       });
-    link.textContent = '回看 3D ↗';
+    link.textContent = 'Replay 3D ↗';
     row(el('repeat-overview'), [
       name,
       clean.length + ' / ' + rows.length,
       clean.filter((r) => r[key].repeated).length,
       clean.filter((r) => r[key].doubleBoost).length,
-      gain === null ? '—' : gain + ' 毫秒',
-      charge === null ? '—' : charge.toFixed(1) + ' 个百分点',
+      gain === null ? '—' : gain + ' ms',
+      charge === null ? '—' : charge.toFixed(1) + ' percent',
       link,
     ]);
   }
   for (const r of rows) {
     row(el('repeat-entries'), [
-      r.gate.speed.toFixed(1) + ' km/h / ' + r.entry.offset + ' 米',
+      r.gate.speed.toFixed(1) + ' km/h / ' + r.entry.offset + ' m',
       ...['single', 'practice', 'pace'].map((key) => {
         const v = r[key],
           plan = model.plans[v.action ?? 0];
         const details = document.createElement('details'),
           label = document.createElement('summary'),
           p = document.createElement('p');
-        label.textContent = v.exit ? seconds(v.ms) : '未通过';
+        label.textContent = v.exit ? seconds(v.ms) : 'Failed';
         p.textContent =
           (plan
-            ? '首漂松键后 ' + plan.waitMs + ' 毫秒再次起漂，持键 ' + plan.holdMs + ' 毫秒。'
-            : '沿用首漂。') +
-          '实际接受 ' +
+            ? 'After first drift key release ' + plan.waitMs + ' ms drift initiation, holding key ' + plan.holdMs + ' ms.'
+            : 'Retain first drift.') +
+          'Actually accepted ' +
           v.accepted +
-          ' 次起漂，碰撞 ' +
+          ' drifts, collision ' +
           v.collisions +
-          ' 次，' +
-          (v.doubleBoost ? '触发两次小喷。' : '未触发两次小喷。') +
-          '分段入库 ' +
+          ' times,' +
+          (v.doubleBoost ? 'triggered two mini-boosts.' : 'Did not trigger two mini-boosts.') +
+          'Split entry ' +
           v.refills +
-          ' 罐，结束时气槽 ' +
+          ' cans, nitro bar at end ' +
           v.gaugePct.toFixed(1) +
-          '%。';
+          '%.';
         details.append(label, p);
         return details;
       }),
@@ -196,23 +196,23 @@ function showRepeat(study) {
 }
 function showLanding(report) {
   const { model, rows } = report;
-  const labels = { normal: '普通转向', air: '空中预按', ground: '着地即按', learned: '学习策略' };
+  const labels = { normal: 'Normal Steering', air: 'Air pre-press', ground: 'Press on landing', learned: 'Learning strategy' };
   const central = rows.find((r) => r.entry.speed === 185 && r.entry.offset === 0);
   el('landing-method').textContent =
-    '用 ' +
+    'using ' +
     model.samples.length +
-    ' 种入口分别试跑 ' +
+    ' entries to trial run ' +
     model.plans.length +
-    ' 种方案，再在 ' +
+    ' schemes, then in ' +
     rows.length +
-    ' 种留出入口评估。模型按离地车速、横移和垂直速度寻找最接近的三个训练车态。安全通过时以相对普通转向节省的秒数计分，碰撞或未过线得 −10 分。两种按键对照沿用模型选择的接地持键时长，使用相同的路线和弯前刹车。';
+    ' reserved entries for evaluation. Model finds the three closest training car states by air speed, lateral, and vertical velocity. Safe passage scores by seconds saved relative to normal steer, collision or not passing scores -10. Both button controls retain grounded key hold duration selected by model, using same route and pre-turn braking.';
   el('landing-overview').replaceChildren();
   el('landing-rows').replaceChildren();
   for (const [key, label] of Object.entries(labels)) {
     const clean = rows.filter((r) => r[key].exit);
     const gain = median(clean.filter((r) => r.normal.exit).map((r) => r.normal.ms - r[key].ms));
     const link = document.createElement('a');
-    link.textContent = '回看 3D ↗';
+    link.textContent = 'Replay 3D ↗';
     link.href =
       './drive.html?' +
       new URLSearchParams({ bend: report.id, checkpoint: 'landing-' + key, at: central[key].takeoff.ms });
@@ -220,33 +220,33 @@ function showLanding(report) {
       label,
       clean.length + ' / ' + rows.length,
       clean.filter((r) => r[key].landingDrift).length + ' / ' + rows.length,
-      gain === null ? '—' : gain + ' 毫秒',
+      gain === null ? '—' : gain + ' ms',
       link,
     ]);
   }
   for (const r of rows)
     row(el('landing-rows'), [
-      r.learned.takeoff.speed.toFixed(1) + ' km/h / ' + r.entry.offset + ' 米',
-      r.normal.landing - r.normal.takeoff.ms + ' 毫秒',
+      r.learned.takeoff.speed.toFixed(1) + ' km/h / ' + r.entry.offset + ' m',
+      r.normal.landing - r.normal.takeoff.ms + ' ms',
       ...Object.keys(labels).map((key) => {
         const v = r[key],
           d = document.createElement('details'),
           head = document.createElement('summary'),
           p = document.createElement('p');
-        head.textContent = v.exit ? seconds(v.ms) : '未通过';
+        head.textContent = v.exit ? seconds(v.ms) : 'Failed';
         const drift =
           v.request == null
-            ? '普通转向。'
-            : '相对着地在 ' +
+            ? 'Normal steer.'
+            : 'Relative to landing, press drift ' +
               (v.request - v.landing) +
-              ' 毫秒按下漂移，' +
+              ' ms,' +
               (v.outcome === 'pending-contact'
-                ? '引擎等待接地。'
-                : '引擎记录 ' + (v.outcome === 'accepted' ? '直接接受' : v.outcome) + '。') +
-              '第一次采样到接地漂移为 ' +
-              (v.physicalStart == null ? '—' : v.physicalStart - v.landing + ' 毫秒') +
-              '。';
-        p.textContent = drift + '碰撞 ' + v.collisions + ' 次，结束速度 ' + v.kmh.toFixed(1) + ' km/h。';
+                ? 'engine waits for landing.'
+                : 'Engine recorded ' + (v.outcome === 'accepted' ? 'Directly accepted' : v.outcome) + '.') +
+              'First grounded drift sampled at ' +
+              (v.physicalStart == null ? '—' : v.physicalStart - v.landing + ' ms') +
+              '.';
+        p.textContent = drift + 'Collisions ' + v.collisions + ' times, exit speed ' + v.kmh.toFixed(1) + ' km/h.';
         d.append(head, p);
         return d;
       }),
@@ -255,15 +255,15 @@ function showLanding(report) {
 }
 function showDrag(report) {
   const { rows, model } = report;
-  const labels = { single: '原单漂', practice: '拖漂优先', charge: '集气优先', pace: '用时优先' };
+  const labels = { single: 'Stock Single Drift', practice: 'Drift priority', charge: 'Nitro charge priority', pace: 'Time Priority' };
   el('drag-method').textContent =
-    '固定种子 ' +
+    'Fixed seed ' +
     report.baseSeed +
-    ' 的示范组第 16 轮入弯模型。松键时按最接近的三个训练车态，在 ' +
+    ' ’s demo group 16th round entry model. Upon key release, select from ' +
     model.plans.length +
-    ' 种转向方案中选择。训练用了 ' +
+    ' steer schemes based on the three closest training car states. Training used ' +
     model.samples.length +
-    ' 种松键车态。三个目标分别按连续侧滑时间、净集气和分段用时计分，碰撞或未通过均得 −10 分。';
+    ' key release car states. Three targets score by continuous slide time, net nitro charge, and split time respectively, collision or failure to pass scores -10.';
   el('drag-origin').href = './bend-training.html?run=' + report.baseId + '&section=sharp&iteration=16';
   el('drag-download').href = './api/bend-training/' + report.id;
   el('drag-overview').replaceChildren();
@@ -274,7 +274,7 @@ function showDrag(report) {
     const diff = (f, units, digits = 0) =>
       pairs.length ? median(pairs.map(f)).toFixed(digits) + units : '—';
     const link = document.createElement('a');
-    link.textContent = '回看 3D ↗';
+    link.textContent = 'Replay 3D ↗';
     link.href =
       './drive.html?' +
       new URLSearchParams({
@@ -286,38 +286,38 @@ function showDrag(report) {
       label,
       rows.filter((r) => r[k].exit).length + ' / ' + rows.length,
       rows.filter((r) => r[k].plan).length + ' / ' + rows.length,
-      diff((r) => r[k].duration - r.single.duration, ' 毫秒'),
-      diff((r) => r[k].charge - r.single.charge, ' 个百分点', 1),
-      diff((r) => r.single.ms - r[k].ms, ' 毫秒'),
+      diff((r) => r[k].duration - r.single.duration, ' ms'),
+      diff((r) => r[k].charge - r.single.charge, ' percent', 1),
+      diff((r) => r.single.ms - r[k].ms, ' ms'),
       link,
     ]);
   }
   for (const r of rows)
     row(el('drag-rows'), [
-      r.gate.speed.toFixed(1) + ' km/h / ' + r.entry.offset + ' 米',
+      r.gate.speed.toFixed(1) + ' km/h / ' + r.entry.offset + ' m',
       ...Object.keys(labels).map((k) => {
         const v = r[k],
           d = document.createElement('details'),
           h = document.createElement('summary'),
           p = document.createElement('p');
-        h.textContent = v.exit ? seconds(v.ms) : '未通过';
+        h.textContent = v.exit ? seconds(v.ms) : 'Failed';
         const plan = v.plan;
         p.textContent =
           dragPlanLabel(plan) +
-          '。' +
-          '连续侧滑 ' +
+          '.' +
+          'Continuous slide ' +
           v.duration +
-          ' 毫秒（' +
+          ' ms (' +
           v.distance.toFixed(1) +
-          ' 米），净集气 ' +
+          ' m), net nitro charge ' +
           v.charge.toFixed(1) +
-          ' 个百分点，入库 ' +
+          ' percent, entry ' +
           v.refills +
-          ' 罐。实际起漂 ' +
+          ' cans. Actual drift initiation ' +
           v.accepted +
-          ' 次，碰撞 ' +
+          ' times, collision ' +
           v.collisions +
-          ' 次。';
+          ' times.';
         d.append(h, p);
         return d;
       }),
@@ -325,18 +325,18 @@ function showDrag(report) {
 }
 function showLink(report) {
   const { rows, model } = report,
-    labels = { single: '原单漂', ordinary: '先补油再反打', practice: 'Link 优先', pace: '用时优先' };
+    labels = { single: 'Stock Single Drift', ordinary: 'Refuel then Counter-Steer', practice: 'Link Priority', pace: 'Time Priority' };
   const central = rows.find((r) => r.entry.speed === 185 && r.entry.offset === 0);
   el('link-method').textContent =
-    '沿用种子 ' +
+    'Retain seed ' +
     report.baseSeed +
-    ' 的示范组第 16 轮入弯策略。用 ' +
+    ' ’s demo group 16th round entry strategy. Trial run ' +
     model.samples.length +
-    ' 个松键车态各试跑 ' +
+    ' key release car states for ' +
     model.plans.length +
-    ' 种方案，再在 ' +
+    ' schemes, then in ' +
     rows.length +
-    ' 个留出入口评估。两种双喷对照采用相同的二漂时机、持键和反打时长。';
+    ' reserved entries for evaluation. Both double boost controls use same second drift timing, key hold, and counter-steer duration.';
   el('link-origin').href = './bend-training.html?run=' + report.baseId + '&section=sharp&iteration=16';
   el('link-download').href = './api/bend-training/' + report.id;
   el('link-overview').replaceChildren();
@@ -344,7 +344,7 @@ function showLink(report) {
   for (const [key, label] of Object.entries(labels)) {
     const stats = summarizeLink(rows, key);
     const link = document.createElement('a');
-    link.textContent = '回看 3D ↗';
+    link.textContent = 'Replay 3D ↗';
     link.href =
       './drive.html?' +
       new URLSearchParams({
@@ -352,7 +352,7 @@ function showLink(report) {
         checkpoint: 'link-' + key,
         at: central[key].releaseMs ?? central.gate.time,
       });
-    const millis = (n) => (n === null ? '—' : n + ' 毫秒');
+    const millis = (n) => (n === null ? '—' : n + ' ms');
     row(el('link-overview'), [
       label,
       stats.clean + ' / ' + rows.length,
@@ -365,25 +365,25 @@ function showLink(report) {
   }
   for (const r of rows)
     row(el('link-rows'), [
-      r.gate.speed.toFixed(1) + ' km/h / ' + r.entry.offset + ' 米',
+      r.gate.speed.toFixed(1) + ' km/h / ' + r.entry.offset + ' m',
       ...Object.keys(labels).map((key) => {
         const v = r[key],
           d = document.createElement('details'),
           h = document.createElement('summary'),
           p = document.createElement('p');
-        h.textContent = v.exit ? seconds(v.ms) : '未通过';
+        h.textContent = v.exit ? seconds(v.ms) : 'Failed';
         p.textContent =
-          '二漂 ' +
+          'Second drift ' +
           seconds(v.second) +
-          '，反打 ' +
+          ', Counter-steer ' +
           seconds(v.counter) +
-          '。实际小喷 ' +
-          (v.boosts.map(seconds).join('、') || '0 次') +
-          '。碰撞 ' +
+          'Actual mini-boost ' +
+          (v.boosts.map(seconds).join(', ') || '0 times') +
+          'Collision ' +
           v.collisions +
-          ' 次，结束速度 ' +
+          ' times, exit speed ' +
           v.kmh.toFixed(1) +
-          ' km/h。';
+          ' km/h.';
         d.append(h, p);
         return d;
       }),
@@ -432,21 +432,21 @@ async function selectReport(id) {
     ...report.rows[0].evaluations.map((e) =>
       option(
         e.iteration === 0
-          ? 'PPO 更新前'
-          : (e.iteration <= 8 ? '技巧练习' : '分段竞速') + ' · 第 ' + e.iteration + ' 轮',
+          ? 'Before PPO update'
+          : (e.iteration <= 8 ? 'Skill practice' : 'Split race') + ' · Round ' + e.iteration + ' Round',
         e.iteration,
       ),
     ),
   );
-  el('section').replaceChildren(option('首个急右弯', 'sharp'));
-  if (report.version >= 2) el('section').add(option('上坡后的高速缓弯', 'gentle'));
+  el('section').replaceChildren(option('First sharp right turn', 'sharp'));
+  if (report.version >= 2) el('section').add(option('High-speed gentle turn after uphill', 'gentle'));
   el('protocol').textContent =
-    '每组 16 轮，每轮 ' +
+    '16 rounds per set, each round ' +
     report.perBatch +
-    ' 次入弯。' +
+    ' entries.' +
     (report.version >= 2
-      ? '前 8 轮按同入口试跑结果练习普通转向或单漂小喷，后 8 轮按相对普通转向节省的时间计分。两阶段发生碰撞或未通过均得 −5 分。技巧阶段按参考跑法选择普通转向或完成单漂小喷得 4 分，另加节省的秒数。竞速阶段每节省 1 秒得 8 分。'
-      : '前 8 轮练习单漂小喷，后 8 轮按相对普通转向节省的时间计分。');
+      ? 'First 8 rounds practice normal steer or single drift mini-boost based on same entry test run results, last 8 rounds scored based on time saved relative to normal steer. Collision or failure to pass in either phase results in -5 points. Skill phase awards 4 points for choosing normal steer or completing single drift mini-boost based on reference run, plus saved time. Race phase awards 8 points per second saved.'
+      : 'First 8 rounds practice single drift mini-boost, last 8 rounds scored based on time saved relative to normal steer.');
   const round = sameReport && url.searchParams.get('iteration');
   el('iteration').value =
     round && report.rows[0].evaluations.some((e) => String(e.iteration) === round)
@@ -455,25 +455,25 @@ async function selectReport(id) {
   if (sameReport && report.version >= 2 && url.searchParams.get('section') === 'gentle')
     el('section').value = 'gentle';
   el('provenance').textContent =
-    '种子 ' +
+    'Seed ' +
     report.seed +
-    '。训练使用 ' +
+    'Training uses ' +
     report.trainEntries.length +
-    ' 种入口，评估使用另外 ' +
+    ' entries, evaluation uses ' +
     report.testEntries.length +
-    ' 种。示范组先模仿 ' +
+    ' entries. Demonstration group first imitates ' +
     report.scripts.length +
-    ' 段模拟示范和 ' +
+    ' segments of simulated demonstration and ' +
     report.humanIds.length +
-    ' 段符合条件的真人录像。筛选模拟示范另用 ' +
+    ' segments of qualifying real-life recordings. Filtering simulated demonstration uses ' +
     report.teacherTrials +
-    ' 次试跑。';
+    ' test runs.';
   el('loss').replaceChildren();
   report.rows[0].history.forEach((h, i) => {
     const b = report.rows[1].history[i];
     row(el('loss'), [
       h.iteration,
-      h.phase === 'skill' ? '技巧练习' : '分段竞速',
+      h.phase === 'skill' ? 'Skill practice' : 'Split race',
       h.skill + ' / ' + h.count,
       b.skill + ' / ' + b.count,
       h.loss.toFixed(3),
@@ -492,11 +492,11 @@ async function refresh() {
   if (state.active) {
     pendingId = state.active.id;
     el('status').textContent =
-      modes[state.active.mode] + ' · ' + state.active.iteration + ' / ' + state.active.total + ' 轮';
+      modes[state.active.mode] + ' · ' + state.active.iteration + ' / ' + state.active.total + ' Round';
   } else
     el('status').textContent =
       state.error ||
-      (!state.history.length ? '尚无完成的首弯实验。' : '已完成 ' + state.history.length + ' 次对照训练。');
+      (!state.history.length ? 'No completed first turn experiments yet.' : 'Completed ' + state.history.length + ' control training sessions.');
   const latest = state.history[0]?.id,
     urlId = new URL(location.href).searchParams.get('run');
   const id = state.history.some((r) => r.id === pendingId)
@@ -507,21 +507,21 @@ async function refresh() {
   el('drag-base').replaceChildren(
     ...state.history
       .filter((r) => r.dragBase)
-      .map((r) => option(new Date(r.completedAt).toLocaleString('zh-CN') + ' · 种子 ' + r.seed, r.id)),
+      .map((r) => option(new Date(r.completedAt).toLocaleString('en-US') + ' · Seed ' + r.seed, r.id)),
   );
-  if (!el('drag-base').options.length) el('drag-base').add(option('请先完成弯道与连续起漂训练', ''));
+  if (!el('drag-base').options.length) el('drag-base').add(option('Please complete turn and continuous drift initiation training first', ''));
   if (state.history.some((r) => r.id === selectedBase && r.dragBase)) el('drag-base').value = selectedBase;
   el('history').replaceChildren(
     ...state.history.map((r) =>
       option(
-        new Date(r.completedAt).toLocaleString('zh-CN') +
+        new Date(r.completedAt).toLocaleString('en-US') +
           (r.kind === 'landing'
-            ? ' · 落地飘'
+            ? ' · Landing drift'
             : r.kind === 'link'
-              ? ' · Link 双喷 · 种子 ' + r.seed
+              ? ' · Link double boost · Seed ' + r.seed
               : r.kind === 'drag'
-                ? ' · 首弯拖漂'
-                : ' · 种子 ' + r.seed),
+                ? ' · First turn drag drift'
+                : ' · Seed ' + r.seed),
         r.id,
       ),
     ),
@@ -542,7 +542,7 @@ el('iteration').onchange = el('section').onchange = display;
 el('start-form').onsubmit = async (event) => {
   event.preventDefault();
   el('start').disabled = true;
-  el('status').textContent = '正在启动训练…';
+  el('status').textContent = 'Starting training...';
   try {
     const job = await api('', {
       kind: el('exercise').value,

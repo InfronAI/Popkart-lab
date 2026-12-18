@@ -43,7 +43,7 @@ function parseArgs(argv) {
   }
   opts.input = pos[0];
   opts.output = pos[1];
-  assert.ok(opts.input && opts.output, '用法：harden-i5gs-teacher <input.json> <output.json> [--rounds 24] [--closed-loop false] [--workers 8]');
+  assert.ok(opts.input && opts.output, 'Usage: harden-i5gs-teacher <input.json> <output.json> [--rounds 24] [--closed-loop false] [--workers 8]');
   return opts;
 }
 

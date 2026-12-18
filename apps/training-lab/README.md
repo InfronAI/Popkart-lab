@@ -1,141 +1,141 @@
-# Kart AI Lab · 卡丁车跑图训练工具
+# Kart AI Lab · Kart Racing Map Training Tool
 
-独立训练项目，支持本地运行和按游戏账号隔离的线上运行，复用同仓库 `client/` 的车辆物理和 `mirror/` 的赛道资源。提供中文训练面板、PPO 神经网络训练、玩家录像学习、模型续训、原生 `.ksv` 导入导出，以及可填写自己 API Key 的训练教练。
+Kart AI Lab runs locally or online with separate storage for each game account. It uses the vehicle physics and track assets from KartSim. The English dashboard supports PPO training, learning from player replays, resuming saved models and importing or exporting native `.ksv` files. You can configure the AI coach with your own API key.
 
-## 在线使用
+## Online Usage
 
-入口：**https://kartweb.app/ai-lab/**。先在同一浏览器登录 **https://kartweb.app/**，再打开训练台；也可以在游戏「单人游戏 → 回放」点击 **AI 训练台**。登录过期时返回游戏重新登录，再刷新训练台。
+Entry: **https://kartweb.app/ai-lab/**. First, log in to **https://kartweb.app/** in the same browser, then open the training dashboard; alternatively, click **AI Training Lab** in the game's "Single Player → Replay". When the login expires, return to the game to log in again, then refresh the training dashboard.
 
-线上同样支持导入玩家 `.ksv`、按车手学习、实际物理 PPO 训练、暂停续训、模型及 AI 录像导出。不同账号的任务、录像和模型分别存储，API Key 仅用于所属账号。Key 保存在服务器受限目录（文件权限 0600），不是端到端加密，也不会返回浏览器；可在 API 设置中清除。未填写 Key 也能训练，只有测试和教练分析会调用你配置的模型。
+Online also supports importing player `.ksv`, learning by driver, actual physics PPO training, paused continuation training, and model/AI recording export. Tasks, recordings, and models for different accounts are stored separately, and API Keys are only used for the respective accounts. Keys are stored in a restricted server directory (file permissions 0600), are not end-to-end encrypted, and are not returned to the browser; they can be cleared in API settings. Training can proceed without a Key; only tests and coach analysis will call your configured model.
 
-- 全站 1 个训练槽位；每账号最多同时运行或排队 2 个任务，最多保留 50 个任务、30 份录像。
-- 线上模型接口要求公网 HTTPS / 443 端口，禁止访问内网及云元数据地址；本地版仍允许连接本机模型。
-- 线上训练数据独立于本地数据，不会自动上传本机的 API Key、训练历史或录像。
-- 服务重启会保留模型并暂停任务，重新登录后可继续；账号会话失效后，接口拒绝访问。
+- 1 training slot for the entire site; each account can run or queue up to 2 tasks simultaneously, retaining up to 50 tasks and 30 recordings.
+- Online model interfaces require public network HTTPS / 443 port, and access to internal networks and cloud metadata addresses is prohibited; the local version still allows connection to local models.
+- Online training data is independent of local data and will not automatically upload your local API Key, training history, or recordings.
+- Service restarts will preserve models and pause tasks; after re-logging in, you can continue; after account sessions expire, interfaces will refuse access.
 
-部署使用独立的 `kart-ai-lab` 服务，通过 `/ai-lab/` 反向代理，只监听服务器环回地址。容器使用无特权用户、只读代码与资源、1 CPU / 2 GiB 内存限制；数据位于 `/var/lib/kart-ai/users/`，目录按账号标识的哈希区分。原有游戏和账号服务无需重启。本次生产发布使用独立运维目录保存备份、配置和回滚记录，该目录不随应用源码上传。
+Deployment uses an independent `kart-ai-lab` service, proxied by `/ai-lab/`, listening only on the server's loopback address. Containers use unprivileged users, read-only code and resources, with 1 CPU / 2 GiB memory limits; data is located in `/var/lib/kart-ai/users/`, with directories distinguished by account identifier hashes. Existing game and account services do not require restarting. This production release uses an independent operations directory to store backups, configurations, and rollback records; this directory is not uploaded with the application source code.
 
-## 本地启动
+## Local Startup
 
-需要 Node.js **22.15 或更新版本**，以及仓库中的 `client/` 源码、依赖和 `mirror/` 实际资源文件。资源不能只是 Git LFS 指针。
+Requires Node.js **v22.15 or newer**, along with `client/` source code, dependencies, and `mirror/` actual resource files from the repository. Resources cannot be just Git LFS pointers.
 
 ```text
 Popkart-lab/
-├── KartSim/client/          # 网页版与车辆物理
-├── KartSim/mirror/          # 原版赛道资源（Git LFS）
-└── apps/training-lab/       # 训练台源码、依赖、数据和面板
+├── KartSim/client/          # Web version and vehicle physics
+├── KartSim/mirror/          # Original track resources (Git LFS)
+└── apps/training-lab/       # Training stand source code, dependencies, data, and panel
 ```
 
-在项目根目录完成 `./setup.sh` 后，进入 `apps/training-lab/` 启动。macOS 可双击 **`启动训练.command`**，或运行：
+After completing `./setup.sh` in the project root directory, launch by entering `apps/training-lab/`. On macOS, double-click **`start-training.command`** or run:
 
 ```bash
 ./start.sh
 ```
 
-Windows 使用 `play-train.bat`。首次启动会安装本工具的依赖；如果网页端还未安装依赖，先在 `../../KartSim/client` 执行 `npm ci`。当前已在 macOS 验证，Windows 启动脚本未实机验证。
+Windows Usage `play-train.bat`. The first launch will install the tool's dependencies., If dependencies are not yet installed on the web, first execute in `../../KartSim/client` Execute `npm ci`. Currently verified on macOS, Windows startup script not practically verified..
 
-浏览器打开 **http://127.0.0.1:8790/**。关闭终端或按 Ctrl+C 会保存检查点并暂停训练。再次启动后可继续。端口被占用时可使用 `PORT=8791 ./start.sh`。
+Open browser to **http://127.0.0.1:8790/**. Closing the terminal or pressing Ctrl+C will save checkpoints and pause training. You can resume by starting again. Use `PORT=8791 ./start.sh` if the port is occupied.
 
-可在 `.env` 设置 `KARTSIM_ROOT`、`KART_AI_DATA`、`PORT` 和 `KART_AI_WORKERS`，格式见 `.env.example`。默认最多两个本机训练线程，没有远程训练节点。也兼容把本目录放在 `KartSim/` 旁边；其他布局可显式配置 `KARTSIM_ROOT`。
+Can be configured in `.env` Settings `KARTSIM_ROOT`, `KART_AI_DATA`, `PORT` and `KART_AI_WORKERS`, format shown in `.env.example`. Defaults to a maximum of two local training threads, with no remote training nodes.. Also compatible with placing this directory next to `KartSim/` Adjacent, Other layouts can be explicitly configured. `KARTSIM_ROOT`.
 
-## 网页版 → 玩家录像 → AI → 网页版
+## Web Client → Player Replays → AI → Web Client
 
-1. 在更新后的 **KartSim 网页版 → 单人游戏 → 回放**，选择「我的回放」「联赛回放」或「其他回放」。其他回放可选择赛道、速度和模式。
-2. 点击车手卡片右上角 **「导出 .ksv」**。使用与观看录像相同的登录会话和读取接口，下载原文件；无需修改服务端接口。未公开、未保存或当前账号不能读取的录像不能导出。
-3. 在本工具的 **「录像学习 → 导入玩家录像」** 选择下载的文件。支持 KSV v8、v9、v11、v12，单文件最大 8 MB。多人文件可选择其中一位车手学习。
-4. 点击 **「学习这位车手」**，确认圈数、车型和预算后开始训练。原车不在训练车型列表时保留当前训练车型；圈数由用户指定，不从文件成绩猜测。
-5. 任务的 **「查看结果」** 直接显示真实模拟轨迹、完赛状态、用时、进度和碰撞。默认展示最近一次（训练结束后为最终评估），也可切换最佳完赛。下方 **「导出录像 .ksv」** 下载当前所选的一局，未完赛会明确标记；记录已更新时会要求先刷新，避免录像与页面按键不对应。
-6. 回到网页版 **「单人游戏 → 回放 → 导入录像 .ksv」**，进入现有 3D 观看器。临时观看不会覆盖个人记录或提交排行。该入口目前观看文件内第一位车手；训练端可分别学习文件内的全部车手。
+1. In the updated **KartSim Web Client → Single Player → Replays**, select "My Replays", "League Replays", or "Other Replays". For "Other Replays", you can choose the track, speed, and mode.
+2. Click **"Export .ksv"** in the top right corner of the driver card. Use the same login session and reading interface as when watching the replay to download the original file; no modification of the server interface is required. Replays that are not public, not saved, or cannot be read by the current account cannot be exported.
+3. In this tool's **"Replay Learning → Import Player Replays"**, select the downloaded file. Supports KSV v8, v9, v11, v12, with a maximum single file size of 8 MB. For multiplayer files, you can choose one driver to learn from.
+4. Click **"Learn This Driver"**, confirm the lap count, car model, and budget, then start training. If the original car is not in the training car list, the current training car will be retained; the lap count is specified by the user and not guessed from the file's performance.
+5. In the task's **"View Results"**, the actual simulated trajectory, completion status, time, progress, and collisions are directly displayed. By default, the most recent one is shown (final evaluation after training ends); you can also switch to the best completion. **"Export Replay .ksv"** below downloads the currently selected game; unfinished games will be clearly marked; when records are updated, you will be prompted to refresh first to avoid the replay not corresponding to the page buttons.
+6. Go back to the web client's **"Single Player → Replays → Import Replay .ksv"** to enter the existing 3D viewer. Temporary viewing will not overwrite personal records or submit rankings. This entry currently views the first driver in the file; the training client can learn from all drivers in the file separately.
 
-录像库还提供：
+The replay library also provides:
 
-- **轨迹数据 JSON**：按车手导出时间、世界坐标、四元数和状态位，方便进一步训练或分析。
-- **原始 .ksv**：逐字节保留收到的文件。
-- **重新封装 .ksv**：通过网页版同一编解码器重新封装，保留各车手、装备和全部轨迹；重新计算校验信息。
+- **Trajectory Data JSON**: Exported per driver with timestamp, world coordinates, quaternion, and status bits, for further training or analysis.
+- **Original .ksv**: The received file preserved byte-for-byte.
+- **Repackaged .ksv**: Repackaged using the same codec as the web client, preserving all drivers, equipment, and trajectories; recalculates checksum information.
 
-新增的网页版入口在 `KartSim/client/src/timeattack/ready-replays.ts` 和 `ui/main-menu-view.ts`。网页版的录像入口随本次线上版本一起发布。本地网页版仍需原本的账号数据服务；本地训练工具自身不需要该服务，线上训练台使用游戏账号验证身份。
+The new web client entry points are in `KartSim/client/src/timeattack/ready-replays.ts` and `ui/main-menu-view.ts`. The replay entry point in the web client is released with this online version. The local web client still requires the original account data service; the local training tool itself does not need this service, and the online training platform uses game accounts to verify identity.
 
-## 训练结果与完整按键记录
+## Training Results and Full Input Log
 
-训练完成后，当前任务自动打开最后一次评估；点 **「查看结果」** 可随时重看。俯视轨迹支持播放、暂停、0.5–4 倍速和拖动时间轴。方向键、Shift 漂移和 Ctrl 氮气随时间同步高亮，操作表可翻页、跟随播放，点击 **「定位」** 精确跳到该次决策。
+After training is complete, the current task automatically opens the last evaluation; click **"View Results"** to rewatch at any time. The top-down trajectory supports playback, pause, 0.5–4x speed, and scrubbing the timeline. Direction keys, Shift for drift, and Ctrl for nitro are highlighted in sync with time. The input table can be paginated, follow playback, and clicking **"Locate"** precisely jumps to that decision.
 
-- **导出按键 JSON**：`kart-ai-actions-v1`，包含本局结果、赛道/车辆规则、起点横向偏移、每次决策的起止毫秒、持续时间、动作 ID、逻辑键位、油门/刹车/转向/漂移/氮气请求及实际发送的驾驶指令。
-- **导出按键 CSV**：同一份操作序列，UTF-8 BOM，可直接用表格工具打开；不会把多次连续氮气请求合并掉。
-- 动作通常持续 64 ms（4 个 16 ms 物理帧），终点附近可以不足 64 ms。记录覆盖整个实际回合，包括没有完赛的回合；与只采样每 128 ms 的轨迹展示分开保存。
-- 时间零点为模拟起跑，区间为 `[startMs, endMs)`，不含 `.ksv` 播放器的 7 秒倒计时。键位是 AI 动作的默认逻辑映射，并非电脑物理键盘事件；Ctrl 表示尝试使用氮气，不保证实际成功。
-- **模型试跑**：选择最近或最佳模型后单独跑一局，生成最近一次结果和完整按键；不更新权重、训练步数或最佳评估榜。运行中的任务需先暂停。
-- 旧轨迹没有完整按键时明确提示，不能从抽样动作补造原始记录。规则兼容的已有模型可以点击 **「模型试跑」** 生成新记录；若模型本来就不兼容当前物理版本，需要新建训练。
+- **Export Input JSON**: `kart-ai-actions-v1`, containing the game result, track/vehicle rules, starting horizontal offset, start and end milliseconds for each decision, duration, action ID, logical keybinds, throttle/brake/steering/drift/nitro requests, and actual sent driving commands.
+- **Export Input CSV**: The same sequence of inputs, UTF-8 BOM, can be opened directly with spreadsheet tools; consecutive nitro requests will not be merged.
+- Actions typically last 64 ms (4 physical frames of 16 ms), and can be less than 64 ms near the finish line. Records cover the entire actual run, including runs that did not finish; and are saved separately from trajectory displays that only sample every 128 ms.
+- The time zero point is the simulated start, the interval is `[startMs, endMs)`, excluding the 7-second countdown from the `.ksv` player. Key bindings are the default logical mapping for AI actions, not physical keyboard events; Ctrl indicates an attempt to use nitro, with no guarantee of actual success.
+- **Model Trial Run**: After selecting the nearest or best model, run a single game to generate the latest result and full keypresses; weights, training steps, or best evaluation boards are not updated. Running tasks must be paused first.
+- Old trajectories without full keypresses will be explicitly flagged and cannot be used to reconstruct original records from sampled actions. Existing models compatible with the rules can be used to generate new records by clicking **"Model Trial Run"**; if a model is inherently incompatible with the current physics version, a new training must be created.
 
-按键 JSON / CSV 在浏览器中由当前已打开的完整回放生成，切换任务或后台产生新结果不会让导出内容混到另一局。原生 KSV 格式只存姿态和视觉状态，按键记录作为独立文件下载，不往原版 KSV 写入无法识别的数据。
+Keypress JSON / CSV is generated in the browser from the currently open full replay; switching tasks or background processes producing new results will not cause exported content to be mixed with another game. Native KSV format only stores pose and visual state; keypress records are downloaded as independent files, and unidentifiable data is not written to the original KSV.
 
-HTTP 同样支持 `GET /api/tasks/<id>/actions?kind=latest|best&format=json|csv`，沿用账号鉴权与隔离；`POST /api/tasks/<id>/evaluate` 的 JSON 为 `{"kind":"latest"}` 或 `{"kind":"best"}`。命令行 `npm run evaluate` 也会为每局写出 `actions-N.json` 和 `actions-N.csv`。
+HTTP also supports `GET /api/tasks/<id>/actions?kind=latest|best&format=json|csv`, using account authentication and isolation; JSON for `POST /api/tasks/<id>/evaluate` is `{"kind":"latest"}` or `{"kind":"best"}`. Command line `npm run evaluate` will also output `actions-N.json` and `actions-N.csv` for each game.
 
-## “学习录像”具体做什么
+## What "Learning Replays" Specifically Do
 
-KSV 不是视频，也不包含原始方向键、油门或刹车。它记录位置、姿态和部分驾驶状态。因此本工具不会把猜测的按键当成真实监督标签。
+KSV is not video and does not contain raw directional inputs, throttle, or brake. It records position, pose, and some driving states. Therefore, this tool will not treat guessed keypresses as true supervised labels.
 
-本工具会解码世界轨迹、合并旧格式重复时间戳的起点占位帧、去掉静止点，并建立按时间顺序匹配的空间路线。神经网络的前视路线观测改为所选车手的路线，奖励增加偏离路线与速度差的成本；PPO 仍在真实物理中采样、计算梯度并更新权重。不是把原录像直接改名成 AI 成绩。
+This tool decodes world trajectories, merges start placeholder frames with duplicate timestamps from old formats, removes static points, and establishes a chronologically matched spatial route. The neural network's forward route observation is changed to the selected driver's route, and rewards increase the cost of deviating from the route and speed difference; PPO still samples in real physics, calculates gradients, and updates weights. It is not a direct renaming of the original replay to an AI score.
 
-默认同时启用路线引导先验（强度 3）。评估结果同时受参考路线、引导器和已训练网络影响，不能直接解释为纯神经网络的提升。高级参数可关闭引导。学习任务在推理时仍需要原参考录像，因此迁移模型时应先导入**同一个原始 KSV 文件**。
+Route guidance prior (strength 3) is enabled by default. Evaluation results are influenced by reference routes, the guide, and the trained network simultaneously, and cannot be directly interpreted as pure neural network improvement. Advanced parameters can disable guidance. Learning tasks still require the original reference replay during inference, so when migrating models, you should first import **the same original KSV file**.
 
-训练拒绝地图不符、异常瞬移、无效时间轴、有效路径不足 100 米和起点距离超过 80 米的参考录像。部分赛道不能训练，但仍可解析和重新封装录像。速度、车辆和物理规则与原录像不同时，目标速度未必可达，导入不保证变快。
+Training rejects reference replays that do not match maps, have abnormal teleports, invalid timelines, less than 100 meters of valid path, or a start distance exceeding 80 meters. Some tracks cannot be trained on but can still be parsed and repacked. When speed, vehicle, and physics rules differ from the original replay, the target speed may not be achievable, and importing does not guarantee improvement.
 
-## 本地版自己填写 API Key
+## Local Version: Fill in API Key Yourself
 
-在右上角 **「API 设置」** 填写 Base URL、模型 ID 和 API Key，保存后测试连接。支持 Chat Completions 兼容接口，可配置 DeepSeek、OpenAI、代理或本地服务；模型 ID 使用你自己的服务商控制台提供的值。
+In the top right **"API Settings"**, fill in the Base URL, Model ID, and API Key, then save and test the connection. Supports Chat Completions compatible interfaces, configurable for DeepSeek, OpenAI, proxies, or local services; Model IDs use values provided by your service provider's console.
 
-也可复制 `.env.example` 为 `.env`，设置 `AI_BASE_URL`、`AI_MODEL` 和 `AI_API_KEY`。环境变量优先于页面保存的配置。
+You can also copy `.env.example` to `.env`, and set `AI_BASE_URL`, `AI_MODEL`, and `AI_API_KEY`. Environment variables take precedence over saved configurations on the page.
 
-- PPO 和录像路线学习使用本机 CPU，不需要 API Key。
-- 仅「测试连接」和「分析当前任务」会调用配置的外部模型，可能产生 API 费用。
-- 教练发送任务参数、评估统计和最近训练曲线；不会自动上传完整录像文件。
-- API Key 保存在本机 `data/settings.json`（权限 0600），不返回浏览器。是本地文件存储，并非系统钥匙串加密。不要把 `data/` 或 `.env` 上传到 Git。
-- 模型建议不会自动改参数或执行代码。
+- PPO and replay route learning use the local CPU and do not require an API Key.
+- Only "Test Connection" and "Analyze Current Task" will call the configured external model, which may incur API fees.
+- The teacher sends task parameters, evaluation statistics, and recent training curves; it will not automatically upload full replay files.
+- API Keys are saved locally in `data/settings.json` (permissions 0600) and are not returned to the browser. This is local file storage, not system keychain encryption. Do not upload `data/` or `.env` to Git.
+- Model suggestions will not automatically change parameters or execute code.
 
-## 模型、评估与数据
+## Models, Evaluation, and Data
 
 ```text
-data/tasks/<任务ID>/
-  task.json              任务配置和进度
-  latest.json            最近权重、Adam 状态、随机状态
-  best.json              完整评估中更快的完赛模型
-  episodes.jsonl         逐回合日志，训练和评估分别标记
-  latest-replay.json     最近实际轨迹及姿态
-  best-replay.json       最佳实际完赛轨迹及姿态
-  live-replay.json       暂停或结束时的训练现场
-data/replays/<内容哈希>/
-  original.ksv           原文件
-  dataset.json           解码后的各车手轨迹
-  meta.json              录像列表摘要
+data/tasks/<task_id>/
+  task.json              Task configuration and progress
+  latest.json            Latest weights, Adam state, random state
+  best.json              Fastest completion model from full evaluation
+  episodes.jsonl         Per-episode logs, marked for training and evaluation
+  latest-replay.json     Latest actual trajectory and pose
+  best-replay.json       Best actual completion trajectory and pose
+  live-replay.json       Training in progress at pause or end
+data/replays/<content_hash>/
+  original.ksv           Original file
+  dataset.json           Decoded driver trajectories
+  meta.json              Summary of recorded videos
 ```
 
-每轮 PPO 更新自动保存。暂停后继续恢复权重、优化器和计数，当前未结束的物理回合会重新起跑。已完成预算的任务点「接着练」增加 5 万步。也可从兼容任务的最近/最佳模型开始新实验。
+Each round's PPO update is automatically saved. Resuming after a pause restores weights, optimizers, and counts; unfinished physics rounds will restart. Completed budget task points "Keep Practicing" increase by 50,000 steps. New experiments can also start from the latest/best model of compatible tasks.
 
-模型校验赛道、车型、圈数、物理源码、赛道内容、观测/动作版本和参考录像哈希。不同规则不能静默混用。外部导入模型重新开始本地计数与 Adam 状态，不继承文件里声称的最好成绩。
+Model validation includes track, car, laps, physics source, track content, observation/action versions, and reference replay hash. Different rules cannot be silently mixed. Importing external models restarts local counts and Adam state, not inheriting claimed best times from files.
 
-默认评估 3 局，起点横向偏移 -0.4 / 0 / +0.4 米，使用确定性动作。只有完整比赛进入最佳和中位数；失败仍计入完成率。被中断的评估批次不会更新最佳成绩。
+Default evaluation runs 3 races with lateral start offsets of -0.4 / 0 / +0.4 meters, using deterministic actions. Only full races contribute to best and median; failures still count towards completion rate. Interrupted evaluation batches do not update best results.
 
-可在独立进程复测导出的模型：
+Exported models can be re-tested in a separate process:
 
 ```bash
-npm run evaluate -- --model data/tasks/<任务ID>/best.json --episodes 3
+npm run evaluate -- --model data/tasks/<task_id>/best.json --episodes 3
 ```
 
-输出在新的 `output/evaluation-*` 目录，含逐局 JSON 轨迹和 `report.json`，不会覆盖旧报告。
+Output to a new `output/evaluation-*` directory, containing per-race JSON trajectories and `report.json`, without overwriting old reports.
 
-## 当前范围
+## Current Scope
 
-- 已接纳静态几何的城镇高速公路、沙漠旋转工地、冰河滑雪场、森林发夹；整场完赛验证目前以高速公路为主。
-- 原车辆动力学、碰撞和路线调度；速度档 7，16 ms 一帧、4 帧一次动作，28 维观测、12 个动作。
-- 使用统一车辆碰撞尺寸（半宽 0.9 m、半长 1.5 m、高 1 m），未包含车库全部改装设置。成绩是此规则下的网页版模拟成绩。
-- 动态机关、轨道和其他未接入地图直接显示不可训练原因。没有忽略它们来制造“可训练”结果。
-- `.ksv` 是可播放录像；神经网络 JSON 是训练模型，不能当作游戏录像导入。没有接入真机按键控制或线上自动驾驶。
+- Accepted static geometry on Village Highway, Desert Rotary Construction Site, Ice River Ski Resort, Forest Hairpin; full race completion validation is primarily on Village Highway.
+- Original vehicle dynamics, collision, and route scheduling; speed gear 7, 16 ms per frame, action every 4 frames, 28-dimensional observation, 12 actions.
+- Uses uniform vehicle collision dimensions (half-width 0.9 m, half-length 1.5 m, height 1 m), does not include all garage customization settings. Results are web-based simulation results under these rules.
+- Dynamic mechanisms, rails, and other unintegrated map elements directly indicate reasons for being untrainable. They are not ignored to create "trainable" results.
+- `.ksv` is a playable replay; neural network JSONs are training models and cannot be imported as game replays. No real-time key controls or online auto-driving are integrated.
 
-## 验证
+## Verification
 
 ```bash
 npm test
 npm run check
 ```
 
-验证 PPO 确实改变权重、优化器恢复、真实物理可复现、回合终止、模型兼容性、HTTP 生命周期、密钥处理、录像轨迹学习、KSV 封装及网页版观看器解析。具体结果和已知验证限制见 [VERIFICATION.md](VERIFICATION.md)。
+Verifies that PPO indeed changes weights, optimizer restores, real physics is reproducible, episodes terminate, model compatibility, HTTP lifecycle, key handling, replay trajectory learning, KSV packaging, and web viewer parsing. Specific results and known verification limitations are in [VERIFICATION.md](VERIFICATION.md).

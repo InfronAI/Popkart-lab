@@ -1,9 +1,9 @@
 const names = {
-  grip: '抓地转向',
-  single: '单漂小喷',
-  link: 'Link 双喷',
-  drag: '松键拖漂',
-  landing: '着地漂移',
+  grip: 'Grip Steering',
+  single: 'Single Drift Mini-Boost',
+  link: 'Link Double Boost',
+  drag: 'Release Drift',
+  landing: 'Landing Drift',
 };
 
 export function reviewSectors({ row, replay, wallChecks, plan, corners, baseline }) {
@@ -12,33 +12,33 @@ export function reviewSectors({ row, replay, wallChecks, plan, corners, baseline
   let brakeHeld = false;
   for (const [ms, , mask] of replay.controls.samples) {
     const braking = (mask & 2) !== 0;
-    if (braking !== brakeHeld) moments.push({ ms, label: braking ? '开始制动' : '松开制动' });
+    if (braking !== brakeHeld) moments.push({ ms, label: braking ? 'Start Braking' : 'Release Braking' });
     brakeHeld = braking;
   }
   for (const d of replay.controls.driftStarts.filter((d) => d.outcome === 'accepted'))
-    moments.push({ ms: d.timeMs, label: d.direction < 0 ? '右漂生效' : '左漂生效' });
-  for (const ms of replay.shortBoostActivations) moments.push({ ms, label: '有效小喷' });
-  for (const t of replay.stockEvents.releases) moments.push({ ms: t - 16, label: '按氮气并扣罐' });
+    moments.push({ ms: d.timeMs, label: d.direction < 0 ? 'Right Drift Active' : 'Left Drift Active' });
+  for (const ms of replay.shortBoostActivations) moments.push({ ms, label: 'Valid Mini-Boost' });
+  for (const t of replay.stockEvents.releases) moments.push({ ms: t - 16, label: 'Press Nitro and Drain Nitro' });
   for (const e of replay.controls.exceedAttempts.filter((e) => e.outcome === 'activated'))
-    moments.push({ ms: e.timeMs, label: 'EX 生效' });
-  for (const [ms] of replay.collisionSounds) moments.push({ ms, label: '碰撞音效' });
+    moments.push({ ms: e.timeMs, label: 'EX active' });
+  for (const [ms] of replay.collisionSounds) moments.push({ ms, label: 'Collision Sound' });
   for (const s of row.sectors) {
     if (s.deferredNitroAfter !== undefined) moments.push({
-      ms: s.ms, label: '上一弯保留氮气，本弯 ' + s.deferredNitroAfter + ' 米后可放氮',
+      ms: s.ms, label: 'Nitro carried from previous corner, this corner ' + s.deferredNitroAfter + ' m until nitro release',
     });
     if (s.fastLine?.measured != null) moments.push({
       ms: s.ms,
-      label: '入弯 ' + s.fastLine.measured.toFixed(1) + ' km/h · ' +
-        (s.fastLine.applied ? '高速走线' : '常规走线'),
+      label: 'Entry ' + s.fastLine.measured.toFixed(1) + ' km/h · ' +
+        (s.fastLine.applied ? 'High-Speed Line' : 'Normal Line'),
     });
   }
   for (const check of wallChecks) {
     moments.push({
       ms: check.ms,
-      label: '侧墙距离 ' + check.clearance.toFixed(2) + ' 米 · ' +
-        (check.lateralSpeed === undefined ? '' : '横向速度 ' + check.lateralSpeed.toFixed(2) +
-          ' m/s（门槛 ' + check.minLateralSpeed.toFixed(2) + '） · ') +
-        (check.applied ? (check.steer > 0 ? '右键 ' : '左键 ') + check.hold + ' 毫秒' : '沿用当前转向'),
+      label: 'Wall Distance ' + check.clearance.toFixed(2) + ' m · ' +
+        (check.lateralSpeed === undefined ? '' : 'Lateral Velocity ' + check.lateralSpeed.toFixed(2) +
+          ' m/s (Threshold ' + check.minLateralSpeed.toFixed(2) + ') · ') +
+        (check.applied ? (check.steer > 0 ? 'Right Click ' : 'Left Click ') + check.hold + ' ms' : 'Use Current Steering'),
     });
   }
   moments.sort((a, b) => a.ms - b.ms);

@@ -6,13 +6,13 @@ import { replayKeys, hasExceedControl, exceedFeedback, latestDriftRequest, recen
 export function drawVideoControls(ctx, car, replay) {
   const w = ctx.canvas.width, h = ctx.canvas.height, scale = Math.min(w / 960, h / 540);
   const laps = replay.signature.laps, source = replay.controls?.source;
-  const kind = Number.isFinite(replay.controls?.throttleTapMs) ? physicalView(replay).label + '实验'
-    : source === 'highway-evolution' ? '组合跑法' : source === 'video-hud' ? '原片重建' : source === 'video-hud-resampled' ? '物理复跑' : '试玩录像';
+  const kind = Number.isFinite(replay.controls?.throttleTapMs) ? physicalView(replay).label + 'Experiment'
+    : source === 'highway-evolution' ? 'Combo Run' : source === 'video-hud' ? 'Original Frame Reconstruction' : source === 'video-hud-resampled' ? 'PHYSICS REPLAY' : 'Trial Recording';
   const effect = effectCaption(car), bits = replayKeys(replay, car.time);
   ctx.save();
   ctx.scale(scale, scale);
   ctx.font = '600 16px system-ui, sans-serif';
-  const caption = kind + '   ' + time(car.time) + '   第 ' + Math.min(car.lap, laps) + ' / ' + laps + ' 圈';
+  const caption = kind + '   ' + time(car.time) + '   Lap ' + Math.min(car.lap, laps) + ' / ' + laps + ' , side-by-side review';
   function badge(text, y, color) {
     ctx.fillStyle = color;
     ctx.fillRect(12, y, ctx.measureText(text).width + 20, 29);

@@ -7,38 +7,38 @@ const playback=file=>'./drive.html?'+new URLSearchParams({experiment:'results/'+
 const absent=e=>e.code==='ENOENT'||e.code==='ENOTDIR';
 
 const profileLabels={
-  stock:'裸车 stock (3955.56)',
-  'stock-1449':'1449 裸车原生物理 (低音炮 V1 · 8级引擎)',
-  'stock-1636':'1636 裸车原生物理 (光明骑士 迅)',
-  pet800:'官方飞宠 pet800 (4755.56)',
-  pet800Garage:'飞宠满改 pet800Garage',
-  fitted:'起步拟合 fitted (5340)',
-  fittedGarage:'起步拟合+满改 fittedGarage (5340)',
+  stock:'Stock car (3955.56).',
+  'stock-1449':'1449 Stock native physics (Subwoofer V1 · Level 8 Engine).',
+  'stock-1636':'1636 Stock native physics (Light Knight Xun).',
+  pet800:'Official pet pet800 (4755.56).',
+  pet800Garage:'Pet max upgrade pet800Garage.',
+  fitted:'Start fit fitted (5340).',
+  fittedGarage:'Start fit + max upgrade fittedGarage (5340).',
 };
 
 function segmentLabel(endStation){
-  if(!Number.isFinite(endStation))return '分段';
-  if(endStation<=420)return `首弯 (${endStation}m)`;
-  if(endStation<=750)return `前两弯 (${endStation}m)`;
-  if(endStation<=1000)return `前三弯 (${endStation}m)`;
-  if(endStation<=1230)return `前四弯 (${endStation}m)`;
-  if(endStation<=1430)return `前五弯 (${endStation}m)`;
-  if(endStation<3750)return `第一圈 (${Math.round(endStation)}m)`;
-  if(endStation<=3790)return '第一圈完赛 (3772m)';
-  if(endStation<7520)return `第二圈 (${Math.round(endStation)}m)`;
-  return '整局两圈完赛 (7543m)';
+  if(!Number.isFinite(endStation))return 'Split';
+  if(endStation<=420)return `First corner (${endStation} m)`;
+  if(endStation<=750)return `First two corners (${endStation} m)`;
+  if(endStation<=1000)return `First three corners (${endStation} m)`;
+  if(endStation<=1230)return `First four corners (${endStation} m)`;
+  if(endStation<=1430)return `First five corners (${endStation} m)`;
+  if(endStation<3750)return `First lap (${Math.round(endStation)}m)`;
+  if(endStation<=3790)return 'First lap finish (3772m).';
+  if(endStation<7520)return `Second lap (${Math.round(endStation)}m)`;
+  return 'Full race two laps finish (7543m).';
 }
 
 function resultRow(name,file,races,updated,fields={}) {
   if(!Array.isArray(races)||!races.length||!races.every(r=>typeof r?.completed==='boolean'))return null;
   const finished=races.filter(r=>r.completed===true&&Number.isFinite(r.timeMs)&&r.timeMs>0);
   const best=finished.reduce((a,b)=>!a||b.timeMs<a.timeMs?b:a,null);
-  return {name:'i5gs · '+name,kind:'逐弯实验',method:'evolution',track:'village_R01',laps:2,
+  return {name:'i5gs · '+name,kind:'Per-corner experiment',method:'evolution',track:'village_R01',laps:2,
     completed:finished.length>0,
-    detail:file+(Number.isFinite(best?.offset)?' · 发车偏移 '+Number(best.offset.toFixed(5))+' 米':''),
-    key:file,href:link(file),updated,status:'已记录',progress:finished.length+' / '+races.length+' 场完赛',
+    detail:file+(Number.isFinite(best?.offset)?' · Start offset '+Number(best.offset.toFixed(5))+' m':''),
+    key:file,href:link(file),updated,status:'Recorded',progress:finished.length+' / '+races.length+' races completed',
     ms:best?.timeMs??null,hits:best?.collisions??null,offset:best?.offset,
-    metric:races.length===1?'本场两圈':'样本最快两圈',...fields};
+    metric:races.length===1?'This race two laps.':'Sample fastest two laps.',...fields};
 }
 
 function summarizeTeacherV2(file,data,updated,results){
@@ -52,27 +52,27 @@ function summarizeTeacherV2(file,data,updated,results){
     const cf=data.centerFidelity,he=data.holdoutEval;
     const replayFile=dir+'/center-autonomous.replay.json';
     const hasReplay=existsSync(path.join(results,replayFile));
-    const holdoutText=he?`Holdout ${he.clean}/${he.total} (${he.cleanRatePct.toFixed(1)}%)`:'闭环复验';
-    const ratio=Number.isFinite(cf.timeRatioPct)?`复刻 ${cf.timeRatioPct.toFixed(2)}%`:'闭环用时';
+    const holdoutText=he?`Holdout ${he.clean}/${he.total} (${he.cleanRatePct.toFixed(1)}%)`:'Closed-loop re-test.';
+    const ratio=Number.isFinite(cf.timeRatioPct)?`Replicate. ${cf.timeRatioPct.toFixed(2)}%`:'Closed-loop time.';
     const isFullRace=Number.isFinite(data.endStation)&&data.endStation>=7520&&(cf.crashes??0)===0;
     return {
-      name:`i5gs 16ms 神经教师 · ${seg} · ${data.profile}`,
-      kind:'神经教师 v2',
+      name:`i5gs 16ms Neural Teacher · ${seg} · ${data.profile}`,
+      kind:'Neural teacher v2',
       method:'imitation',
       track:'village_R01',
       laps:isFullRace?2:undefined,
       endStation:Number.isFinite(data.endStation)?data.endStation:0,
       completed:isFullRace,
-      detail:`${prof} · 侧滑 r=${(cf.slipCorr??0).toFixed(3)} · 位置 RMSE ${(cf.posRmse??0).toFixed(2)}m`,
+      detail:`${prof} · Slip correlation r=${(cf.slipCorr??0).toFixed(3)} · Position RMSE ${(cf.posRmse??0).toFixed(2)}m`,
       key:file,
       href:link(file),
       ...(hasReplay?{replay:playback(replayFile)}:{}),
       updated,
-      status:isFullRace?'整局完赛':(he&&he.clean===he.total?'已验收':'已复验'),
-      progress:`${holdoutText} · 氮气 ${((cf.nitroAlign??0)*100).toFixed(1)}%`,
+      status:isFullRace?'Full race finish.':(he&&he.clean===he.total?'Accepted.':'Re-verified'),
+      progress:`${holdoutText} · Nitro. ${((cf.nitroAlign??0)*100).toFixed(1)}%`,
       ms:Number.isFinite(cf.timeMs)?Math.round(cf.timeMs):null,
       hits:cf.crashes??0,
-      metric:`闭环 · ${ratio}`,
+      metric:`Closed-loop · ${ratio}`,
       priority:0,
     };
   }
@@ -84,26 +84,26 @@ function summarizeTeacherV2(file,data,updated,results){
     const hasReplay=existsSync(path.join(results,replayFile));
     const isHardened=Boolean(he)||base.includes('hardened');
     const isExact=base.includes('exact')||Boolean(data.searchMeta?.exactManeuver);
-    const tag=(isHardened?'多起点硬化':isExact?'严格双甩':'原生反演')+variant;
-    const ratio=Number.isFinite(f.timeRatioPct)?`复刻 ${f.timeRatioPct.toFixed(2)}%`:'分段用时';
+    const tag=(isHardened?'Multi-start hardening':isExact?'Strict double drift':'Native inverse')+variant;
+    const ratio=Number.isFinite(f.timeRatioPct)?`Replicate. ${f.timeRatioPct.toFixed(2)}%`:'Segment time.';
     const isFullRace=Number.isFinite(data.endStation)&&data.endStation>=7520&&f.finished!==false&&(f.crashes??0)===0;
     const progress=he
-      ? `Holdout ${he.clean}/${he.total} (${he.cleanRatePct.toFixed(1)}%) · 出口 ${(f.exitKph??0).toFixed(1)} km/h · r=${(f.slipCorr??0).toFixed(3)}`
-      : `出口 ${(f.exitKph??0).toFixed(1)} km/h · 库存 ${f.exitStock??0} · 侧滑 r=${(f.slipCorr??0).toFixed(3)} · RMSE ${(f.posRmse??0).toFixed(2)}m`;
+      ? `Holdout ${he.clean}/${he.total} (${he.cleanRatePct.toFixed(1)}%) · Exit ${(f.exitKph??0).toFixed(1)} km/h · r=${(f.slipCorr??0).toFixed(3)}`
+      : `Exit ${(f.exitKph??0).toFixed(1)} km/h · Stock ${f.exitStock??0} · Slip correlation r=${(f.slipCorr??0).toFixed(3)} · RMSE ${(f.posRmse??0).toFixed(2)}m`;
     return {
-      name:`i5gs 教师 v2 · ${seg} · ${tag} (${data.profile})`,
-      kind:isHardened?'多起点硬化':'教师重建 v2',
+      name:`i5gs Teacher v2 · ${seg} · ${tag} (${data.profile})`,
+      kind:isHardened?'Multi-start hardening':'Teacher rebuild v2',
       method:'imitation',
       track:'village_R01',
       laps:isFullRace?2:undefined,
       endStation:Number.isFinite(data.endStation)?data.endStation:0,
       completed:isFullRace,
-      detail:`${prof} · 氮气对齐 ${((f.nitroAlign??0)*100).toFixed(1)}% · ${file}`,
+      detail:`${prof} · Nitro alignment. ${((f.nitroAlign??0)*100).toFixed(1)}% · ${file}`,
       key:file,
       href:link(file),
       ...(hasReplay?{replay:playback(replayFile)}:{}),
       updated,
-      status:isFullRace?'整局完赛':(f.crashes===0?'分段零碰撞':'存在碰撞'),
+      status:isFullRace?'Full race finish.':(f.crashes===0?'Segment zero collision.':'Collision detected.'),
       progress,
       ms:Number.isFinite(f.timeMs)?Math.round(f.timeMs):null,
       hits:f.crashes??0,
@@ -124,26 +124,26 @@ function summarizeWr1636(file,data,updated,results){
     const replayFile=dir+'/center-rollout.replay.json';
     const hasReplay=existsSync(path.join(results,replayFile));
     const isFullRace=Boolean(c.completed)&&(c.hardCrashes??0)===0;
-    const holdoutText=h?`Holdout ${h.clean}/${h.total} (${h.cleanRatePct.toFixed(1)}%)`:'闭环复验';
-    const ratio=Number.isFinite(c.wrRatioPct)?`WR ${c.wrRatioPct.toFixed(2)}%`:'闭环用时';
+    const holdoutText=h?`Holdout ${h.clean}/${h.total} (${h.cleanRatePct.toFixed(1)}%)`:'Closed-loop re-test.';
+    const ratio=Number.isFinite(c.wrRatioPct)?`WR ${c.wrRatioPct.toFixed(2)}%`:'Closed-loop time.';
     return {
-      name:`1636 8ms 闭环神经教师 · 光明骑士 迅 (${data.physicsProfile??'stock-1636'})`,
-      kind:'1636 神经教师',
+      name:`1636 8ms Closed-loop Neural Teacher · Light Knight Xun (${data.physicsProfile??'stock-1636'})`,
+      kind:'1636 Neural teacher',
       method:'imitation',
       track:'village_R01',
       laps:2,
       endStation:7543,
       completed:isFullRace,
-      detail:`${prof} · L1 ${c.lap1Ms?((c.lap1Ms/1000).toFixed(3)+'s'):'—'} / L2 ${c.lap2Ms?((c.lap2Ms/1000).toFixed(3)+'s'):'—'} · 擦墙集EX ${c.chargerGrazes??0} 次 · 极速 ${c.maxSpeedKmh??0} km/h`,
+      detail:`${prof} · L1 ${c.lap1Ms?((c.lap1Ms/1000).toFixed(3)+'s'):'—'} / L2 ${c.lap2Ms?((c.lap2Ms/1000).toFixed(3)+'s'):'—'} · Wall scrape EX. ${c.chargerGrazes??0} Times · Top Speed. ${c.maxSpeedKmh??0} km/h`,
       key:file,
       href:link(file),
       ...(hasReplay?{replay:playback(replayFile)}:{}),
       updated,
-      status:isFullRace?'整局完赛':'训练中/未完赛',
-      progress:`${holdoutText} · 零硬撞 · 偏差 ${(c.parityPosDiffM??0).toFixed(6)}m`,
+      status:isFullRace?'Full race finish.':'Training/Incomplete Race.',
+      progress:`${holdoutText} · Zero hard collision · Deviation. ${(c.parityPosDiffM??0).toFixed(6)}m`,
       ms:Number.isFinite(c.finishMs)?Math.round(c.finishMs):null,
       hits:c.hardCrashes??0,
-      metric:`闭环 8ms · ${ratio}`,
+      metric:`Closed-loop 8ms · ${ratio}`,
       priority:0,
     };
   }
@@ -159,34 +159,34 @@ function summarizeWr1636(file,data,updated,results){
     const is1449=data.vehicleId===1449||file.startsWith('wr-1449/');
     const is1636Record=!is1449&&base.startsWith('record-1636');
     const deltaText=Number.isFinite(s.deltaVsWr1Ms)
-      ? (s.deltaVsWr1Ms<0?`快于1636 WR ${(Math.abs(s.deltaVsWr1Ms)/1000).toFixed(3)}s`:`+${(s.deltaVsWr1Ms/1000).toFixed(3)}s vs WR`)
+      ? (s.deltaVsWr1Ms<0?`Faster than 1636 WR. ${(Math.abs(s.deltaVsWr1Ms)/1000).toFixed(3)}s`:`+${(s.deltaVsWr1Ms/1000).toFixed(3)}s vs WR`)
       : (Number.isFinite(s.deltaVsSeedMs)
-        ? (s.deltaVsSeedMs<0?`快于基线 ${Math.abs(s.deltaVsSeedMs).toFixed(1)}ms`:`+${s.deltaVsSeedMs.toFixed(1)}ms`)
+        ? (s.deltaVsSeedMs<0?`Faster than baseline. ${Math.abs(s.deltaVsSeedMs).toFixed(1)}ms`:`+${s.deltaVsSeedMs.toFixed(1)}ms`)
         : '');
     return {
       name:is1449
-        ? `1449 裸车破纪录 · ${data.vehicleName??'低音炮 V1'} (${base})`
+        ? `1449 Stock record break · ${data.vehicleName??'Subwoofer V1.'} (${base})`
         : is1636Record
-          ? `1636 裸车自研突破 · 光明骑士 迅 (${base})`
-          : `1636 世界纪录黄金教师 #${data.rank} · 光明骑士 迅`,
-      kind:is1449?'1449 破纪录':is1636Record?'1636 自研突破':'1636 黄金教师',
+          ? `1636 Stock self-developed breakthrough · Light Knight Xun (${base})`
+          : `1636 World Record Golden Teacher #${data.rank} · Light Knight Xun.`,
+      kind:is1449?'1449 Record break':is1636Record?'1636 Self-developed breakthrough.':'1636 Gold teacher',
       method:(is1449||is1636Record)?'evolution':'imitation',
       track:'village_R01',
       laps:2,
       endStation:7543,
       completed:isFullRace,
-      detail:`${prof} · L1 ${l1} / L2 ${l2} · 擦墙集EX ${s.chargerGrazes??0} 次 · 极速 ${s.maxSpeedKmh??0} km/h`,
+      detail:`${prof} · L1 ${l1} / L2 ${l2} · Wall scrape EX. ${s.chargerGrazes??0} Times · Top Speed. ${s.maxSpeedKmh??0} km/h`,
       key:file,
       href:link(file),
       ...(hasReplay?{replay:playback(replayFile)}:{}),
       updated,
-      status:isFullRace?'整局完赛':'未完赛',
+      status:isFullRace?'Full race finish.':'Not finished',
       progress:(is1449||is1636Record)
-        ? `本地 KartSim ${(s.parityEndPosDiffM??0).toFixed(6)}m 复验 · 8ms 原生边沿 · dualBoostAuto=false`
-        : `本地 KartSim 0.000000m 复验 · 8ms 原生边沿`,
+        ? `Local KartSim. ${(s.parityEndPosDiffM??0).toFixed(6)}m Re-test · 8ms Native Edge · dualBoostAuto=false.`
+        : `Local KartSim 0.000000m Re-test · 8ms Native Edge.`,
       ms:Number.isFinite(s.finishMs)?Math.round(s.finishMs):null,
       hits:s.hardCrashes??0,
-      metric:is1449?(deltaText||'1449 裸车两圈'):is1636Record?(deltaText||'1636 自研突破'):`世界纪录 #${data.rank} · 100% 复验`,
+      metric:is1449?(deltaText||'1449 Stock two laps.'):is1636Record?(deltaText||'1636 Self-developed breakthrough.'):`World Record #${data.rank} · 100% Re-test.`,
       priority:hasReplay?0:1,
     };
   }
@@ -202,36 +202,36 @@ function summarize(file,data,updated,results) {
     const last=Array.isArray(data.stats)?data.stats.at(-1):null;
     const ms=Number.isFinite(last?.candidateMs)?Math.round(last.candidateMs):6368;
     return {
-      name:'i5gs 旧 610 轮首弯对照 · pet800',
-      kind:'旧基线对照',
+      name:'i5gs Old 610 Wheel First Corner Comparison · pet800',
+      kind:'Old Baseline Comparison',
       method:'evolution',
       track:'village_R01',
-      detail:'历史 610 轮规则补丁最快纪录（用于对照 v2 提速与动作改进）· '+file,
+      detail:'History 610 Wheel Rule Patch Fastest Record (for v2 Speedup and Action Improvement Comparison) · '+file,
       key:file,
       href:link(file),
       updated,
-      status:'已归档对照',
+      status:'Archived Comparison',
       completed:false,
       endStation:405,
-      progress:'出口 276.6 km/h · 库存 0 / 78% · 第二漂未反甩',
+      progress:'Exit 276.6 km/h · Stock 0 / 78% · Second Drift Not Counter-Steered',
       ms,
       hits:0,
-      metric:'首弯旧纪录 · 91.68%',
+      metric:'First Corner Old Record · 91.68%',
       priority:3,
     };
   }
   if(data.format==='kart-ai-replay-v1'){
     if(data.signature?.trackId!=='village_R01'||data.signature?.laps!==2||!data.result)return null;
     return resultRow(name==='replay.json'||name==='central-replay.json'?path.basename(folder):path.basename(name,'.json'),file,[{...data.result,offset:data.controls?.startOffset}],updated,
-      {kind:'回放',replay:playback(file),status:'已复跑',priority:2});
+      {kind:'Replay',replay:playback(file),status:'Re-run',priority:2});
   }
   if(name==='comparison.json'&&/\/rounds\/\d+$/.test(folder)){
     const round=path.basename(folder),branch=path.basename(path.dirname(path.dirname(folder)));
     const neural=Array.isArray(data.candidates);
     const trials=data.candidates??data.screened??data.screen??[];
     const races=[...trials.flatMap(c=>c.rows??[]),...(data.groups??[]).flatMap(g=>g.after??[])];
-    return resultRow(branch+' · 第 '+round+' 轮'+(data.corner?' · '+data.corner:''),file,races,updated,
-      {kind:'跨起点复验',method:neural?'ppo':'evolution',status:(neural?data.candidates.some(c=>c.adopted):data.adopted)?'已采用':'保留父方案'});
+    return resultRow(branch+' · Round '+round+' Round'+(data.corner?' · '+data.corner:''),file,races,updated,
+      {kind:'Cross-start re-test',method:neural?'ppo':'evolution',status:(neural?data.candidates.some(c=>c.adopted):data.adopted)?'Adopted':'Keep Parent Scheme'});
   }
   const label=data.v?.name??data.variant?.name??data.name??path.basename(file,'.json');
   return resultRow(label,file,data.rows,updated);
@@ -287,8 +287,8 @@ export function i5gsHistory(results){
     const groups=Map.groupBy(entries,r=>path.dirname(r.key));
     const rows=[];
     for(const [folder,group] of groups){
-      const recordings=group.filter(r=>r.kind==='回放');
-      const candidates=group.filter(r=>r.kind!=='回放');
+      const recordings=group.filter(r=>r.kind==='Replay');
+      const candidates=group.filter(r=>r.kind!=='Replay');
       const sameRace=(row,recording)=>row.ms!==null&&row.ms===recording.ms&&row.hits===recording.hits&&row.offset===recording.offset;
       const linked=new Set();
       for(const row of candidates){

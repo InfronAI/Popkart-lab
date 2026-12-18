@@ -13,7 +13,7 @@ import { evaluateModel, validateDrivingPolicy } from '../evaluation/evaluate-mod
 import { runTrackBenchmark } from '../evaluation/track-benchmark.mjs';
 
 const [initialDir, homeExpert, awayExpert, ...stageDirs] = process.argv.slice(2);
-if (!stageDirs.length) throw Error('用法：node bin/lab.mjs select-distillation <原双赛道目录> <原赛道专用模型.json> <新赛道专用模型.json> <第一阶段目录> [后续阶段目录 ...]');
+if (!stageDirs.length) throw Error('Usage: node bin/lab.mjs select-distillation <Original Dual Track Directory> <Original Track Specific Model.json> <New Track Specific Model.json> <Phase 1 Directory> [Subsequent Phase Directories ...]');
 const digest = data => createHash('sha256').update(data).digest('hex');
 const development = [-0.74, -0.26, 0.26, 0.74];
 const holdout = [-1.53, -1.24, -1.02, -0.88, -0.67, -0.44, -0.21, -0.07, 0.07, 0.21, 0.44, 0.67, 0.88, 1.02, 1.24, 1.53];
@@ -57,7 +57,7 @@ for (const dir of [initialDir, ...stageDirs]) {
   checkpoints.push({ directory: path.resolve(dir), pair });
 }
 
-const candidates = checkpoints.map((c, stage) => ({ name: stage ? '蒸馏阶段 ' + stage : '原双赛道模型',
+const candidates = checkpoints.map((c, stage) => ({ name: stage ? 'Distillation Phase ' + stage : 'Original Dual Track Model',
   stages: [stage], fraction: 1, policy: c.pair[0].policy }));
 // Adjacent fine-tuning stages share the same neuron ordering. Validate the
 // interpolated weights in closed loop before admitting one as a candidate.
@@ -69,13 +69,13 @@ for (let stage = 2; stage < checkpoints.length; stage++) {
     for (const [i, variable] of policy.weights.entries()) {
       variable.values = variable.values.map((v, j) => Math.fround(v + fraction * (b.weights[i].values[j] - v)));
     }
-    candidates.push({ name: `阶段 ${stage - 1} 与 ${stage} 混合 ${fraction}`, stages: [stage - 1, stage], fraction, policy });
+    candidates.push({ name: `Phase ${stage - 1} And ${stage} Mixed ${fraction}`, stages: [stage - 1, stage], fraction, policy });
   }
 }
 const root = resultsDirectory;
 await mkdir(root, { recursive: true });
 const dir = await mkdtemp(path.join(root, 'distillation-comparison-'));
-console.log('蒸馏模型选模与独立对照', dir);
+console.log('Distillation Model Selection and Independent Comparison', dir);
 const scores = [];
 let winner = 0;
 for (const [i, candidate] of candidates.entries()) {
@@ -90,7 +90,7 @@ for (const [i, candidate] of candidates.entries()) {
     scores.push({ name: candidate.name, stages: candidate.stages, fraction: candidate.fraction, eligible, city, forest });
     const best = scores[winner].forest;
     if (eligible && (forest.collisions < best.collisions || (forest.collisions === best.collisions && forest.medianMs < best.medianMs))) winner = i;
-    console.log(`${candidate.name} · 城镇 ${city.medianMs} ms、平均碰撞 ${city.collisions} · 森林 ${forest.medianMs} ms、平均碰撞 ${forest.collisions} · 入围 ${eligible}`);
+    console.log(`${candidate.name} · Village ${city.medianMs} ms, Average Collision ${city.collisions} · Forest ${forest.medianMs} ms, Average Collision ${forest.collisions} · Finalist ${eligible}`);
   } finally { policy.dispose(); }
 }
 const selected = candidates[winner], weightsSHA256 = digest(JSON.stringify(selected.policy.weights));
@@ -100,13 +100,13 @@ for (const track of tracks) {
   atomicJson(fileFor(dir, track), { format: checkpoints[0].pair[0].format, config: track.config, signature: track.env.signature,
     policy: selected.policy, savedAt: new Date().toISOString(), distillationSelection: { provenance, stages: selected.stages, fraction: selected.fraction, weightsSHA256 } });
 }
-console.log('冻结模型', selected.name, weightsSHA256);
+console.log('Frozen Model', selected.name, weightsSHA256);
 const benchmarkDir = path.join(dir, 'holdout'), results = [];
 await mkdir(benchmarkDir);
 for (const track of tracks) {
   await evaluateModel(path.dirname(fileFor(dir, track)), track.env, countBoostActivations(track.env.vehicle));
-  const models = [{ name: '原双赛道模型', file: fileFor(initialDir, track) },
-    { name: '蒸馏选模结果', file: fileFor(dir, track) }, { name: '专用模型', file: track.expertFile }];
+  const models = [{ name: 'Original Dual Track Model', file: fileFor(initialDir, track) },
+    { name: 'Distillation Model Selection Results', file: fileFor(dir, track) }, { name: 'Dedicated model', file: track.expertFile }];
   results.push(await runTrackBenchmark(benchmarkDir, track.config.trackId, holdout, models));
 }
 atomicJson(path.join(benchmarkDir, 'summary.json'), { offsets: holdout, selected: selected.name, weightsSHA256, tracks: results });

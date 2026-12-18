@@ -45,19 +45,35 @@ async function runtime() {
 
 const tracks = new Map();
 export async function loadTrack(id) {
-  if (!TRACK_IDS.includes(id)) throw new Error('赛道不在允许列表中');
+  try {
+    return await readTrack(id);
+  } catch (error) {
+    // KartSim emits localized parser diagnostics. Keep the original as the cause.
+    const message = String(error.message);
+    if (!/\p{Script=Han}/u.test(message)) throw error;
+    const object = message.match(/To\w+ [\w-]+/);
+    const reason = object ? `Unsupported runtime object: ${object[0]}.`
+      : message.includes('rail.bml') ? 'The track needs rail.bml, which is missing from the resource catalog.'
+      : message.includes('road descriptor') ? 'The simulator does not support this road descriptor.'
+      : 'KartSim could not load this track in strict mode.';
+    throw new Error(reason, { cause: error });
+  }
+}
+
+async function readTrack(id) {
+  if (!TRACK_IDS.includes(id)) throw new Error('Track is not on the allowed list.');
   if (tracks.has(id)) return tracks.get(id);
   const r = await runtime();
   const name = `track_${id}.rho`;
   const b = await readFile(path.join(KARTSIM, 'mirror/p3553', name));
-  if (b.subarray(0, 50).toString().includes('git-lfs')) throw new Error('赛道仍为 Git LFS 指针，请先拉取资源');
+  if (b.subarray(0, 50).toString().includes('git-lfs')) throw new Error('Track is still a Git LFS pointer; please pull resources first.');
   const idx = r.indexes.rho.find(entry => entry.name === name);
-  if (!idx) throw new Error('资源索引缺少这张赛道');
+  if (!idx) throw new Error('Resource index is missing this track.');
   const copy = a => Uint8Array.from(a).buffer;
   const reader = new r.RhoReader({ name, size: b.length, arrayBuffer: async () => copy(b),
     slice: (s = 0, e = b.length) => ({ arrayBuffer: async () => copy(b.subarray(s, e)) }) }, idx);
   const file = reader.files.find(f => f.path.toLowerCase() === 'track.1s');
-  if (!file) throw new Error('缺少 track.1s');
+  if (!file) throw new Error('Missing track.1s.');
   const raw = await reader.readRecord(file);
   const parsed = r.y9(raw);
   // Strict admission rejects dynamic scene objects: no renderer is running in training.
@@ -65,10 +81,10 @@ export async function loadTrack(id) {
   data.resourceVersion = 'p3553'; data.trackId = id;
   const validationWorld = new r._L(data, new r.T2());
   if (data.sections.some(s => s.outgoing.length !== 1 || s.incoming.length !== 1))
-    throw new Error('路线包含分岔，当前训练规则仅接纳单闭环赛道');
+    throw new Error('Route contains forks; current training rules only accept single closed-loop tracks.');
   const visited = new Set(); let cursor = data.firstSection;
   while (!visited.has(cursor)) { visited.add(cursor); cursor = data.sections[cursor].outgoing[0].section; }
-  if (cursor !== data.firstSection || visited.size !== data.sections.length) throw new Error('路线不是完整闭环');
+  if (cursor !== data.firstSection || visited.size !== data.sections.length) throw new Error('Route is not a complete closed loop.');
   const route = [...visited].flatMap(i => data.sections[i].frames.map(f => [f.position.x, f.position.z, f.position.y]));
   const gapBefore = {}, gaps = {}; let totalGap = 0;
   for (const i of visited) {
@@ -79,11 +95,11 @@ export async function loadTrack(id) {
     totalGap += gaps[i];
   }
   const length = data.sections.reduce((sum, s) => sum + s.length, 0) + totalGap;
-  if (!Number.isFinite(length) || length < 10) throw new Error('无效赛道长度');
+  if (!Number.isFinite(length) || length < 10) throw new Error('Invalid track length.');
   const start = data.start.position;
   const hit = validationWorld.rayQuery({ x: start.x, y: start.y + 5, z: start.z }, { x: 0, y: -15, z: 0 }, false);
-  if (!hit) throw new Error('起点下方未检测到路面');
-  const value = { data, route, length, gapBefore, gaps, totalGap, id, name: r.names[id]?.[0] || id,
+  if (!hit) throw new Error('No road surface detected below start.');
+  const value = { data, route, length, gapBefore, gaps, totalGap, id, name: r.names[id]?.[1] || id,
     trackHash: createHash('sha256').update(raw).digest('hex'), sourceHash: r.sourceHash };
   tracks.set(id, value); return value;
 }
@@ -96,9 +112,9 @@ export async function catalog() {
       const t = await loadTrack(id);
       result.push({ id, name: t.name, available: true, length: t.length, route: t.route,
         sections: t.data.sections.length, triangles: t.data.collisionTriangles.length,
-        note: '静态几何、闭环与起点检查通过；完整比赛需训练评估验证' });
-    } catch (e) { result.push({ id, name: r.names[id]?.[0] || id, available: false,
-      reason: e.code === 'ENOENT' ? '本地缺少赛道资源' : e.message }); }
+        note: 'Static geometry, closed loop, and start check passed; full race requires training evaluation validation.' });
+    } catch (e) { result.push({ id, name: r.names[id]?.[1] || id, available: false,
+      reason: e.code === 'ENOENT' ? 'Local track resources missing.' : e.message }); }
   }
   const vehicles = VEHICLES.filter(v => { try { r.bundledVehicleSpecCatalog().lookup(v.id, 7); return true; } catch { return false; } });
   return { tracks: result, vehicles, sourceHash: legacySourceHash(r.sourceHash), exceedSourceHash: exceedSourceHash(r.sourceHash), fadeSourceHash: r.sourceHash };
@@ -106,18 +122,18 @@ export async function catalog() {
 
 // Append new actions only; these IDs are part of every checkpoint's contract.
 export const ACTIONS = Object.freeze([
-  { name: '油门', steer: 0, forward: 1 },
-  { name: '油门 + 左', steer: -1, forward: 1 },
-  { name: '油门 + 右', steer: 1, forward: 1 },
-  { name: '左漂移', steer: -1, forward: 1, drift: true },
-  { name: '右漂移', steer: 1, forward: 1, drift: true },
-  { name: '氮气', steer: 0, forward: 1, boost: true },
-  { name: '氮气 + 左', steer: -1, forward: 1, boost: true },
-  { name: '氮气 + 右', steer: 1, forward: 1, boost: true },
-  { name: '刹车', steer: 0, reverse: 1 },
-  { name: '刹车 + 左', steer: -1, reverse: 1 },
-  { name: '刹车 + 右', steer: 1, reverse: 1 },
-  { name: '滑行', steer: 0 },
+  { name: 'Throttle', steer: 0, forward: 1 },
+  { name: 'Throttle + Left', steer: -1, forward: 1 },
+  { name: 'Throttle + Right', steer: 1, forward: 1 },
+  { name: 'Left drift', steer: -1, forward: 1, drift: true },
+  { name: 'Right drift', steer: 1, forward: 1, drift: true },
+  { name: 'Nitro', steer: 0, forward: 1, boost: true },
+  { name: 'Nitro + Left', steer: -1, forward: 1, boost: true },
+  { name: 'Nitro + Right', steer: 1, forward: 1, boost: true },
+  { name: 'Brake', steer: 0, reverse: 1 },
+  { name: 'Brake + Left', steer: -1, reverse: 1 },
+  { name: 'Brake + Right', steer: 1, reverse: 1 },
+  { name: 'Coast', steer: 0 },
 ]);
 export const EX_ACTIONS = Object.freeze([...ACTIONS, ...ACTIONS.slice(0, 3).map(a => ({ ...a, name: a.name + ' + EX', exceed: true }))]);
 export const OBS_SIZE = 28;
@@ -225,13 +241,13 @@ export class KartEnvironment {
       obs.push(v.timeAttackTachometerGauges().instantRatio, Number(ex.usable && !ex.active),
         Number(ex.active), Number(!!cue), cue?.[1] ?? -1);
     }
-    if (obs.length !== (this.config.exceedPolicy ? EX_OBS_SIZE : OBS_SIZE) || obs.some(x => !Number.isFinite(x))) throw new Error('观测包含非有限值');
+    if (obs.length !== (this.config.exceedPolicy ? EX_OBS_SIZE : OBS_SIZE) || obs.some(x => !Number.isFinite(x))) throw new Error('Observation contains non-finite values.');
     return obs;
   }
 
   step(actionId) {
-    if (this.done) throw new Error('回合结束后必须 reset');
-    const a = this.actions[actionId]; if (!a) throw new Error('无效动作');
+    if (this.done) throw new Error('Must reset after episode.');
+    const a = this.actions[actionId]; if (!a) throw new Error('Invalid action.');
     const v = this.vehicle, beforeCrashes = v.runtime.resultCrashCount;
     const input = { ...neutral, forward: a.forward || 0, reverse: a.reverse || 0,
       steer: a.steer, rawSteer: a.steer, rawDriftHeld: !!a.drift, derivedDriftHeld: !!a.drift };

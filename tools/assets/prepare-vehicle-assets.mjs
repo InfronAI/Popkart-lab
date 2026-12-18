@@ -44,7 +44,7 @@ export async function buildVehicles({ index, readPart, effects, skidTexture, pla
   const referenceAppearance = JSON.parse(await readFile(new URL('./presets/reference-paint.json', import.meta.url), 'utf8'));
   const get = (name) => {
     const read = files.get(name.toLowerCase());
-    if (!read) throw Error('缺少车型资源 ' + name);
+    if (!read) throw Error('Missing car model resource ' + name);
     return read();
   };
   async function assetFile(bytes, extension = '.png') {
@@ -113,7 +113,7 @@ export async function buildVehicles({ index, readPart, effects, skidTexture, pla
           const suffix = name + '.png';
           const [image] = [folder, override].filter(Boolean)
             .flatMap(dir => exactCanonicalCandidates(dir + suffix));
-          if (!image) throw Error(key + ' 缺少特效贴图 ' + name);
+          if (!image) throw Error(key + ' Missing effect texture ' + name);
           textures[name] = await assetFile(await image.bytes());
         }
         for (const child of node.children) await visit(child);
@@ -162,7 +162,7 @@ export async function buildVehicles({ index, readPart, effects, skidTexture, pla
     driftTextures[key] = await assetFile(await texture.bytes());
   }
   const [airSource] = exactCanonicalCandidates('effect/zetAir/zetAir.png');
-  if (!airSource) throw Error('缺少高速气流贴图');
+  if (!airSource) throw Error('Missing high-speed airflow texture.');
   const airTexture = await assetFile(await airSource.bytes());
   const [tailLampSource] = exactCanonicalCandidates('effect/tailLamp/tailLamp0.png');
   const tailLampTexture = await assetFile(await tailLampSource.bytes());
@@ -181,7 +181,7 @@ export async function buildVehicles({ index, readPart, effects, skidTexture, pla
     const localized = dir + 'param@cn.xml',
       xml = x1(await get(files.has(localized.toLowerCase()) ? localized : dir + 'param.xml')).root;
     const body = xml.name === 'BodyParam' ? xml : xml.children.find((c) => c.name === 'BodyParam');
-    if (!body) throw Error('车型缺少 BodyParam ' + id);
+    if (!body) throw Error('Car model missing BodyParam ' + id);
     const params = Object.fromEntries(body.attributes.map((a) => [a.name, a.value]));
     const resources = { logicalModelPath: dir, parameter: { value: { body } }, find(names) {
       for (const name of names) {
@@ -277,9 +277,9 @@ export async function buildVehicles({ index, readPart, effects, skidTexture, pla
       tailLamps.mounts[name] = lamp.matrixWorld.toArray().map(round);
     }
     const boosters = await boosterManifest(visual, grade, obj);
-    if (!Object.keys(boosters.mounts).length) throw Error('车型缺少喷口 ' + id);
+    if (!Object.keys(boosters.mounts).length) throw Error('Car model missing nozzle ' + id);
     const mount = resolved.bySource.get(source.root.value.children[6]?.value);
-    if (!v.hideChar && !mount) throw Error('缺少原始角色挂点 ' + id);
+    if (!v.hideChar && !mount) throw Error('Missing original character attachment point ' + id);
     const riderScale = Number(params.OnCharacterSize ?? 1);
     const riderMount = v.hideChar
       ? null
@@ -315,9 +315,9 @@ export async function buildVehicles({ index, readPart, effects, skidTexture, pla
     console.log(
       id,
       names['3:' + id],
-      meshes.length + ' 组车身网格',
-      Object.keys(boosters.mounts).length + ' 个喷口',
-      boosters.instances.length + ' 组加速特效',
+      meshes.length + ' Assemble car body mesh',
+      Object.keys(boosters.mounts).length + ' Nozzles',
+      boosters.instances.length + ' Assemble acceleration effects',
     );
   }
   return x1(await get('etc_/ppl.xml')).root;

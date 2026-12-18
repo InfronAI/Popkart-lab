@@ -34,9 +34,9 @@ export function createRaceAudio(button, notify, onAudibleChange) {
   const updateButton = () => {
     const audible = enabled && context?.state === 'running';
     onAudibleChange?.(audible);
-    button.textContent = audible ? '声音开' : '开启声音';
+    button.textContent = audible ? 'Sound on' : 'ENABLE SOUND';
     button.setAttribute('aria-pressed', String(audible));
-    button.setAttribute('aria-label', audible ? '关闭游戏声音' : '开启游戏声音');
+    button.setAttribute('aria-label', audible ? 'Mute Game Sound' : 'Enable Game Sound');
   };
   updateButton();
   function stop(node) {
@@ -53,12 +53,12 @@ export function createRaceAudio(button, notify, onAudibleChange) {
     }
   }
   function report(e) {
-    if (e.message !== errorMessage) notify('游戏声音暂不可用：' + e.message);
+    if (e.message !== errorMessage) notify('Game Sound Temporarily Unavailable:' + e.message);
     errorMessage = e.message;
   }
   async function read(name, json = false) {
     const res = await fetch(asset(name));
-    if (!res.ok) throw Error('缺少音频资源 ' + res.status);
+    if (!res.ok) throw Error('Missing Audio Resources ' + res.status);
     return json ? res.json() : context.decodeAudioData(await res.arrayBuffer());
   }
   async function load(key, track, vehicle) {
@@ -70,7 +70,7 @@ export function createRaceAudio(button, notify, onAudibleChange) {
       if (token !== request) return;
       const songs = manifest.themes[track.split('_')[0]] || [];
       const clips = manifest.vehicles[vehicle] || {};
-      if (!songs.length) throw Error('赛道没有可用音乐');
+      if (!songs.length) throw Error('Track Has No Available Music');
       // A fixed choice per track/vehicle lets the live view and its saved replay share a score.
       const index = [...key].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 0) % songs.length;
       const sources = { music: songs[index], ...clips };
@@ -206,17 +206,17 @@ export function createRaceAudio(button, notify, onAudibleChange) {
   update.prepare = prepare;
   update.startCapture = async (track, vehicle) => {
     const ready = openContext();
-    if (!context.createMediaStreamDestination) throw Error('此浏览器无法导出游戏音轨，可选择静音导出');
+    if (!context.createMediaStreamDestination) throw Error('This browser cannot export game audio tracks; mute export is available.');
     const output = context.createMediaStreamDestination();
     recordingOutput = output;
     mix.connect(output);
     try {
       if (!buffers && errorMessage) selection = '';
       await Promise.all([ready, prepare(track, vehicle)]);
-      if (recordingOutput !== output) throw Error('音频导出已取消');
-      if (!buffers || context.state !== 'running') throw Error(errorMessage || '无法启动游戏音轨');
+      if (recordingOutput !== output) throw Error('Audio export cancelled.');
+      if (!buffers || context.state !== 'running') throw Error(errorMessage || 'Cannot start game audio track.');
       const sound = output.stream.getAudioTracks()[0];
-      if (!sound || sound.readyState !== 'live') throw Error('未能建立游戏音轨，可选择静音导出');
+      if (!sound || sound.readyState !== 'live') throw Error('Failed to establish game audio track; mute export is available.');
       return sound;
     } catch (e) {
       if (recordingOutput === output) stopCapture();

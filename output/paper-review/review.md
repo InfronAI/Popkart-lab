@@ -1,180 +1,180 @@
-# Popkart Lab 论文审阅意见
+# Popkart Lab Paper Review Comments
 
-这是修改前的审阅记录。新版作者为 **Han Zheng**（Infron AI Lab），见[修订稿](../../docs/paper/main.pdf)。以下意见和行号针对 2026-12-17 的 [LaTeX 源稿](original/main.tex)（SHA-256 前缀 `981d2774a067`）和 [16 页 PDF](original/main.pdf)（`fb80610cf63b`）。
+This is the review record before modification. The new author is **Han Zheng** (Infron AI Lab), see [Revised Manuscript](../../docs/paper/main.pdf). The following comments and line numbers refer to the [LaTeX Source Manuscript](original/main.tex) (SHA-256 prefix `981d2774a067`) and [16-page PDF](original/main.pdf) (`fb80610cf63b`) from 2026-12-17.
 
-**对原稿的建议是大修。** 论文最有说服力的结果是，在相同车辆、赛道和计时规则下，通过修改有序按键，把一条高水平基线从 90.984 秒推进到 90.192 秒，且结果可由独立实现复跑。最值得写成研究问题的是，**怎样在改快前段之后，保住后段依赖的离散状态，并验证提速确实发生在终点？**
+**The major revision recommendation for the original manuscript is significant.** The paper's most convincing result is improving a high-level baseline from 90.984 seconds to 90.192 seconds by modifying ordered inputs under the same car, track, and timing rules, with results reproducible by an independent implementation. The most worthy research question is, **how to preserve the discrete states relied upon by the latter segment after speeding up the former segment, and verify that the speedup indeed occurs at the finish line?**
 
-保留第 4 节的搜索方法和第 6 节的具体失败案例。把各后端能复现哪些状态放在正文，把成绩演进作为案例研究。将神经学生作为单独的泛化实验，并撤下全局最优性与线上纪录认证的断言。这样改，核心结论仍有足够的技术分量。
+Retain the search method from Section 4 and the specific failure cases from Section 6. Place which states can be reproduced by each backend in the main text, and present the performance evolution as a case study. Use neural students as a separate generalization experiment and remove assertions of global optimality and online record certification. With these changes, the core conclusion will still have sufficient technical weight.
 
-[逐条复核表，81 条轨迹](replay-audit.csv) · [原始读数、复核代码与运行说明](../../docs/paper/verification.zip)
+[Line-by-line review table, 81 trajectories](replay-audit.csv) · [Original readings, verification code, and running instructions](../../docs/paper/verification.zip)
 
-### 本轮实际修改
+### Actual Revisions in This Round
 
-- 修订稿的主标题为 *Trajectory Optimization in KartRider*，副标题为 *Rank Reversals in Short-Horizon Search*，作者为 **Han Zheng**（Infron AI Lab）。研究对象为《跑跑卡丁车》的城镇高速公路计时赛，实验在 KartSim 中进行。下文第三部分保留审阅时的备选题目与摘要，便于比较。
-- 第 4 节用桥段 44 条完赛输入和两圈五喷时序网格说明短段选择的风险。第 7 节给出评估方法。同样保留 20 条输入，在发卡弯出口按先后排序会留下 0/6 条并列最快输入，按是否在桥上用 EX 分组各留 10 条会留下 3/6 条，等到第一次跳跃再按先后排序则留下 5/6 条。分组是在看过数据后选定的，尚待独立验证。
-- 第 2、5、6 节分别校准计时、跨实现逐步比较和模型配对结果。附录 B 按 v66 的实际车身轨迹与固定截面重算，和下面审阅的旧表采用不同测量方法。附录 C 与 D 写出复现路径和验证范围。
-- 原稿中的全局最优性、跨硬件全状态一致、GPU 统一加速倍数和线上排名缺少足够的独立证据。新版保留可复核的结论和适用条件。下文列出的等预算搜索、全新测试集和跨设备复验仍属于建议实验。
+- The revised manuscript's main title is *Trajectory Optimization in KartRider*, with the subtitle *Rank Reversals in Short-Horizon Search*. The author is **Han Zheng** (Infron AI Lab). The research subject is the Village Highway time attack in KartRider, with experiments conducted in KartSim. The alternative titles and abstract from the review period are retained in the third part of the text below for comparison.
+- Section 4 discusses the risks of selecting short segments for finish line inputs and two-lap five-boost timing grids using Village Highway 44 entries. Section 7 presents the evaluation method. Similarly, retaining 20 entries, sorting by order at the hairpin exit leaves 0/6 tied fastest entries, grouping by whether EX is used on the bridge leaves 10 entries, resulting in 3/6, and sorting by order at the first jump leaves 5/6. Grouping was selected after reviewing data and awaits independent verification.
+- Sections 2, 5, and 6 calibrate timing, cross-implementation step-by-step comparison, and model pairing results, respectively. Appendix B recalculates using the actual car trajectory of v66 with fixed cross-sections, using a different measurement method than the old table reviewed below. Appendices C and D detail the reproduction path and validation scope.
+- The global optimality, cross-hardware full state consistency, uniform GPU acceleration factor, and online ranking in the original manuscript lack sufficient independent evidence. The new version retains verifiable conclusions and applicable conditions. The equal budget search, entirely new test set, and cross-device verification listed below remain suggested experiments.
 
-## 一、投稿前优先修正的六处结论
+## I. Six Conclusions to Prioritize Before Submission
 
-### 1. 统一计时基准，重算摘要、图 2 和表 3
+### 1. Unify Timing Baseline, Recalculate Abstract, Figure 2, and Table 3
 
-**定位**　L50–52、80、123–128、205、332–362、375–403、493、527。
+**Location** L50–52, 80, 123–128, 205, 332–362, 375–403, 493, 527.
 
-对 [原始 WR00](../../results/wr-1636/wr00-1m30s984-stock1636.trajectory.json)、[macro-v1](../../results/wr-1636/record-1636-macro-v1.trajectory.json) 和 [CUDA v66](../../results/wr-1636/record-1636-cuda-v66.trajectory.json) 用同一 Node 运行时从静止起跑。除整步列外，以下均为我用过门前后两帧的车身位置计算的线性插值，单位为 ms。
+Start from stationary on the same Node for [Original WR00](../../results/wr-1636/wr00-1m30s984-stock1636.trajectory.json), [macro-v1](../../results/wr-1636/record-1636-macro-v1.trajectory.json), and [CUDA v66](../../results/wr-1636/record-1636-cuda-v66.trajectory.json). Except for full steps, the following are linear interpolations calculated using car positions from the two frames before and after gate passage, in ms.
 
-| 输入 | KartSim 整步 | 按文中起点 Z 平面 | 按 C++ 路线首点 Z 平面 | 按实际门三角形插值 |
+| Input | KartSim Full Step | Z-Plane at Start of Course | Z-Plane at First Point of C++ Route | Linear Interpolation at Actual Gate Triangle |
 |---|---:|---:|---:|---:|
-| 原始 WR00 | 90,984 | 90,983.133 | 90,983.769 | 90,983.855 |
+| Original WR00 | 90,984 | 90,983.133 | 90,983.769 | 90,983.855 |
 | macro-v1 | 90,984 | 90,982.975 | 90,983.611 | 90,983.699 |
 | CUDA v66 | 90,192 | 90,184.785 | 90,185.421 | 90,185.513 |
-| 原始 WR00 到 v66 节省 | **792** | 798.348 | 798.348 | 798.342 |
+| Original WR00 to v66 Savings | **792** | 798.348 | 798.348 | 798.342 |
 
-- 摘要主结果写成 **792 ms，99 个 8 ms 步，约 0.87%**。v66 的两圈为 45.632 和 44.560 秒，零硬撞、零复位，6 次轻擦。按整步到 1:29.880 还差 312 ms。整步快了多少和距下一帧还有多远要分开报告。
-- 原始 WR00 的输入与导入快照一致。[场景导出器 L62](../../experiments/highway/native/export-scene-1636.mjs#L62) 读取的是 macro-v1。按项目的二进制格式重新打包，macro-v1 的 SHA-256 与 `wr00_ticks.bin` 一致，原始 WR00 不同。论文的 798.19 ms 可解释为 **macro-v1 对 v66，按路线首点 Z 插值**。若要保留，须明确这个比较对象。
-- 式 (4) 使用起点 Z ≈ −520.68634 m。[原生求解器](../../experiments/highway/native/coord1636.cpp#L94) 取 `route[0].z = −520.736328125` m。[KartSim](../../KartSim/client/src/world/gates.ts#L41) 判定有方向的线段与两个三角形是否相交，并在[路线状态](../../KartSim/client/src/world/route-state.ts#L96)里计圈。三者不能共用 “exact 3D finish time”。建议用整步作排名主指标，用同一门面插值作次指标，标为估计值，给出公式与坐标。多个插值时间会落在同一个整步，因此也应删掉“严格单调”的表述。
-- [发布器 L99–124](../../experiments/highway/native/verify-and-save-1636.mjs#L99) 对 `exactFinishMs` 沿用输入值。两遍复跑验证了整步成绩和终点位置，不能单凭这一流程声称亚帧值也被独立复验。建议导出时同时保存前后位置、门面标识、原始输入哈希和重算值。
+- The abstract's main result is stated as **792 ms, 99 steps of 8 ms, approximately 0.87%**. v66's two laps were 45.632 and 44.560 seconds, with zero hard collisions, zero resets, and 6 light scrapes. Using full steps to 1:29.880 is still 312 ms short. The speed difference from full steps and the time remaining until the next frame should be reported separately.
+- Original WR00's input is consistent with the imported snapshot. [Scene Exporter L62](../../experiments/highway/native/export-scene-1636.mjs#L62) reads macro-v1. Repackaged into the project's binary format, macro-v1's SHA-256 matches `wr00_ticks.bin`, while Original WR00 differs. The paper's 798.19 ms can be interpreted as **macro-v1 to v66, interpolated at the Z-plane of the route's first point**. If this is to be retained, the comparison object must be clarified.
+- Equation (4) uses a start Z of approximately −520.68634 m. [Native Solver](../../experiments/highway/native/coord1636.cpp#L94) takes `route[0].z = −520.736328125` m. [KartSim](../../KartSim/client/src/world/gates.ts#L41) determines lap counting in [Route State](../../KartSim/client/src/world/route-state.ts#L96) by checking intersection of directed line segments with two triangles. The "exact 3D finish time" cannot be shared among the three. It is recommended to use full steps as the primary metric for ranking, and linear interpolation at the same gate face as a secondary metric, marked as an estimate, with the formula and coordinates provided. Multiple interpolated times may fall within the same full step, thus the term "strictly monotonic" should also be removed.
+- [Publisher L99–124](../../experiments/highway/native/verify-and-save-1636.mjs#L99) uses the same input values for `exactFinishMs`. Two replay runs verified the full step results and final positions, and it is not possible to claim sub-frame values were also independently verified based solely on this process. It is recommended to save preceding and succeeding positions, gate identifiers, original input hashes, and recalculation values simultaneously during export.
 
-### 2. 把物理一致性写成有检查范围的实测结果
+### 2. Rephrase Physical Consistency as Measured Results with Checkable Ranges
 
-**定位**　L50–52、70、79、135–165、209–212。建议把表 1 拆为正确性和吞吐量两张表。
+**Location** L50–52, 70, 79, 135–165, 209–212. It is recommended to split Table 1 into two tables: Correctness and Throughput.
 
-对 70 条优化轨迹和 WR00–WR10 共 11 条参考轨迹，逐一比较 Node 原始输入、Node 规范化输入及本地 C++ 原始输入。按首次完赛截断，共 **918,040 个 8 ms 步末**。81 条均在 Node 完赛，硬撞和复位均为 0。
+For 70 optimized trajectory and WR00–WR10 total 11 reference trajectories, Node raw input, Node normalized input, and local C++ raw input are compared one by one. Truncated by first completion, a total of **918,040 8 ms steps** at the end. All 81 are completed in Node, with hard collisions and resets at 0.
 
-| 比较 | 本次证据 | 可在论文中使用的范围 |
+| Comparison | Evidence in This Work | Scope Usable in Paper |
 |---|---|---|
-| Node 原始与规范化输入 | 52 条输入字节有变化，81 条在所检 14 项上逐步一致 | 这批输入的规范化保留了被测行为 |
-| Node 与 C++ | 81 条逐步 XYZ 位置、速度、EX 量等 13 项完全一致。第 14 项碰撞计数，仅 74 条全程一致 | 明确报告字段、采样频率、编译选项和例外 |
-| C++ 与 CUDA | [现有 CUDA 校验器](../../experiments/highway/native/cuda/cuda_verify1636.cu#L75) 比较 CPU 与 GPU 0 跑完一条输入的末态 | 末态 420 字节比较，缺少每个子步的全字段证据 |
-| C++ 与 Metal | [现有 Metal 校验器](../../experiments/highway/native/metal_verify1636.mm#L137) 检查部分量，二分定位及抽样复跑 | 给出实际核对字段和检查点，避免外推到所有状态 |
+| Node Raw and Normalized Input | 52 input bytes changed, 81 gradually converged on 14 checked items | Normalization of this batch of inputs preserved the tested behavior |
+| Node and C++ | 81 gradually achieved full consistency on 13 items including XYZ position, velocity, EX value, etc. The 14th item, collision count, was only fully consistent for 74 items | Clearly report fields, sampling frequency, compilation options, and exceptions |
+| C++ vs. CUDA | [Existing CUDA validator](../../experiments/highway/native/cuda/cuda_verify1636.cu#L75) compares CPU and GPU 0-run end states for an input | End state 420-byte comparison, missing full field evidence for each substep |
+| C++ and Metal | [Existing Metal validator](../../experiments/highway/native/metal_verify1636.mm#L137) checks partial values, bisects and samples replays | Provide actual checked fields and checkpoints, avoid extrapolation to all states |
 
-**具体反例**　WR03–WR09 均在从 0 开始的第 3160 步出现 `resultCrashCount` 差异，Node 为 1，C++ 为 2。[KartSim L46–55](../../KartSim/client/src/driving/collision-events.ts#L46) 合并 2 秒内的重复计数，[C++ L1231](../../experiments/highway/native/sim1636.hpp#L1231) 在低墙命中处累加。建议分别记录原始接触、游戏结算计数、项目定义的硬撞与轻擦。若主张跨后端全状态逐位一致，先统一语义并对约定字段逐子步比对，输出首个分歧的位置、字段和值。单次末态相同无法排除中途分歧后重新汇合。
+**Specific Counterexamples** WR03–WR09 all show `resultCrashCount` differences at step 3160 from the start, where Node is 1 and C++ is 2. [KartSim L46–55](../../KartSim/client/src/driving/collision-events.ts#L46) merges repeated counts within 2 seconds, and [C++ L1231](../../experiments/highway/native/sim1636.hpp#L1231) accumulates at low wall hits. It is recommended to record raw contacts, game settlement counts, and project-defined hard and light collisions separately. If claiming bitwise consistency across backends, first unify semantics and compare field by field for agreed-upon fields, outputting the position, field, and value of the first divergence. A single identical final state cannot rule out mid-way divergences and subsequent reconvergence.
 
-**可替换“混沌屏障”的实证**　在同一台 arm64 主机上用 Apple Clang 21、C++20、`-O3` 对比显式 `-ffp-contract=off`。原始 WR00 的速度分量在第 11 步、位置分量在第 39 步首次不同，默认构建在原输入时长内未完赛。v66 分别是第 10、32 步。请注明编译环境并区分首次数值分歧、首次离散事件分歧和失去完赛能力。现有证据支持“对舍入和事件时序敏感”，还没有给出 Lyapunov 指数、指数拟合区间，或所有 1 cm 扰动必失败的证明。
+**Empirical Evidence for Replacing "Chaos Barrier"** On the same arm64 host, using Apple Clang 21, C++20, `-O3` compared explicit `-ffp-contract=off`. The velocity component of the original WR00 first differed at step 11, and the position component at step 39. The default build did not finish within the original input duration. v66 differed at steps 10 and 32, respectively. Please specify the compilation environment and distinguish between the first numerical divergence, the first discrete event divergence, and the loss of finish capability. Existing evidence supports "sensitive to rounding and event timing," but has not yet provided Lyapunov exponents, exponential fitting intervals, or proof that all 1 cm perturbations will fail.
 
-### 3. 重写 EX 机理，避免把轻擦次数当作补能次数
+### 3. Rewrite EX Mechanism to Avoid Treating Light Scrapes as Replenishments
 
-**定位**　L95–117、217–221、370、393、416–417、434–435、518–525。前后端的有效值应取加载后的 [1636 场景配置](../../experiments/highway/native/scene_1636.json)，并与运行时交叉核对。
+**Localization** L95–117, 217–221, 370, 393, 416–417, 434–435, 518–525. Effective values for front and back ends should be taken from the loaded [1636 Scenario Configuration](../../experiments/highway/native/scene_1636.json) and cross-checked with runtime.
 
-| 项目 | 稿中写法 | 本次复核及建议 |
+| Item | Draft Wording | This Review and Recommendation |
 |---|---|---|
-| EX 可用阈值 / 容量 | 1,000 / 1,000 | **208 / 1,040**。[触发条件](../../KartSim/client/src/driving/vehicle-commands.ts#L108) 与 [延迟触发器](../../experiments/highway/native/cuda/cuda_bridge1636.cu#L260) 均读参数。L218 的 640–1,000 也要随之修正 |
-| 氮气标称时长 | 3,112 ms | `normalBoosterTime = 3,107` ms。分开写配置时长和 8 ms 采样时长 |
-| 逃逸力 | 4,916 | `driftEscapeForce = 4,928`，相对 2,304 约 2.139 倍 |
-| v66 轻擦与补能 | 6 次，共 +1,500 | 6 次轻擦只有 **2 次**通过 500 ms 后的速度损失检查，墙面补能项约 **499.2** |
-| 低速 EX | 4 次完整 2.58 倍 | 四次按下前的显示速度约为 253.85、195.11、246.22、196.28 km/h。只有第 2 和第 4 次以低速开始，倍率在运行中重新判断 |
-| 终点 EX | 161 / 1,000，16.1% | 160.535 / 1,040，约 **15.44%** |
+| EX Available Threshold / Capacity | 1,000 / 1,000 | **208 / 1,040**. [Trigger Condition](../../KartSim/client/src/driving/vehicle-commands.ts#L108) and [Delayed Trigger](../../experiments/highway/native/cuda/cuda_bridge1636.cu#L260) both read parameters. The range 640–1,000 in L218 also needs to be corrected accordingly. |
+| Nitro Nominal Duration | 3,112 ms | `normalBoosterTime = 3,107` ms. Separate configuration duration and 8 ms sampling duration. |
+| Escape Force | 4,916 | `driftEscapeForce = 4,928`, approximately 2.139 times relative to 2,304 |
+| v66 Light Collisions and Replenishment | 6 times, totaling +1,500 | Only **2** of the 6 light collisions passed the speed loss check after 500 ms, and the wall replenishment term is approximately **499.2** |
+| Low Speed EX | 4 full 2.58x | Displayed speeds before four activations were approximately 253.85, 195.11, 246.22, and 196.28 km/h. Only the 2nd and 4th activations started at low speed; the multiplier was re-evaluated during execution. |
+| Finish Line EX | 161 / 1,000, 16.1% | 160.535 / 1,040, approximately **15.44%**. |
 
-v66 六个窗口的速度损失依次为 **2.60、4.49、64.62、3.01、2.63、67.40 km/h**，只有第 3、6 次达到 50。两次结算时充能均开启，每次墙面项为 `(0.15 + 0.09) × 1040 = 249.6`。同一步还有自动补能或 EX 消耗，实际净变化约 +250.016 和 +241.600。见[延迟结算](../../KartSim/client/src/driving/collision-gauges.ts#L112)和[推力倍率计算](../../KartSim/client/src/driving/continuous-motion.ts#L166)。建议画一张从触墙到结算的 500 ms 时间图，叠加速度、EX 量与触发时刻。v34→v35 的实测变化可写成轻擦 3→6、达标结算 0→2，把净计时贡献留给对照实验。
+v66's speed losses for the six windows are **2.60, 4.49, 64.62, 3.01, 2.63, 67.40 km/h** respectively, with only the 3rd and 6th reaching 50. Both settlements had charging enabled, with the wall term being `(0.15 + 0.09) × 1040 = 249.6` each time. Automatic replenishment or EX consumption also occurred in the same step, with actual net changes of approximately +250.016 and +241.600. See [Delayed Settlement](../../KartSim/client/src/driving/collision-gauges.ts#L112) and [Thrust Multiplier Calculation](../../KartSim/client/src/driving/continuous-motion.ts#L166). It is recommended to draw a 500 ms time graph from wall contact to settlement, overlaying speed, EX amount, and trigger moments. The measured change from v34 to v35 can be described as light scrapes 3→6, qualifying settlements 0→2, leaving net timing contributions for control experiments.
 
-按每个 8 ms 步末的 `physicsState` 统计，v66 确有 11 步为 0，占空比约 99.90%。实际索引为 186、5803、10971–10979，末段连续空档为 72 ms。L416 的“发车 3 步和末段 8 步”及表 5 对应案例需核对版本和采样相位。
+Tabulated at the end of each 8 ms step for `physicsState`, v66 indeed has 11 steps with 0, an occupancy of approximately 99.90%. Actual indices are 186, 5803, 10971–10979, with a continuous trailing gap of 72 ms. L416's "3 steps at start and 8 steps at end" and the corresponding cases in Table 5 need version and sampling phase verification.
 
-### 4. 将 Proposition 1 改为局部搜索和资源利用分析
+### 4. Change Proposition 1 to Local Search and Resource Utilization Analysis
 
-**定位**　标题，L52、77–82、328–330、405–442、490–493。建议删除 “within 0.1%”、“20–70 ms theoretical headroom” 和 “sub-1:29.88 infeasible”，图 2 的红色理论下界带也一起删掉。
+**Locate** Titles, L52, 77–82, 328–330, 405–442, 490–493. Suggest removing "within 0.1%", "20–70 ms theoretical headroom", and "sub-1:29.88 infeasible", along with the red theoretical lower bound band in Figure 2.
 
-目前只有一条可行轨迹给出的**最短时间上界**。要得到有数值意义的下界，至少有四个缺口。
+Currently, there is only an **upper bound on the shortest time** provided by one feasible trajectory. To obtain a numerically meaningful lower bound, at least four gaps are needed.
 
-1. 按 L410 的定义，任意包含在走廊里的曲线都可选，一个常值点就能使长度为 0。要规定起终门、顺序检查门、方向和完整一圈的路线约束。立交与跳台还需保留层级连通关系。
-2. 额外 1 m 净空会缩小可行集，可能排除允许轻擦的合法轨迹。若要用路径松弛给下界，应证明它覆盖所有合法轨迹的投影。还需公布构图算法、离散化误差、最短路坐标与验证程序。路径短 0.37% 不等于时间快 0.37%。
-3. 文中未独立求出对所有策略成立的平均速度上界。四次 EX 的时长、低速覆盖和施放位置均不同。用一个上坡样本的收益线性外推，不能推出“必须再获得 2,230 点”。飞行圈也不能单独约束静止起步两圈的最优时间。
-4. 两圈过同一截面的速度、侧滑、库存都不同。逐段择优相加一般无法无缝接续。有限次数搜不到更快解，只能约束本次测试的操作、起点和预算。
+1. As defined in L410, any curve contained within the corridor is selectable, and a constant point can make the length 0. Constraints for start/end gates, sequential check gates, direction, and a complete lap route must be specified. Overpasses and jump ramps still require hierarchical connectivity.
+2. An additional 1 m clearance will shrink the feasible set, potentially excluding legitimate trajectories that allow light grazing. If path relaxation is used for the lower bound, it must be proven to cover the projections of all legitimate trajectories. The graph construction algorithm, discretization error, shortest path coordinates, and verification program must also be published. A path shorter by 0.37% does not equate to a time faster by 0.37%.
+3. The paper does not independently derive an average speed upper bound applicable to all strategies. The duration, low-speed coverage, and release positions of the four EX runs differ. Extrapolating the gain from one uphill sample linearly cannot conclude that "an additional 2,230 points must be obtained." A flying lap cannot be used to constrain the optimal time for two laps starting from a standstill independently.
+4. The speed, slip, and stock at the same cross-section differ for two laps. Segment-wise optimal selection and summation generally cannot be seamlessly connected. A finite number of searches failing to find a faster solution can only constrain the operations, starting point, and budget of the current test.
 
-建议小节名改为 **Where does local search stop improving?** 把表 4 的 “Theoretical Hard Limit” 换成“比较基准、测量方式、已检查范围”。若保留 442,971 次零改进，列出邻域定义、覆盖率和候选去重规则。可以讨论哪些窗口的提速尚未兑现到终点。
+Suggest renaming the subsection to **Where does local search stop improving?** and changing "Theoretical Hard Limit" in Table 4 to "Benchmark, Measurement Method, Explored Range". If 442,971 zero-improvement steps are retained, list the neighborhood definition, coverage, and candidate deduplication rules. It is possible to discuss which windows' speedups have not yet translated to the finish line.
 
-### 5. 说明动作修复器会改变输入，给出适用条件
+### 5. Explain that the action corrector modifies input and provide applicability conditions
 
-**定位**　L201、209–221、223–260。把“同构”改成可操作的“基于离散状态的动作修复”，或严格定义状态映射、可逆性和所保留的转移关系。
+**Locate** L201, 209–221, 223–260. Change "isomorphic" to an actionable "action correction based on discrete states", or strictly define state mapping, reversibility, and the preserved transition relations.
 
-我提取 [`transduceTick` 的共享主机函数](../../experiments/highway/native/cuda/cuda_bridge1636.cu#L115)，按原生场景、两个待处理寄存器初值 0，从第 0 步对已合法完赛的 JSON 输入逐步执行。这个检查针对 L221 的全称断言，未重演某次 GPU 搜索中的特定窗口。
+I extracted the shared host functions from [`transduceTick`](../../experiments/highway/native/cuda/cuda_bridge1636.cu#L115), starting from step 0 with native scene and two initial register values of 0, and progressively executed the JSON inputs that have legally finished. This check targets the full assertion in L221 and does not reproduce a specific window from a GPU search.
 
-| 轨迹 | 输入被改的步数 | 首次动作变化 | 首次车态变化 | 截至原输入结束 |
+| Trajectory | Steps with Modified Input | First Action Change | First Car State Change | Until End of Original Input |
 |---|---:|---:|---:|---|
-| v61 | 40 | 5844 | 5884 | 第 7683 步开始位置不同，未完赛 |
-| v65 | 20 | 5842 | 5882 | 仍为 90.200 s |
-| v66 | 18 | 5842 | 5882 | 仍为 90.192 s |
+| v61 | 40 | 5844 | 5884 | Position differs from step 7683, did not finish |
+| v65 | 20 | 5842 | 5882 | Still 90.200 s |
+| v66 | 18 | 5842 | 5882 | Still 90.192 s |
 
-例如 v66 第 5842 步的 `(5,1)` 被移除，第 5882 步的 `dualBoosterState` 原值为 8，处理后为 6。**同成绩、同轨迹、同内部状态、同按键是四个不同命题。** 将清理冗余边沿、规范化键序与主动修复时机分别写出输入和验收条件。前两者做成对复跑，后者报告收益与失败率。公式 (5) 中补上速度分母的 18 m/s 下限、单侧资源缺口、槽位惩罚和两种 gain 分支，或明确写为简式并引用[完整实现](../../experiments/highway/native/cuda/cuda_bridge1636.cu#L631)。
+For example, `(5,1)` at step 5842 in v66 was removed, and `dualBoosterState` at step 5882 changed from its original value of 8 to 6 after processing. **Same score, same trajectory, same internal state, and same button inputs are four different propositions.** Clean up redundant edges, normalize key sequences, and actively repair timing should be written out separately with input and acceptance conditions. The first two should be made into replay tests, and the latter should report gains and failure rates. In formula (5), add the lower bound of 18 m/s for the velocity denominator, the one-sided resource deficit, the slot penalty, and the two gain branches, or explicitly write it as a simplified formula and cite [Full Implementation](../../experiments/highway/native/cuda/cuda_bridge1636.cu#L631).
 
-### 6. 重排表 2，区分中心复现、偏移验证和方法增益
+### 6. Reorder Table 2 to distinguish center reproduction, offset verification, and method gain
 
-**定位**　L52、73、81、267–302、490–493。建议表 2 的核心改为以下同起点比较。通过标准为 1587 零碰撞完段，1636 零硬撞且无复位完赛。两车口径不同，分别列示。
+**Positioning** L52, 73, 81, 267–302, 490–493. Core of Table 2 is suggested to be changed to compare from the same start point. Criteria for passing are 1587 zero-collision full lap, 1636 zero-hard-collision and no-reset finish. Cars have different specifications, listed separately.
 
-| 任务与条件 | 固定按键 | 神经学生 | 支持的结论 |
+| Task and Condition | Fixed Key | NeuroStudent | Supported Conclusion |
 |---|---:|---:|---|
-| 1587 pet800，前两弯，25 个偏移 | 25/25 | 25/25 | 逐起点用时相同，选中第 0 轮 BC |
-| 1587 pet800，前五弯，14 个偏移 | 12/14 | 12/14 | 两侧均在 −0.32、−0.20 m 失败 |
-| 1587 pet800，两圈中心，16 ms | 1/1 | 1/1 | 6,213 个键码相同，门线插值 99.395 s，整步 99.408 s |
-| 1587 pet800，两圈非零偏移 | 0/4 | 0/4 | ±0.01、±0.03 m |
-| 1636 stock，WR01 两圈中心，8 ms | 1/1 | 1/1 | 91.296 s，3 次轻擦。教师为 WR01 |
-| 1636 stock，WR01 两圈非零偏移 | 0/10 | 0/10 | ±0.01、0.03、0.06、0.10、0.15 m，均取正负 |
+| 1587 pet800, first two turns, 25 offset | 25/25 | 25/25 | Same time from start point, select round 0 BC |
+| 1587 pet800, first five turns, 14 offset | 12/14 | 12/14 | Failed at -0.32, -0.20 m on both sides |
+| 1587 pet800, two laps center, 16 ms | 1/1 | 1/1 | 6,213 keycodes identical, gate line interpolation 99.395 s, full step 99.408 s |
+| 1587 pet800, two laps non-zero offset | 0/4 | 0/4 | ±0.01, ±0.03 m |
+| 1636 stock, WR01 two laps center, 8 ms | 1/1 | 1/1 | 91.296 s, 3 light scrapes. Teacher is WR01 |
+| 1636 stock, WR01 two laps non-zero offset | 0/10 | 0/10 | ±0.01, 0.03, 0.06, 0.10, 0.15 m, all positive and negative |
 
-前两行取自[同起点配对复验](../../results/i5gs/teacher-v2/review-20261212/pet800.json)及[两弯](../../results/i5gs/teacher-v2/neural-bend12-pet800/report.json)、[五弯](../../results/i5gs/teacher-v2/neural-bend12345-pet800/report.json)报告。后四行由本次重新加载 [1587](../../results/i5gs/teacher-v2/neural-full-2laps-pet800/model.json) 和 [1636](../../results/wr-1636/neural-wr1636/model.json) 权重，与同起点固定按键复跑得到。1636 的 10 个偏移中，学生首次硬撞比固定按键早 7 次、相同 2 次、晚 1 次。这比单列 0/10 更能说明当前纠偏效果。v66 的 90.192 s 属于开环搜索。
+The first two rows are from [Verification from Same Start Point](../../results/i5gs/teacher-v2/review-20261212/pet800.json) and [Two Turns](../../results/i5gs/teacher-v2/neural-bend12-pet800/report.json), [Five Turns](../../results/i5gs/teacher-v2/neural-bend12345-pet800/report.json) reports. The last four rows are obtained by re-running with weights from this reload of [1587](../../results/i5gs/teacher-v2/neural-full-2laps-pet800/model.json) and [1636](../../results/wr-1636/neural-wr1636/model.json), compared to fixed key from the same start point. Among 1636's 10 offsets, the student's first hard collision occurred 7 times earlier, 2 times the same, and 1 time later than fixed key. This better illustrates the current correction effect than listing 0/10 alone. v66's 90.192 s belongs to open-loop search.
 
-- **纠正归因。** 两弯存档只有 BC 第 0 轮，`trainAcc = 1.0`，表中的 99.1% 对应 `meanNitroAlignPct`。五弯选中第 2 轮，训练准确率约 99.96%，全程 1587 选中第 5 轮为 100%。把其他无对应日志的准确率暂时撤下。0/14、7/14、25/25 跨不同起点和训练配置，不能当作同一消融。两弯训练偏移覆盖 −0.34 至 +0.41 m，41 点宽范围测试应分开报告区间内与真正区间外的子集。
-- **重新命名验证集。** [1587 训练器](../../experiments/training/train-i5gs-neural-teacher.mjs#L434)用 holdout 选轮次，并在 L488 用于早停。[1636 训练器](../../experiments/training/train-wr1636-neural-teacher.mjs#L473)也用它选模。现有数据列为 validation，另封存从未用于选模的偏移、弯中转向扰动及一帧动作延迟。固定模型后，配对报告救回数、新增失败数、首次硬撞位置和成功用时。
-- **分别写清两个训练器。** 当前[1587 编码](../../experiments/highway/core/i5gs-closed-loop-teacher.mjs#L216)含参考线预览、参考侧滑与下次放氮距离，傅里叶周期 8,000 m，10 个频率。[1636 编码](../../experiments/highway/core/wr1636-runtime.mjs#L559)同为 8,000 m，12 个频率。式 (7) 的 7,543.081 m 不对应这两份实现。说明无全局时钟时仍可读取哪些参考信息，并为旧版 60/68 维模型固定各自编码器。
-- **给出标签来源。** 1587 在 1.5 m 内按参考轨迹最近键码标注分歧，转移、氮气和 EX 权重为 3.5、6、8。[1636](../../experiments/training/train-wr1636-neural-teacher.mjs#L342)含方向纠偏规则，主教师边沿权重 2.5，后续采样使用 3.0/2.5 m 和越界计数。式 (8) 不能同时描述两者。建议将“空间匹配伪标签”与[原始 DAgger](https://proceedings.mlr.press/v15/ross11a.html)的专家查询分清，展示偏离后标签是否能把车带回正确路线。
+- **Correct attribution.** Two-turn archives only have BC round 0, `trainAcc = 1.0`, and 99.1% in the table corresponds to `meanNitroAlignPct`. Five-turn selected round 2, with training accuracy around 99.96%, and 1587 throughout selected round 5 at 100%. Temporarily remove accuracies without corresponding logs. 0/14, 7/14, 25/25 across different starting points and training configurations cannot be treated as the same ablation. Two-turn training offset covers -0.34 to +0.41 m; the 41-point wide range test should report subsets within and truly outside the interval separately.
+- **Rename Validation Set.** [1587 Trainer](../../experiments/training/train-i5gs-neural-teacher.mjs#L434) uses holdout to select rounds and for early stopping at L488. [1636 Trainer](../../experiments/training/train-wr1636-neural-teacher.mjs#L473) also uses it to select models. Existing data is listed as validation, with offsets, in-turn steering perturbations, and one-frame action delays that were never used for model selection archived separately. After fixing the models, report the number of rescues, new failures, first hard collision positions, and successful completion times in a paired manner.
+- **Clearly describe the two trainers separately.** The current [1587 Encoding](../../experiments/highway/core/i5gs-closed-loop-teacher.mjs#L216) includes reference line preview, reference drift, and next nitro distance, with a Fourier period of 8,000 m and 10 frequencies. [1636 Encoding](../../experiments/highway/core/wr1636-runtime.mjs#L559) also has a period of 8,000 m and 12 frequencies. The 7,543.081 m in equation (7) does not correspond to these two implementations. Explain which reference information can still be read without a global clock, and fix the respective encoders for the old 60/68-dimensional models.
+- **Provide Label Source.** 1587 annotates divergence with the closest keycode to the reference trajectory within 1.5 m, with weights for transfer, nitro, and EX as 3.5, 6, and 8 respectively. [1636](../../experiments/training/train-wr1636-neural-teacher.mjs#L342) includes direction correction rules, with a main teacher edge weight of 2.5, and subsequent sampling using 3.0/2.5 m and out-of-bounds counts. Equation (8) cannot describe both simultaneously. It is suggested to distinguish "spatial matching pseudo-labels" from the expert queries in [Original DAgger](https://proceedings.mlr.press/v15/ross11a.html), and show whether labels can bring the car back to the correct route after deviation.
 
-## 二、怎样用最少的补实验增强说服力
+## II. How to Enhance Persuasiveness with Minimal Supplementary Experiments
 
-### 两项可以直接从存档提炼的洞察
+### Two Insights Directly Extractable from Archives
 
-- **选择截面会改变候选排序。** [桥段试验](../../results/i5gs/teacher-v2/stock-1636-sub90/v61-bridge-search.json)内去掉父方案与 CUDA 参考后，20 条五次 EX 方案在第 10,310 步对应截面全部领先 24 条四次 EX 方案，到终点两组的排序完全翻转。两组的末坡 EX 激活采样分别是 528 和 880 ms。原始[逐条审计](../../results/i5gs/teacher-v2/stock-1636-sub90/v61-bridge-audit.json)还记录了转向和漂移改动。因此可证明在这一批输入中按早期速度选出前 20 名会淘汰最终最快的全部方案，不能从中估计一个按键的独立因果效应。
-- **成功触发与按时补回资源是两个验收点。** [五喷时序网格](../../results/i5gs/teacher-v2/stock-1636-sub90/v66-five-audit.json)中，两圈各有 25 个时序组合。排除两条原样对照，48 个改动中有 26 个触发了两次目标小喷，只有 2 个保住了原定开氮和补气时刻。这个短段实验没有测两圈胜负。适合用来决定局部搜索至少要向后仿真到哪个事件。
+- **Selecting a slice changes candidate ranking.** [After removing parent schemes and CUDA references from the bridge trial](../../results/i5gs/teacher-v2/stock-1636-sub90/v61-bridge-search.json), all 20 quintic EX schemes at step 10,310 led the 24 quartic EX schemes by their corresponding slice, and the ranking of the two groups completely reversed by the finish line. The EX activation sampling for the end slope of the two groups were 528 and 880 ms respectively. The original [per-item audit](../../results/i5gs/teacher-v2/stock-1636-sub90/v61-bridge-audit.json) also recorded steering and drift modifications. Therefore, it can be proven that selecting the top 20 based on early speed in this batch of inputs would eliminate all of the ultimately fastest schemes, and an independent causal effect of a keypress cannot be estimated from it.
+- **Successful trigger and timely resource replenishment are two acceptance points.** In the [Five-Boost Timing Grid](../../results/i5gs/teacher-v2/stock-1636-sub90/v66-five-audit.json), there are 25 timing combinations for each of the two laps. Excluding two original control runs, 26 out of 48 modifications triggered the target mini-boost twice, and only 2 maintained the originally planned nitro activation and boost replenishment times. This short segment experiment did not test lap wins. It is suitable for determining the minimum backward simulation depth for local search to any event.
 
 
-### 先回答一个因果问题
+### First, answer a causal question
 
-**提高局部速度后，状态修复能否让更多候选保住优势直到终点？** 这是比“经历了多少个版本”更容易检验，也更能体现算法贡献的问题。
+**After improving local speed, can state restoration allow more candidates to maintain their advantage until the finish line?** This is a more verifiable and more representative question of algorithmic contribution than "how many versions have been experienced."
 
-1. **先做成对重复。** 在 WR00、v34、v60 上预先选定起漂、补气、跳台和末弯窗口。每个窗口共享父输入、合法前缀、候选变异、随机种子和原始后缀。先以完全相同的候选对比修复开关，去掉搜索随机性。保存接缝前后的车态、第一次漏触发和首次撞墙。另设被剪枝候选的抽样长跑，估计护栏误杀率。
-2. **再做等预算搜索。** 基线为固定时间索引的局部边沿搜索。用同一批父方案比较完整方法与依次移除动作修复、几何分离移植、状态约束、逐步进度筛选的版本。建议每个配置至少 5 个配对种子。主表按相同总仿真 tick 比较，另报同墙钟时间结果、总 GPU 小时、人工挑选窗口和供体的次数。
-3. **报告有效收益。** 每组给出合法完赛数 / 发起数、比父方案至少快一个整步的比例、首次改进所需 tick 数、最终最佳整步及同门插值差。按父轨迹和种子展示离散程度，单条轨迹的连续帧不能视作独立重复。若只能补一个实验，先做第 1 项。
-4. **神经部分做独立消融。** 同一硬化教师、同一训练偏移与预算下，依次控制标量 / Fourier、普通 / 边沿加权、BC / 全量聚合 / 过滤聚合。并列固定键序。若只能使用旧档案，应保留负结果并把各行改标为历史案例。
+1. **First, perform paired repetitions.** Pre-select drift initiation, refill, jump, and final corner windows on WR00, v34, and v60. Each window shares the parent input, legal prefix, candidate mutation, random seed, and original suffix. First, compare repair switches with identical candidates, removing search randomness. Save the car state before and after the seam, the first missed trigger, and the first wall collision. Also set up sampling long runs for pruned candidates to estimate the guardrail false positive rate.
+2. **Then, perform equal budget search.** The baseline is local edge search at fixed time indices. Compare the full method with versions that sequentially remove action restoration, geometric separation transplanting, state constraints, and gradual progress filtering, using the same batch of parent schemes. It is recommended to use at least 5 paired seeds for each configuration. The main table compares by the same total simulation ticks, and also reports results by wall-clock time, total GPU hours, and the number of manual window selections and donors.
+3. **Report effective gains.** For each group, provide the number of legal finishes / attempts, the proportion of runs at least one full step faster than the parent scheme, the number of ticks required for the first improvement, the final best full step, and the interpolation difference within the same gate. Display the discrete degree by parent trajectory and seed; consecutive frames of a single trajectory cannot be considered independent repetitions. If only one experiment can be supplemented, do item 1 first.
+4. **Perform independent ablation on the neural part.** Under the same hard teacher, same training offset, and budget, sequentially control scalar / Fourier, ordinary / edge-weighted, BC / full aggregation / filtered aggregation. Compare with fixed key sequences side-by-side. If only old archives can be used, negative results should be retained and rows relabeled as historical cases.
 
-### 速度表要能从原始读数算回来
+### Speed tables should be calculable from raw readings
 
-按表 1 指定的 WR00 每场 11,373 步重算。下表仅为稿内算术检查，不是本次硬件实测。
+Recalculate every 11,373 steps per race for WR00 as specified in Table 1. The table below is for arithmetic checks within the manuscript only, not for actual hardware measurements this time.
 
-| 后端 | 稿列场/秒 | 由场数换算的步/秒 | 稿列步/秒 | 由场数计算的相对速度 |
+| Backend | In-draft races/sec | Steps/sec calculated from races | In-draft steps/sec | Relative speed calculated from races |
 |---|---:|---:|---:|---:|
 | Node | 24.2 | 275,227 | 155,000 | 1× |
 | C++ | 400.9 | 4,559,436 | 4,560,000 | 16.57× |
 | Metal | 7,615 | 86,605,395 | 52,700,000 | 314.67× |
 | 4 × RTX 4090 | 434,816 | 4,945,162,368 | 4,950,000,000 | 17,967.60× |
 
-L52 的 31,900× 暂不宜引用。若场数和步数来自不同批量或不同长度的峰值，应分列。[CUDA 核函数](../../experiments/highway/native/cuda/sim1636_cuda.cuh#L984)让线程复跑同一条输入，[计时程序](../../experiments/highway/native/cuda/cuda_verify1636.cu#L149)以最慢设备内核耗时作分母。请区分同输入并行回放、不同输入的候选搜索和含传输、筛选与复验的端到端性能。补硬件、编译参数、批量、预热、重复次数和原始时间。Hopper 与 Blackwell 分别给出设备日志。本次没有运行 GPU。
+L52's 31,900× is not yet suitable for citation. If the number of races and steps come from different batches or different peak lengths, they should be listed separately. [CUDA kernels](../../experiments/highway/native/cuda/sim1636_cuda.cuh#L984) allow threads to rerun the same input, and [timing programs](../../experiments/highway/native/cuda/cuda_verify1636.cu#L149) use the slowest device kernel execution time as the denominator. Please distinguish between parallel replays of the same input, candidate search for different inputs, and end-to-end performance including transfer, filtering, and verification. Supplement with hardware, compilation parameters, batch size, warm-up, number of repetitions, and original time. Provide device logs for Hopper and Blackwell separately. GPUs were not run this time.
 
-### 目前能直接改正的图表与行文
+### Charts and text that can be directly corrected at present
 
-| 位置 | 修改建议 |
+| Location | Suggested Modification |
 |---|---|
-| §2.1–2.3，L91、121 | 8 ms 包含 4 个 2 ms 子步，16 ms 包含 8 个，见[帧时钟](../../KartSim/client/src/vehicle/frame-clock.ts#L35)。1587 的 `stock` 3955.56、`pet800` 4755.56、诊断 `fittedGarage` 5340 分列。原 KSV 装备未唯一解码，写成有目录依据的候选配置。 |
-| §3，L160–162 | [Metal 实现](../../experiments/highway/native/sim1636.metal#L210) 的补偿展开含 8 次项，调用点在[转向角衰减](../../experiments/highway/native/sim1636.metal#L716)。删去未经核实的 “degree-6 minimax” 和“漂移衰减”。说明 `Math.fround` 的实际嵌套顺序。 |
-| 图 1，PDF p.6 | 第 4 框回到第 5 框的线压过第 6 框文字。把搜索循环和学生训练画成两条路径，分别标明 v66 与 WR01。仅入选者进入双复跑，图注写清各级筛选数量。 |
-| 图 2、表 3，pp.9–10 | 源图手写 24 个折点，当前目录内 70 份优化存档共 57 种整步成绩，56 种快于 WR00。版本号、严格改进次数、已在线认证的纪录次数分别统计。建议从清单自动画阶梯曲线，横轴优先用累计计算预算。R2 的 v6→v34 为 472 ms、59 步。文中的 480 ms、60 步要从 v5 起算。解释表中 `4*`。 |
-| 表 5，p.12 | 加入父方案、窗口、评测终点、预算、完成率和证据文件。将“局部慢了多少”“两圈净变化”“未完赛”分列。短段负结果不足以排除某种跑法的所有变体。 |
-| 表 7，p.15 | 逐格相加得到 L1 **45,630.08**、L2 **44,553.46** ms，差 **−1,076.62** ms。表底是整步 45,632、44,560 和 −1,072。分别列分段插值和整步，解释首尾门线残差。去掉发车两段，按表内绝对差 0.6–3.1 ms 统计为 **14/23**，L418 写成 17/23。末段长约 171.54 m。 |
-| §7 与附录 C | [本地兼容性检查](../../apps/training-lab/src/kartweb-export.mjs#L273)支持“符合本地导出条件”。若写线上验证及排名，补带日期的服务器回执和榜单快照。仅限制单步边沿数不能限制整份回放的成本。删去宽泛的安全保证，把验证协议与信任边界留在正文。 |
-| 附录 A、C | A 的标题承诺结构体布局，可补字段偏移和字节序，或删掉标题后半。C 目前是路径清单。增加版本、资源哈希、命令、预期输出与差异失败条件。补 L417 的 `cuda_resbeam1636` 及几何最短路求解材料，当前目录未找到相应独立实现。 |
+| §2.1–2.3, L91, 121 | 8 ms includes 4 2 ms substeps, 16 ms includes 8, see [frame clock](../../KartSim/client/src/vehicle/frame-clock.ts#L35). 1587's `stock` 3955.56, `pet800` 4755.56, diagnostic `fittedGarage` 5340 columns. Original KSV equipment not uniquely decoded, written as candidate configurations with directory basis. |
+| §3, L160–162 | [Metal implementation](../../experiments/highway/native/sim1636.metal#L210)'s compensation expansion includes 8 terms, call point at [steering angle decay](../../experiments/highway/native/sim1636.metal#L716). Remove unverified "degree-6 minimax" and "drift decay". Explain `Math.fround`'s actual nesting order. |
+| Figure 1, PDF p.6 | Frame 4 line to Frame 5 passes over Frame 6 text. Draw search loop and student training as two paths, labeled v66 and WR01 respectively. Only selected entrants proceed to double replay, caption clearly states number of participants at each screening level. |
+| Figure 2, Table 3, pp.9–10 | Source diagram has 24 handwritten waypoints, current directory contains 70 optimization archives with 57 distinct full-lap times, 56 faster than WR00. Version number, strict improvement count, and number of online certified records are counted separately. Suggest automatically plotting step curves from the list, with cumulative computation budget prioritized on the horizontal axis. R2's v6→v34 is 472 ms, 59 steps. The 480 ms, 60 steps in the text should be counted from v5. Explain `4*` in the table. |
+| Table 5, p.12 | Add parent scheme, window, evaluation endpoint, budget, completion rate, and evidence file. Separate columns for "local slowdown", "two-lap net change", and "did not finish". Short segment negative results are insufficient to rule out all variants of a particular run. |
+| Table 7, p.15 | Summing frame by frame yields L1 **45,630.08**, L2 **44,553.46** ms, difference **−1,076.62** ms. Table bottom shows full-lap 45,632, 44,560, and −1,072. List segment interpolation and full-lap separately, explain start/end gate residual. Excluding the two start segments, count based on absolute differences in the table of 0.6–3.1 ms as **14/23**, write L418 as 17/23. The last segment is approximately 171.54 m long. |
+| §7 and Appendix C | [Local compatibility check](../../apps/training-lab/src/kartweb-export.mjs#L273) supports "meets local export conditions". If online verification and ranking are written, include server receipts with dates and leaderboard snapshots. Limiting single-step edge count does not limit the cost of the entire replay. Remove broad safety assurances, keep verification protocol and trust boundary in the main text. |
+| Appendix A, C | A's title promises struct layout, can supplement field offsets and byte order, or remove the latter half of the title. C is currently a path list. Add version, resource hash, command, expected output, and differential failure conditions. Supplement L417's `cuda_resbeam1636` and geometric shortest path solving materials; the current directory did not find corresponding independent implementations. |
 
-## 三、建议改成一篇以验证和搜索为主的论文
+## III. Suggest changing to a paper focused on verification and search
 
-**备选标题**　*State-Aware Input Search and Deterministic Replay in Hybrid Racing*
+**Alternative Title** *State-Aware Input Search and Deterministic Replay in Hybrid Racing*
 
-**英文摘要示例**　下文采用本次核查的口径。采用新数字前应把复核协议、版本与数据一并归档。
+**English Abstract Example** The following adopts the scope of this verification. Before using new numbers, the review protocol, version, and data should be archived together.
 
 > Small changes to a racing input sequence can alter discrete boost and drift events thousands of steps later. We study how to improve such sequences while preserving replayability in an independent simulator. Our search combines checkpointed simulation, state-dependent rescheduling of input events, and progress-based pruning. On a two-lap KartSim course with a fixed stock vehicle, the best sequence reduced the recorded finish time from 90.984 to 90.192 seconds, a gain of 99 control steps, with six light wall contacts and no hard crashes or resets. Across 81 archived sequences, a C++ implementation matched the reference runtime’s positions and velocities at all 918,040 control-step boundaries. Collision counters differed on seven sequences. In a separate imitation study, both full-race students reproduced their respective teachers from the nominal start. Neither completed a clean run on the tested nonzero starting offsets. These results distinguish reproducibility of a fixed trajectory from recovery under perturbations.
 
-**正文安排**　用一张“前段快一帧、后段错过触发”的例图开篇。引言和最近邻工作 1 页，任务及验证协议 1 页，搜索方法 2 页，正确性和系统性能 1.5 页，消融和失败案例 2 页，学生泛化及局限 1 页，结论 0.5 页。将版本史、参数和完整扇区表移入附录。将 “zombie”、“suicide”、“landmine” 统一替换为漏触发、提前取消和冗余输入等可观察事件。
+**Body Arrangement** Start with a figure illustrating "front segment faster by one frame, rear segment missed trigger". Introduction and recent work 1 page, task and verification protocol 1 page, search method 2 pages, correctness and system performance 1.5 pages, ablation and failure cases 2 pages, student generalization and limitations 1 page, conclusion 0.5 pages. Move version history, parameters, and complete sector table to the appendix. Unify "zombie", "suicide", and "landmine" to observable events like missed trigger, premature cancellation, and redundant input.
 
-**相关工作**　[Go-Explore](https://www.nature.com/articles/s41586-020-03157-9) 适合与存档回返和接力搜索比较。[Brax](https://datasets-benchmarks-proceedings.neurips.cc/paper_files/paper/2021/hash/d1f491a404d6854880943e5c3cd9ca25-Abstract-round1.html) 可用于讨论批量物理仿真。建议补充 [TMInterface 的回放输入优化](https://donadigo.com/tminterface/param-config) 和[赛车线路与速度联合规划](https://arxiv.org/abs/1902.00606)，具体对比固定时刻变异、离散状态修复与终点复验。缺少等预算实验时，不宜对 RL、MPPI 和 CMA-ES 作普遍优劣判断。
+**Related Work** [Go-Explore](https://www.nature.com/articles/s41586-020-03157-9) is suitable for comparison with archive replay and relay search. [Brax](https://datasets-benchmarks-proceedings.neurips.cc/paper_files/paper/2021/hash/d1f491a404d6854880943e5c3cd9ca25-Abstract-round1.html) can be used to discuss batch physics simulation. Suggest supplementing with [Replay Input Optimization of TMInterface](https://donadigo.com/tminterface/param-config) and [Joint Planning of Racing Lines and Speeds](https://arxiv.org/abs/1902.00606), specifically comparing fixed-time mutation, discrete state correction, and endpoint verification. Without equivalent budget experiments, it is inappropriate to make general judgments about the superiority or inferiority of RL, MPPI, and CMA-ES.
 
-**版式与投稿**　16 页成稿中，正文到第 13 页。表 2 主体约 5.9 pt，图 2 部分标注约 4.4 pt。拆表，删除过长的末列，把字号空间留给数值。技术报告可保留当前自定义样式。若按 [NeurIPS 2026 Evaluations & Datasets 征稿说明](https://neurips.cc/Conferences/2026/CallForEvaluationsDatasets) 和[审稿规范](https://neurips.cc/Conferences/2026/EvaluationsDatasetsReviewerGuidelines)整理，需用官方格式，正文 9 页，核心可执行基准须可访问。将自制样式与正式会议模板区分开，删掉 [L75](original/neurips_2026.sty#L75) 预设的 proceedings 字样。若走评测路线，核心交付物应是带版本的回放集、跨实现一致性测试和未参与调参的鲁棒性协议。
+**Layout and Submission**	The 16-page manuscript concludes the main text on page 13. Table 2's body is approximately 5.9 pt, and Figure 2's annotations are about 4.4 pt. Split tables, remove the overly long last column, and allocate font size space to numerical values. Technical reports may retain their current custom styles. If organized according to [NeurIPS 2026 Submission Guidelines for Evaluations & Datasets](https://neurips.cc/Conferences/2026/CallForEvaluationsDatasets) and [Reviewing Standards](https://neurips.cc/Conferences/2026/EvaluationsDatasetsReviewerGuidelines), official formatting is required, with 9 pages for the main text, and core executable benchmarks must be accessible. Differentiate custom styles from the formal conference template and remove the "proceedings" text preset by [L75](original/neurips_2026.sty#L75). If pursuing the evaluation route, core deliverables should include a versioned replay set, cross-implementation consistency tests, and robustness protocols without hyperparameter tuning.
 
-**编译检查**　在独立临时目录使用 Tectonic 离线编译成功。L161–162 与 L218–219 有两处行宽溢出，约 4.49 pt 和 13.71 pt。把长参数和布尔条件分行。BibTeX 对 [`fuchs2021super`](original/references.bib#L129) 发出卷期警告，按[原论文](https://doi.org/10.1109/LRA.2021.3064284)改为 `@article` 和 `journal`。
+**Compilation Check** Successfully compiled offline using Tectonic in an independent temporary directory. Two line width overflows at L161–162 and L218–219, approximately 4.49 pt and 13.71 pt. Split long parameters and boolean conditions onto new lines. BibTeX issued volume/issue warnings for [`fuchs2021super`](original/references.bib#L129); change according to [original paper](https://doi.org/10.1109/LRA.2021.3064284) to `@article` and `journal`.
 
-## 四、复核范围
+## IV. Scope of Review
 
-核查使用本地 KartSim `c964a6e7`、Node v26.12.0、Apple Clang 21，车 1636 为原厂、速度档 7、8 ms、手动双喷，车 1587 为 pet800、16 ms、自动双喷。本次完成两套全程模型推理、81 份现有轨迹的 Node 与 C++ 复跑和部分主机函数对照。未重新训练网络、重做搜索、测试 Metal/CUDA 硬件或提交在线榜单。旧 60/68 维网络取存档配对报告。文中对全局最优性和未观测硬件的意见限于当前证据是否足以支撑相应命题。
+Verified using local KartSim `c964a6e7`, Node v26.12.0, Apple Clang 21. Car 1636 is stock, speed gear 7, 8 ms, manual double boost; Car 1587 is pet800, 16 ms, automatic double boost. Completed two sets of full-model inference, Node and C++ replays of 81 existing trajectories, and comparison of some host functions. Did not retrain networks, redo searches, test Metal/CUDA hardware, or submit to online leaderboards. Archived 60/68-dimensional networks are paired with reports. Opinions on global optimality and unobserved hardware in the text are limited to whether current evidence sufficiently supports the respective propositions.

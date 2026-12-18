@@ -7,7 +7,7 @@ import { atomicJson, readJson } from '../../../../apps/training-lab/src/storage.
 import { raceHighway, corners } from '../../core/highway-driving.mjs';
 
 const [refinementPath, livePath] = process.argv.slice(2);
-if (!refinementPath) throw Error('需要逐弯微调的结果文件');
+if (!refinementPath) throw Error('Requires per-corner fine-tuning result file');
 const dir = path.dirname(refinementPath),
   refinement = readJson(refinementPath);
 const live = readJson(livePath ?? path.join(dir, 'search.json'));
@@ -22,22 +22,22 @@ function register(name, plan) {
   const id = digest(plan);
   if (!selections.has(id)) selections.set(id, { name, id, plan });
 }
-register('持续搜索', original.plan);
-register('逐弯微调', other.plan);
+register('Continuous search', original.plan);
+register('per-corner fine-tuning', other.plan);
 register(
-  '只替换入选参数',
+  'replace selected parameters only',
   original.plan.map((g, i) => ({ ...g, ...refinement.trials[i].selected })),
 );
 register(
-  '替换入选弯段',
+  'replace selected corners',
   original.plan.map((g, i) => (refinement.trials[i].selected ? other.plan[i] : g)),
 );
 register(
-  '第一圈采用微调',
+  'first lap fine-tuning',
   original.plan.map((g, i) => (i < corners.length ? other.plan[i] : g)),
 );
 register(
-  '第二圈采用微调',
+  'second lap fine-tuning',
   original.plan.map((g, i) => (i >= corners.length ? other.plan[i] : g)),
 );
 const median = (xs) => xs.toSorted((a, b) => a - b)[Math.floor(xs.length / 2)];

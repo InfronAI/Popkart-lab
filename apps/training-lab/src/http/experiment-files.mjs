@@ -17,11 +17,11 @@ function experimentTag(relative) {
 async function loadExperimentReplay(res, url, projectHistory, resultsDirectory) {
   const relative = url.searchParams.get('file');
   const result = await experimentFile(dataDirectory(), projectHistory, relative, resultsDirectory);
-  if (!result || result.children) { json(res, { error: '实验回放文件不存在' }, 404); return null; }
-  if (!result.file.endsWith('.json')) { json(res, { error: '该文件不是回放 JSON' }, 400); return null; }
+  if (!result || result.children) { json(res, { error: 'Replay file not found' }, 404); return null; }
+  if (!result.file.endsWith('.json')) { json(res, { error: 'This file is not a replay JSON' }, 400); return null; }
   let replay;
   try { replay = JSON.parse(readFileSync(result.file, 'utf8')); }
-  catch { json(res, { error: '无法解析回放 JSON 文件' }, 400); return null; }
+  catch { json(res, { error: 'Cannot parse replay JSON file' }, 400); return null; }
   return { relative, replay };
 }
 
@@ -59,7 +59,7 @@ export async function serveExperimentTrajectory(res, url, projectHistory, result
 export async function serveExperimentFile(res, url, projectHistory, resultsDirectory) {
   const relative = url.searchParams.get('file');
   const result = await experimentFile(dataDirectory(), projectHistory, relative, resultsDirectory);
-  if (!result) return json(res, { error: '记录不存在' }, 404);
+  if (!result) return json(res, { error: 'Record not found' }, 404);
 
   if (result.children) {
     const links = result.children.map(child => {
@@ -68,8 +68,8 @@ export async function serveExperimentFile(res, url, projectHistory, resultsDirec
         escapeHtml(child.name) + (child.dir ? '/' : '') + '</a></li>';
     });
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    return res.end('<!doctype html><html lang="zh-CN"><meta charset="utf-8">' +
-      '<meta name="viewport" content="width=device-width, initial-scale=1"><title>实验记录</title>' +
+    return res.end('<!doctype html><html lang="en-US"><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Experiment Log</title>' +
       '<h1>' + escapeHtml(relative) + '</h1><ul>' + links.join('') + '</ul></html>');
   }
 

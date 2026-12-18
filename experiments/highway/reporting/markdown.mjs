@@ -3,48 +3,48 @@ const sec = (ms) => (ms / 1000).toFixed(3);
 export function reviewMarkdown(report, poseCount, keyFile) {
   const { id, replayId, row, paired, sectors } = report;
   const offset = row.offset;
-  const startName = offset ? '发车偏移 ' + (offset > 0 ? '+' : '') + offset + ' 米' : '中央起点';
+  const startName = offset ? 'Start Offset ' + (offset > 0 ? '+' : '') + offset + ' m' : 'Center Start';
   const link = (t) => 'http://127.0.0.1:8790/drive.html?evolution=' + replayId + '&at=' + t;
   return [
-    '# 城镇高速逐弯跑法',
+    '# Village Highway Corner-by-Corner Run',
     '',
-    '第 ' +
+    'Lap ' +
       report.generation +
-      (report.parent ? ' 代模型逐弯复测后的组合 `' : ' 代冻结组合 `') +
+      (report.parent ? ' Combined after rollout re-test of model `' : ' Frozen combination `') +
       id +
-      '`。疾影从发车格按原生键盘规则连续跑两圈。' + startName + '用时 ' +
+      '`Shadow Xun runs two laps from start gate by native keyboard rules.' + startName + 'Time ' +
       sec(row.timeMs) +
-      ' 秒，碰撞 ' +
+      ' sec, Collisions ' +
       row.collisions +
-      ' 次。[播放完整回放](' +
+      ' [Play Full Replay](' +
       link(0) +
       ')',
     '',
-    '## 同起点两圈复验',
+    '## Two-Lap Re-test from Same Start',
     '',
-    '| 发车偏移（米） | 组合用时（秒） | 碰撞 | 同组合关闭 EX（秒） | 上一轮直接接管拖漂（秒） | 上一轮准备入弯 Link（秒） |',
+    '| Start Offset (m) | Combined Time (sec) | Collisions | Same Combo EX Off (sec) | Previous Direct Drift Control (sec) | Previous Entry Link Prep (sec) |',
     '|---:|---:|---:|---:|---:|---:|',
     ...paired.map(
       ({ row: r, withoutExMs: x, withoutExCompleted: done, directDragMs: d, approachLinkMs: a }) =>
         '| ' +
         [
           r.offset,
-          r.completed ? sec(r.timeMs) : '未完赛',
+          r.completed ? sec(r.timeMs) : 'Not finished',
           r.collisions,
-          done ? sec(x) : '未完赛',
+          done ? sec(x) : 'Not finished',
           sec(d),
           sec(a),
         ].join(' | ') +
         ' |',
     ),
     '',
-    '五个复验偏移均独立于搜索使用的三个调参起点和五个常规复验起点。两份历史策略均冻结种子 42 的权重。',
+    'The five re-test offsets are independent of the three tuning starts and five regular re-test starts used for search. Both historical strategies freeze weights for seed 42.',
     '',
-    '## ' + startName + '逐弯操作',
+    '## ' + startName + 'Corner-by-Corner Operation',
     '',
-    '每行从该弯的进弯准备区开始计时。用时差以同起点、相同分段的初始抓地控制器为参照。漂移数和小喷数来自物理引擎。',
+    'Each row times from the entry preparation zone of that corner. Time difference is referenced against the initial grip controller from the same start and same segment. Drift count and mini-boost count are from the physics engine.',
     '',
-    '| 圈 | 弯段 | 配置手法 | 进入 → 驶出（km/h） | 用时（秒） | 用时差（秒） | 制动（毫秒） | 起漂 / 小喷 | 扣罐 | 碰撞 |',
+    '| Lap | Corner Segment | Setup Method | Entry → Exit (km/h) | Time (sec) | Time Diff (sec) | Braking (ms) | Drift Init / Mini-Boost | Nitro Drain | Collisions |',
     '|---:|---|---|---:|---:|---:|---:|---:|---:|---:|',
     ...sectors.map(
       (s) =>
@@ -64,9 +64,9 @@ export function reviewMarkdown(report, poseCount, keyFile) {
         ' |',
     ),
     '',
-    startName + '的 ' +
+    startName + 'of ' +
       poseCount +
-      ' 个姿态、全部按键、起漂、小喷和库存事件均由保存的原生按键重新复现。[逐场数据和控制参数](report.json) · [按键文件](' + keyFile + ')',
+      ' poses, all keys, drift initiations, mini-boosts, and stock events are reproduced by saved native keys. [Per-Race Data and Control Parameters](report.json) · [Key File](' + keyFile + ')',
     '',
   ].join('\n');
 }

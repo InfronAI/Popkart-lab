@@ -17,8 +17,8 @@ const bindings = { ArrowUp: 1, KeyW: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 4, Key
   ArrowRight: 8, KeyD: 8, ShiftLeft: 16, ShiftRight: 16, ControlLeft: 32, ControlRight: 32, Space: 64, KeyX: 64 };
 const keys = new Map(), buttons = [...document.querySelectorAll('[data-bit]')];
 const stockLabels = document.querySelectorAll('.stock-ready');
-const modes = { idle: '准备起跑', loading: '加载中', grid: '按 ↑ 或点油门发车', driving: '● 正在录像', paused: '已暂停录像', saving: '保存中',
-  replay: '示范回放', playing: '正在回放', exporting: '正在导出视频' };
+const modes = { idle: 'Prepare for start', loading: 'Loading', grid: 'Press ↑ or tap throttle to start', driving: '● Recording', paused: 'Recording paused', saving: 'Saving',
+  replay: 'Demo replay', playing: 'Replaying', exporting: 'Exporting video' };
 let tracks = [], mode = 'loading', meta, run, ticks = 0, queue = [], flight, mark = 0;
 let pendingPress = 0, pendingMasks = [];
 let clock = 0, previousPaint, drawn, snapshotAt = 0, frameRequest, recorder, videoUrl;
@@ -79,16 +79,16 @@ function paintChargeReview(t) {
   const [, sourcePct, , sourceStock] = rows[index];
   const [, physicsPct, physicsStock] = physicsRows[atTime(physicsRows, ms)];
   ctx.fillStyle = '#fff'; ctx.fillRect(x(ms) - 1, 6, 2, bottom - 2);
-  const reading = (pct, stock) => (pct ?? '—') + '% · 库存 ' + (stock ?? '—');
-  $('charge-source').textContent = '原片表显 ' + reading(sourcePct, sourceStock);
-  $('charge-physical').textContent = (baselineRows ? shownComparison.view.label + ' ' : '复跑内部 ') + reading(physicsPct, physicsStock);
+  const reading = (pct, stock) => (pct ?? '—') + '% · Stock ' + (stock ?? '—');
+  $('charge-source').textContent = 'Original clip display ' + reading(sourcePct, sourceStock);
+  $('charge-physical').textContent = (baselineRows ? shownComparison.view.label + ' ' : 'Replay internal ') + reading(physicsPct, physicsStock);
   if (baselineRows) {
     const [, pct, stock] = baselineRows[atTime(baselineRows, ms)];
     $('charge-tap').textContent = shownComparison.view.priorLabel + ' ' + reading(pct, stock);
   }
-  $('charge-time').textContent = (ms / 1000).toFixed(3) + ' 秒';
+  $('charge-time').textContent = (ms / 1000).toFixed(3) + ' s';
   $('charge-frame').value = index;
-  $('charge-frame').setAttribute('aria-valuetext', '原片 ' + secondsLabel(rows[index][0]) + '，' + $('charge-source').textContent);
+  $('charge-frame').setAttribute('aria-valuetext', 'Original clip ' + secondsLabel(rows[index][0]) + ', ' + $('charge-source').textContent);
 }
 $('charge-frame').oninput = () => pauseAt(shownComparison.openingCharge.rows[+$('charge-frame').value][0]);
 $('jump-source-gain').onclick = () => pauseAt(shownComparison.openingCharge.firstGain);
@@ -100,7 +100,7 @@ chargeCanvas.onclick = event => {
   pauseAt(rows[nearest][0]);
 };
 $('physics-comparison').addEventListener('toggle', () => schedulePaint());
-const secondsLabel = ms => (ms / 1000).toFixed(3) + ' 秒';
+const secondsLabel = ms => (ms / 1000).toFixed(3) + ' s';
 function positionAtTime(rows, t) {
   const i = Math.max(0, atTime(rows, t)), a = rows[i], b = rows[i + 1] ?? a;
   const u = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0] || 1)));
@@ -153,16 +153,16 @@ function paintBend(t) {
     positionAtTime(driven, prior), actual);
   $('bend-motion').hidden = !motion;
   if (motion) {
-    const direction = Math.abs(motion.angleDeg) < 0.05 ? '同向' : motion.angleDeg < 0 ? '向左' : '向右';
-    $('bend-motion').textContent = '过去 0.133 秒 · 相对原片同期走向，复跑' + direction + ' ' +
-      Math.abs(motion.angleDeg).toFixed(1) + '°，横向速度 ' + Math.abs(motion.lateralMps).toFixed(1) + ' 米/秒。';
+    const direction = Math.abs(motion.angleDeg) < 0.05 ? 'Same direction' : motion.angleDeg < 0 ? 'Left' : 'Right';
+    $('bend-motion').textContent = 'Past 0.133 sec · Relative to original clip timing, replay' + direction + ' ' +
+      Math.abs(motion.angleDeg).toFixed(1) + '°, lateral velocity ' + Math.abs(motion.lateralMps).toFixed(1) + ' m/s.';
   }
   $('bend-frame').value = atTime(source, ms);
   $('bend-time').textContent = outside ? secondsLabel(start) + ' – ' + secondsLabel(end) : secondsLabel(ms);
-  $('bend-distances').textContent = outside ? '拖动滑块可定位到首弯。' :
-    '同期车位相距 ' + Math.hypot(actual[1] - measured[1], actual[2] - measured[2]).toFixed(1) + ' 米 · ' +
-    (closest && !closest.outside ? '至标定走线最近 ' + closest.distance.toFixed(1) + ' 米' +
-      (closest.distance < .05 ? '' : closest.side < 0 ? '（左侧）' : '（右侧）') : '复跑车位超出本段标定范围');
+  $('bend-distances').textContent = outside ? 'Drag slider to position at first turn.' :
+    'Synchronous car position difference ' + Math.hypot(actual[1] - measured[1], actual[2] - measured[2]).toFixed(1) + ' m · ' +
+    (closest && !closest.outside ? 'Closest to calibration line ' + closest.distance.toFixed(1) + ' m' +
+      (closest.distance < .05 ? '' : closest.side < 0 ? '(Left)' : '(Right)') : 'Replay car position outside this segment’s calibration range');
 }
 $('bend-frame').oninput = () => pauseAt(shownComparison.bend.source[+$('bend-frame').value][0]);
 
@@ -185,50 +185,50 @@ function showPhysicsComparison(reference, physics) {
   if (shift) {
     const gain = physics.stockEvents.gains[0], use = physics.stockEvents.releases[0];
     const sourceGain = reference.videoCues.stockGains[0], sourceUse = reference.videoCues.nitro[0]?.[0];
-    const timing = ms => Number.isFinite(ms) ? secondsLabel(ms) : '未记录';
-    $('shift-times').textContent = '首次入库在原片的 ' + timing(sourceGain) + '，实验 ' + timing(gain) +
-      '。首次放氮在原片的 ' + timing(sourceUse) + '，实验 ' + timing(use) + '。';
+    const timing = ms => Number.isFinite(ms) ? secondsLabel(ms) : 'Not recorded';
+    $('shift-times').textContent = 'First entry into pit in original clip at ' + timing(sourceGain) + ', experiment ' + timing(gain) +
+      'First nitro release in original clip at ' + timing(sourceUse) + ', experiment ' + timing(use) + '.';
     const other = new Map(baseline.controls.driftStarts.map(event => [event.timeMs, event]));
     const divergence = physics.controls.driftStarts.find(event => event.timeMs < sourceUse && event.direction === other.get(event.timeMs)?.direction &&
       event.outcome !== other.get(event.timeMs).outcome);
     $('jump-shift-difference').hidden = !divergence && !second;
     if (divergence) {
-      $('jump-shift-difference').textContent = secondsLabel(divergence.timeMs) + ' 起漂判定';
+      $('jump-shift-difference').textContent = secondsLabel(divergence.timeMs) + ' Drift initiation judgment';
       $('jump-shift-difference').onclick = () => pauseAt(divergence.timeMs);
-      $('shift-times').textContent += ' 在 ' + secondsLabel(divergence.timeMs) + '，' + view.priorLabel + '组' +
-        driftOutcome(other.get(divergence.timeMs)) + '，' + view.label + '组' + driftOutcome(divergence) + '。';
+      $('shift-times').textContent += ' Within ' + secondsLabel(divergence.timeMs) + ', ' + view.priorLabel + 'Group' +
+        driftOutcome(other.get(divergence.timeMs)) + ', ' + view.label + 'Group' + driftOutcome(divergence) + '.';
     }
     const sourceShorts = driveEffectRanges(reference).shortBoosts.filter(([start]) => start < sourceUse);
     const physicalShorts = driveEffectRanges(physics).shortBoosts.filter(([start]) => start < sourceUse);
-    $('shift-times').textContent += ' 原片首次放氮前可见 ' + sourceShorts.length + ' 次小喷，实验触发 ' + physicalShorts.length + ' 次。';
+    $('shift-times').textContent += ' Visible before original clip first nitro release ' + sourceShorts.length + ' mini-boosts, experiment triggered ' + physicalShorts.length + ' times.';
     $('jump-shift-short').hidden = sourceShorts.length < 2;
     if (sourceShorts.length >= 2) $('jump-shift-short').onclick = () => pauseAt(sourceShorts[1][0]);
-    $('jump-shift-input').textContent = second ? '定位提前松开 Shift' : '定位提前起漂';
+    $('jump-shift-input').textContent = second ? 'Positioned throttle release Shift early' : 'LOCATE EARLY DRIFT';
     $('jump-shift-input').onclick = () => pauseAt(second?.releaseMs ?? shift.inputMs);
     if (second) {
-      $('jump-shift-difference').textContent = '定位第二次补油';
+      $('jump-shift-difference').textContent = 'Positioned second throttle input';
       $('jump-shift-difference').onclick = () => pauseAt(second.tapMs);
-      if (physicalShorts[1]) $('shift-times').textContent += ' 第二次小喷从 ' + secondsLabel(physicalShorts[1][0]) +
-        '至 ' + secondsLabel(physicalShorts[1][1]) + '。';
+      if (physicalShorts[1]) $('shift-times').textContent += ' Second mini-boost from ' + secondsLabel(physicalShorts[1][0]) +
+        'to ' + secondsLabel(physicalShorts[1][1]) + '.';
     }
     const exit = physics.controls.firstDriftRelease;
     if (exit) {
-      $('jump-shift-input').textContent = '定位首次收漂 · ' + secondsLabel(exit.inputMs);
+      $('jump-shift-input').textContent = 'Positioned drift release · ' + secondsLabel(exit.inputMs);
       $('jump-shift-input').onclick = () => pauseAt(exit.inputMs);
       const previous = baseline.controls.secondTapState, current = physics.controls.secondTapState;
       if (previous && current && previous.forwardMps > 0 && current.forwardMps > 0) {
         const table = $('exit-state');
         table.tHead.rows[0].cells[1].textContent = view.priorLabel;
         table.tHead.rows[0].cells[2].textContent = view.label;
-        table.caption.textContent = '第二次补油前 · ' + secondsLabel(current.timeMs);
+        table.caption.textContent = 'Before second throttle input · ' + secondsLabel(current.timeMs);
         const body = table.tBodies[0];
         body.replaceChildren();
         for (const [label, format] of [
-          ['前向速度（m/s）', s => s.forwardMps.toFixed(2)],
-          ['横向速度（m/s）', s => s.lateralMps.toFixed(2)],
-          ['横向 / 前向速度（绝对值）', s => Math.abs(s.lateralMps / s.forwardMps).toFixed(3)],
-          ['侧滑判定', s => s.slipDrift ? '持续' : '已退出'],
-          ['小喷窗口', s => s.windowOpen ? '已打开' : '尚未打开'],
+          ['Forward velocity (m/s)', s => s.forwardMps.toFixed(2)],
+          ['Lateral velocity (m/s)', s => s.lateralMps.toFixed(2)],
+          ['Lateral / Forward velocity (absolute value)', s => Math.abs(s.lateralMps / s.forwardMps).toFixed(3)],
+          ['Skid judgment', s => s.slipDrift ? 'Duration' : 'Exited'],
+          ['Mini-boost window', s => s.windowOpen ? 'Opened' : 'Not yet opened'],
         ]) {
           const row = body.insertRow(), heading = document.createElement('th');
           heading.scope = 'row'; heading.textContent = label; row.append(heading);
@@ -245,7 +245,7 @@ function showPhysicsComparison(reference, physics) {
   const impact = physics.collisionSounds?.[0]?.[0];
   $('jump-impact').hidden = !Number.isFinite(impact);
   if (Number.isFinite(impact)) {
-    $('jump-impact').textContent = '定位首次碰撞声 · ' + secondsLabel(impact);
+    $('jump-impact').textContent = 'Positioned first collision sound · ' + secondsLabel(impact);
     $('jump-impact').onclick = () => pauseAt(impact);
   }
   const starts = physics.controls?.driftStarts;
@@ -256,11 +256,11 @@ function showPhysicsComparison(reference, physics) {
     $('charge-frame').max = stats.openingCharge.rows.length - 1;
     $('jump-source-gain').hidden = stats.openingCharge.firstGain === null;
   }
-  const speedError = (sum, count) => count ? (sum / count).toFixed(1) + ' km/h（' + count + ' 帧）' : '无对应车速记录';
+  const speedError = (sum, count) => count ? (sum / count).toFixed(1) + ' km/h (' + count + ' frame)' : 'No corresponding car speed record';
   $('start-speed-error').textContent = speedError(stats.startError, stats.startCount);
   $('speed-error').textContent = speedError(stats.error, stats.count);
-  $('stock-agreement').textContent = stats.stockCount ? stats.sameStock + ' / ' + stats.stockCount + ' 帧' : '无对应库存记录';
-  $('use-differences').textContent = stats.paired ? stats.differences.length + ' / ' + stats.paired + ' 次 Ctrl' : '无对应按键记录';
+  $('stock-agreement').textContent = stats.stockCount ? stats.sameStock + ' / ' + stats.stockCount + ' Frames' : 'No corresponding stock record';
+  $('use-differences').textContent = stats.paired ? stats.differences.length + ' / ' + stats.paired + ' Ctrl presses' : 'No corresponding key press record';
   $('jump-difference').hidden = !stats.differences.length;
 }
 $('jump-drift-cooldown').onclick = () => {
@@ -326,7 +326,7 @@ async function api(path, data) {
   const res = await fetch('./api/' + path, data === undefined ? {} : { method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Kart-AI': '1' }, body: JSON.stringify(data) });
   const result = await res.json();
-  if (!res.ok) throw Error(result.error || '请求失败 ' + res.status);
+  if (!res.ok) throw Error(result.error || 'Request Failed ' + res.status);
   return result;
 }
 const endpoint = (action = '') => 'drives/' + meta.id + (action ? '/' + action : '');
@@ -388,7 +388,7 @@ function playSource() {
   original.playbackRate = replayRate;
   original.play().catch(error => {
     if (!comparing || mode !== 'playing' || error.name === 'AbortError' || original.error) return;
-    setMode('replay'); msg('原片播放已暂停，请点「播放示范」继续。');
+    setMode('replay'); msg('Original clip playback paused. Tap ”Play Demo” to continue.');
   });
 }
 // Match the original video's crop with an off-centre projection in the 3D view.
@@ -424,7 +424,7 @@ original.addEventListener('ended', () => {
 });
 original.addEventListener('error', () => {
   if (!comparing || !original.error) return;
-  setComparison(false); msg('原片加载失败。可以继续看三维回放，或点「观看原声实录」打开视频。');
+  setComparison(false); msg('Original clip failed to load. You can continue watching the 3D replay, or tap ”Watch Original Recording” to open the video.');
 });
 $('compare').onclick = () => {
   if (mode === 'playing') readSourceClock();
@@ -437,7 +437,7 @@ function setMode(next) {
   const reference = playing && run?.controls?.source === 'video-hud';
   const showCues = playing && mode !== 'exporting';
   if (!showCues) { clearClip(); setRearDetail(false); }
-  document.querySelector('.drive-title h1').textContent = playing ? '示范回放' : '试玩并录像';
+  document.querySelector('.drive-title h1').textContent = playing ? 'Demo replay' : 'Drive and record a demo';
   document.querySelector('.drive-title p').hidden = playing;
   if (comparing) {
     if (!reference || !showCues) setComparison(false);
@@ -454,52 +454,52 @@ function setMode(next) {
   $('model-option').hidden = !run?.physicsComparison?.hasModelPhysics;
   $('exit-option').hidden = !run?.physicsComparison?.firstDriftRelease;
   $('transform-option').hidden = !run?.physicsComparison?.hasTransformRun;
-  $('play-opening').textContent = displayRun()?.transformSlots ? '播放开局对照' : '播放开局连喷';
+  $('play-opening').textContent = displayRun()?.transformSlots ? 'Play start comparison' : 'Play next drift';
   $('two-short-option').hidden = !run?.physicsComparison?.secondShort;
   $('shift-option').hidden = !run?.physicsComparison?.earlyShift;
   $('throttle-option').hidden = !Number.isFinite(run?.physicsComparison?.throttleTapMs);
   const tapTime = displayRun()?.controls?.throttleTapMs;
   $('baseline-speed').hidden = $('throttle-note').hidden = !Number.isFinite(tapTime);
   if (Number.isFinite(tapTime)) $('throttle-note').textContent =
-    '实验在 ' + (tapTime / 1000).toFixed(3) + ' 秒额外松开再按下油门，两次指令发生在同一物理步。该短按是为验证小喷而加入的假设输入。';
+    'Experiment at ' + (tapTime / 1000).toFixed(3) + ' sec, throttle released and pressed again. Both inputs occurred in the same physical step. This short press is a hypothetical input added to verify mini-boost.';
   const shift = displayRun()?.controls?.earlyShift;
-  if (shift) $('throttle-note').textContent += ' 原片在 ' + secondsLabel(shift.sourceMs) + '首次小喷时亮起 Shift。本实验把这次起漂从 ' +
-    secondsLabel(shift.baselineMs) + '提前到 ' + secondsLabel(shift.inputMs) + '，在补按油门后执行。';
+  if (shift) $('throttle-note').textContent += ' Original clip at ' + secondsLabel(shift.sourceMs) + 'lights up Shift during first mini-boost. This experiment moves the drift initiation from ' +
+    secondsLabel(shift.baselineMs) + 'to ' + secondsLabel(shift.inputMs) + ', executed after re-pressing throttle.';
   const second = displayRun()?.controls?.secondShort;
-  if (second) $('throttle-note').textContent += ' 第二次小喷实验假设在 ' + secondsLabel(second.releaseMs) +
-    '松开 Shift（原片 ' + secondsLabel(second.releaseSourceMs) + '已松开），在 ' + secondsLabel(second.tapMs) + '再次松开并按下油门。';
+  if (second) $('throttle-note').textContent += ' Second mini-boost experiment hypothesizes Shift release at ' + secondsLabel(second.releaseMs) +
+    '(original clip ' + secondsLabel(second.releaseSourceMs) + 'released), with throttle release and press at ' + secondsLabel(second.tapMs) + '.';
   const exit = displayRun()?.controls?.firstDriftRelease;
   const model = displayRun()?.signature?.vehiclePhysics;
   if (model) {
     const size = model.dimensions;
-    $('throttle-note').textContent += ' 本组与提前收漂组逐步按键一致。碰撞半宽 ' + size.rawHalfWidth.toFixed(3) +
-      ' 米、半长 ' + size.rawHalfLength.toFixed(3) + ' 米，轮位与自动充能门槛也取自车型资源。';
-  } else if (exit) $('throttle-note').textContent += ' 原片在 ' + secondsLabel(exit.heldMs) + '仍按着 Shift，在 ' +
-    secondsLabel(exit.sourceMs) + '已松开。两组均使用车身变形反馈，本组假设首次松开 Shift 的输入从 ' +
-    secondsLabel(exit.baselineMs) + '提前到 ' + secondsLabel(exit.inputMs) + '。';
+    $('throttle-note').textContent += ' This group matches the gradual key presses of the early drift release group. Collision width ' + size.rawHalfWidth.toFixed(3) +
+      ' m, length ' + size.rawHalfLength.toFixed(3) + ' m. Wheel position and auto-charge gate also taken from vehicle resources.';
+  } else if (exit) $('throttle-note').textContent += ' Original clip at ' + secondsLabel(exit.heldMs) + 'Shift still held, released at ' +
+    secondsLabel(exit.sourceMs) + 'Both groups use car deformation feedback. This group hypothesizes the first Shift release input from ' +
+    secondsLabel(exit.baselineMs) + 'to ' + secondsLabel(exit.inputMs) + '.';
   else if (displayRun()?.controls?.source === 'video-hud-transform-experiment')
-    $('throttle-note').textContent += ' 本组使用相同按键，车型变形状态逐步回传给物理引擎。';
-  $('start-rule').textContent = displayRun()?.startBoosterWindow ? '在发车窗口按客户端规则判定油门，' : '关闭起步喷射，';
-  $('sim-caption').textContent = physics ? $('replay-view').selectedOptions[0].textContent : '三维重建';
+    $('throttle-note').textContent += ' This group uses the same key presses. Vehicle deformation state is gradually fed back to the physics engine.';
+  $('start-rule').textContent = displayRun()?.startBoosterWindow ? 'Throttle judged by client rules at start window,' : 'disable start boost,';
+  $('sim-caption').textContent = physics ? $('replay-view').selectedOptions[0].textContent : '3D RECONSTRUCTION';
   $('reference-note').hidden = !reference || physics;
   $('paint-note').hidden = run?.appearance?.paintId !== 1;
   $('line-note').textContent = run?.reviewSegments?.length
-    ? '「路段对照」可并排查看原片和按街景、路面标线估算的走线。'
+    ? '”Segment Comparison” allows side-by-side viewing of original clip and line estimated from street view and road markings.'
     : run?.videoTiming?.handoffRoadAlignment
-    ? '开局、连续放氮的护栏弯道和第一圈冲线处按原片路面标线估算横移，其余走线按中心线估算。'
+    ? 'At start, guardrail turns with continuous nitro, and finish line of the first lap, lateral movement is estimated from original road markings. Other lines are estimated from the center line.'
     : run?.videoTiming?.lapCrossingAlignment
-    ? '开局与第一圈冲线前后的直道按原片车道线估算横移和镜头朝向，其余走线按中心线估算。'
-    : run?.videoTiming?.openingLaneAlignment ? '开局直道按原片车道线估算横移和镜头朝向，后续走线按中心线估算。' : '走线按中心线估算。';
+    ? 'Estimate lateral shift and camera orientation for straight sections before and after the start and first lap finish based on original footage lane lines, and for other lines based on center lines.'
+    : run?.videoTiming?.openingLaneAlignment ? 'Estimate lateral shift and camera orientation for the starting straight based on original footage lane lines, and for subsequent lines based on center lines.' : 'LINE ESTIMATED BY CENTERLINE.';
   $('alignment-note').hidden = !run?.videoTiming?.openingWheelAlignment;
   $('alignment-note').textContent = run?.videoTiming?.handoffCameraAlignment
-    ? '开局车身朝向按车轮和喷口估算。第 5 至 6 罐交接处，跟车镜头按粉色尾迹方向估算，车身朝向按喷口和尾焰估算。'
+    ? 'Estimate car orientation at start based on wheels and boost nozzle. At the transition between the 5th and 6th nitro tanks, estimate following camera based on pink trail direction, and car orientation based on boost nozzle and flame.'
     : run?.videoTiming?.bendExhaustAlignment
-    ? '开局按原片车轮位置估算车身朝向，随后的弯道按两侧喷口的位置估算。'
-    : '开局直道的车身朝向按原片车轮位置估算。';
+    ? 'Estimate car orientation at start based on original footage wheel position, and for subsequent turns based on the position of the side boost nozzles.'
+    : 'CAR ORIENTATION ON START STRAIGHT ESTIMATED BY ORIGINAL WHEEL POSITION.';
   $('dual-audio-note').hidden = !run?.videoTiming?.audioMatchedDualBoosts;
   $('dual-audio-note').textContent = run?.tailLampStates
-    ? '小喷和双重加速按原声音效定位，粉红尾迹按画面单独计时。'
-    : '双重加速的准备和点火按原片音效定位。';
+    ? 'Locate mini-boost and double boosts by original sound effects, and time pink trails separately by visual.'
+    : 'PREPARATION AND IGNITION OF DUAL ACCELERATION LOCATED BY ORIGINAL SOUND EFFECTS.';
   $('charge-note').hidden = !run?.columns?.includes('displayChargePct');
   $('cue-jumps').hidden = !showCues;
   $('compare').hidden = !reference;
@@ -513,7 +513,7 @@ function setMode(next) {
   if (!showCues && $('pause').parentElement === $('cue-jumps')) $('start').after($('pause'));
   $('pause').classList.toggle('primary', !!showCues);
   $('start').classList.toggle('primary', !showCues);
-  $('video').textContent = physics ? '导出物理复跑' : reference ? '导出三维视频' : '导出视频';
+  $('video').textContent = physics ? 'Export physics replay' : reference ? 'Export 3D video' : 'EXPORT VIDEO';
   $('jump-drift').disabled = !showCues || !motionEvents('drifts').length;
   $('jump-short').hidden = !showCues || !motionEvents('shortBoosts').length;
   $('jump-stock').disabled = !showCues || !motionEvents('stockGains').length;
@@ -521,9 +521,9 @@ function setMode(next) {
   $('status').textContent = modes[next]; $('status').dataset.mode = mode;
   $('start').hidden = recording() || mode === 'saving' || mode === 'exporting';
   $('start').disabled = loading || !selected();
-  $('start').textContent = playing ? '重新试玩并录像' : '开始试玩并录像';
+  $('start').textContent = playing ? 'Replay and record' : 'Drive and record';
   $('pause').hidden = mode === 'grid' || !recording() && !playing;
-  $('pause').textContent = mode === 'exporting' ? '取消导出' : mode === 'paused' ? '继续驾驶' : mode === 'replay' ? '播放示范' : '暂停';
+  $('pause').textContent = mode === 'exporting' ? 'Cancel export' : mode === 'paused' ? 'Continue driving' : mode === 'replay' ? 'Play demonstration' : 'PAUSE';
   $('finish').hidden = !recording();
   $('video').hidden = !playing || mode === 'exporting' || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream;
   $('export-sound-label').hidden = $('video').hidden;
@@ -544,11 +544,11 @@ function linkReplayMoments(replay) {
   const window = e.window ?? replay.shortBoostWindow?.find(([t, open]) => open && t >= decision?.ms)?.[0];
   const request = replay.controls.driftStarts.find(d => d.timeMs === e.second);
   return [
-    [window, '首个小喷窗口打开'],
-    [e.second, request ? '二漂请求 · ' + driftOutcome(request) : '第二次起漂请求'],
-    [e.release, '二漂松开 Shift'],
-    [e.counter, '向左反打'],
-    ...e.boosts.map((t, i) => [t, '第 ' + (i + 1) + ' 次有效小喷']),
+    [window, 'First mini-boost window open'],
+    [e.second, request ? 'Second drift request · ' + driftOutcome(request) : 'Second drift initiation request'],
+    [e.release, 'Second drift release Shift'],
+    [e.counter, 'Counter-steer left'],
+    ...e.boosts.map((t, i) => [t, 'Lap ' + (i + 1) + ' Second effective mini-boost']),
   ].filter(([t]) => Number.isFinite(t)).sort((a, b) => a[0] - b[0]);
 }
 function paintCornerDecision(replay, ms) {
@@ -557,73 +557,73 @@ function paintCornerDecision(replay, ms) {
   if (picked === lastCornerDecision && picked && (picked.phase < 3 || picked.phase === 6)) return;
   lastCornerDecision = picked;
   if (!picked) {
-    $('corner-choice').textContent = '尚未到达入弯决策点';
+    $('corner-choice').textContent = 'Not yet at corner entry decision point';
     $('corner-observation').textContent = '';
     return;
   }
   if (picked.phase === 6) {
-    $('corner-choice').textContent = '第 ' + picked.lap + ' 圈 · ' + picked.name + ' · ' + picked.technique;
-    $('corner-observation').textContent = '本段实跑 ' + secondsLabel(picked.duration) + ' · 车速 ' +
-      picked.speed.toFixed(0) + ' → ' + picked.exitSpeed.toFixed(0) + ' km/h · 制动 ' +
-      picked.braking + ' 毫秒 · 有效起漂 ' + picked.drifts + ' 次 · 小喷 ' + picked.sprays +
-      ' 次 · 放氮 ' + picked.nitro + ' 次 · 碰撞 ' + picked.contacts + ' 次';
+    $('corner-choice').textContent = 'Lap ' + picked.lap + ' · ' + picked.name + ' · ' + picked.technique;
+    $('corner-observation').textContent = 'This segment actual run ' + secondsLabel(picked.duration) + ' · Speed ' +
+      picked.speed.toFixed(0) + ' → ' + picked.exitSpeed.toFixed(0) + ' km/h · Braking ' +
+      picked.braking + ' ms · Effective drifts ' + picked.drifts + ' times · Mini-boosts ' + picked.sprays +
+      ' times · Nitros ' + picked.nitro + ' times · Collisions ' + picked.contacts + ' times';
     $('evolution-section').value = String(picked.ms);
     const events = $('evolution-event');
     events.hidden = !picked.events?.length;
-    events.replaceChildren(new Option('定位本段操作',''), ...(picked.events ?? []).map(e =>
+    events.replaceChildren(new Option('Locate this segment operation',''), ...(picked.events ?? []).map(e =>
       new Option(secondsLabel(e.ms) + ' · ' + e.label, String(e.ms))));
     return;
   }
   if (picked.phase === 5) {
     const { plan, state, goal } = picked;
-    const action = plan ? '窗口打开后等 ' + plan.wait + ' 毫秒，右漂 ' + plan.hold + ' 毫秒，' +
-      (goal === 'ordinary' ? '先补油再反打 ' : '先反打再补油，反打 ') + plan.counter + ' 毫秒' : '沿用单漂';
+    const action = plan ? 'Wait after window opens ' + plan.wait + ' ms, right drift ' + plan.hold + ' ms,' +
+      (goal === 'ordinary' ? 'Refuel then Counter-Steer ' : 'Counter-steer then boost, counter-steer ') + plan.counter + ' ms' : 'Continue single drift';
     $('corner-choice').textContent = secondsLabel(picked.ms) + ' · ' + action;
     const last = linkMoments.filter(([t]) => t <= ms).at(-1)?.[0];
     const events = linkMoments.filter(([t]) => t === last).map(([, label]) => label);
-    $('corner-observation').textContent = '首漂松键车速 ' + state.speed.toFixed(1) + ' km/h · 松键时冷却余量 ' +
-      Math.round(state.cooldownMs) + ' 毫秒 · ' + (events.length ? secondsLabel(last) + ' ' + events.join('、') : '等待小喷窗口') +
-      ' · 累计有效小喷 ' + replay.controls.linkEvents.boosts.filter(t => t <= ms).length + ' 次';
+    $('corner-observation').textContent = 'First drift release speed ' + state.speed.toFixed(1) + ' km/h · Release cooldown remaining ' +
+      Math.round(state.cooldownMs) + ' ms · ' + (events.length ? secondsLabel(last) + ' ' + events.join(', ') : 'Wait for mini-boost window') +
+      ' · Cumulative effective mini-boosts ' + replay.controls.linkEvents.boosts.filter(t => t <= ms).length + ' times';
     return;
   }
   if (picked.phase === 4) {
     const {plan,state}=picked;
     const choice=dragPlanLabel(plan);
-    $('corner-choice').textContent=secondsLabel(picked.ms)+' · 松开 Shift · '+choice;
+    $('corner-choice').textContent=secondsLabel(picked.ms)+' · Release Shift · '+choice;
     const rows=replay.controls.slideSamples;
     const sample=rows[atTime(rows,ms)];
     const elapsed=Math.min(Math.max(0,Math.floor((ms-picked.ms)/16)*16),replay.controls.slideDuration);
-    const reading=sample?' · 当前同向侧滑角 '+sample[1].toFixed(1)+'° · '+(sample[3]?'车轮接地':'车轮离地'):'';
-    $('corner-observation').textContent='松键车速 '+state.speed.toFixed(1)+' km/h · 气槽 '+(100*state.gauge).toFixed(1)+'%'+reading+' · 连续侧滑 '+elapsed+' 毫秒'+(Number.isFinite(picked.value)?' · 预计目标得分 '+picked.value.toFixed(3):'');
+    const reading=sample?' · Current lateral slip angle '+sample[1].toFixed(1)+'° · '+(sample[3]?'Wheel grounded':'Wheel airborne'):'';
+    $('corner-observation').textContent='Release speed '+state.speed.toFixed(1)+' km/h · Nitro gauge '+(100*state.gauge).toFixed(1)+'%'+reading+' · Continuous slide '+elapsed+' ms'+(Number.isFinite(picked.value)?' · Estimated target score '+picked.value.toFixed(3):'');
     return;
   }
   if (picked.phase === 3) {
     const {plan,state}=picked;
-    const action=plan?(plan.anchor==='air'?'离地':'着地')+'后 '+plan.wait+' 毫秒按右漂，接地持键 '+plan.hold+' 毫秒':'普通转向';
+    const action=plan?(plan.anchor==='air'?'Airborne':'Grounded')+'After '+plan.wait+' ms right drift, hold key on ground '+plan.hold+' ms':'Normal Steering';
     $('corner-choice').textContent=secondsLabel(picked.ms)+' · '+action;
     const e=replay.controls.landingEvents;
-    let status=ms<e.landing?'车轮离地':'车轮已着地';
-    if(e.request!=null && ms>=e.request && ms<e.landing) status+=' · 漂移请求等待接地';
-    if(e.request!=null && ms>=e.request && ms>=e.landing) status+=' · 已按漂移';
-    if(e.physicalStart!=null && ms>=e.physicalStart) status+=' · 已采样到接地漂移';
-    $('corner-observation').textContent=status+'。离地车速 '+state.speed.toFixed(1)+' km/h · 垂直速度 '+state.vertical.toFixed(1)+' m/s · 中线偏移 '+state.offset.toFixed(2)+' 米'+(Number.isFinite(picked.value)?' · 预计竞速得分 '+picked.value.toFixed(3):'');
+    let status=ms<e.landing?'Wheel airborne':'Wheels are grounded';
+    if(e.request!=null && ms>=e.request && ms<e.landing) status+=' · Drift request waiting for ground contact';
+    if(e.request!=null && ms>=e.request && ms>=e.landing) status+=' · Drift pressed';
+    if(e.physicalStart!=null && ms>=e.physicalStart) status+=' · Grounded drift sampled';
+    $('corner-observation').textContent=status+'Airborne speed '+state.speed.toFixed(1)+' km/h · Vertical speed '+state.vertical.toFixed(1)+' m/s · Center line offset '+state.offset.toFixed(2)+' m'+(Number.isFinite(picked.value)?' · Estimated race score '+picked.value.toFixed(3):'');
     return;
   }
   if (picked.phase === 2) {
     const {plan,state}=picked;
-    const choice=plan?'等待 '+plan.waitMs+' 毫秒，再次右漂 '+plan.holdMs+' 毫秒':'沿用首漂';
+    const choice=plan?'Wait '+plan.waitMs+' ms, right drift again '+plan.holdMs+' ms':'Continue first drift';
     $('corner-choice').textContent=secondsLabel(picked.ms)+' · '+choice;
-    $('corner-observation').textContent='松键车速 '+state.speed.toFixed(1)+' km/h · 冷却余量 '+Math.round(state.cooldownMs)+' 毫秒 · 气槽 '+(100*state.gauge).toFixed(1)+'% · 预计'+(picked.goal==='practice'?'技巧得分 ':'竞速得分 ')+picked.value.toFixed(3);
+    $('corner-observation').textContent='Release speed '+state.speed.toFixed(1)+' km/h · Cooldown remaining '+Math.round(state.cooldownMs)+' ms · Nitro gauge '+(100*state.gauge).toFixed(1)+'% · Estimated'+(picked.goal==='practice'?'Skill score ':'Race score ')+picked.value.toFixed(3);
     return;
   }
-  const action = picked.phase ? '右漂持键 ' + [96,160,224,288,352][picked.action] + ' 毫秒'
-    : picked.action ? '入弯后沿入口方向行进 ' + [0,19,27,35,43][picked.action] + ' 米起漂' : '普通转向';
-  $('corner-choice').textContent = secondsLabel(picked.ms) + ' · ' + action + ' · 策略概率 ' +
+  const action = picked.phase ? 'Hold right drift key ' + [96,160,224,288,352][picked.action] + ' ms'
+    : picked.action ? 'Move along entry direction after turn ' + [0,19,27,35,43][picked.action] + ' meters drift initiation' : 'Normal Steering';
+  $('corner-choice').textContent = secondsLabel(picked.ms) + ' · ' + action + ' · Strategy probability ' +
     (Math.exp(picked.logProb) * 100).toFixed(1) + '%';
   const input = picked.obs.slice(picked.phase ? picked.obs.length / 2 : 0);
-  const roadAngle = picked.obs.length === 14 ? ' · 前方 100 米方向角 ' + ((0.3+0.2*input[6])*180/Math.PI).toFixed(1) + '°' : '';
-  $('corner-observation').textContent = '车速 ' + (180+30*input[1]).toFixed(1) + ' km/h · 车身横向速度 ' +
-    (15*input[4]).toFixed(1) + ' m/s' + roadAngle + ' · 价值估计 ' + picked.value.toFixed(2);
+  const roadAngle = picked.obs.length === 14 ? ' · Heading angle 100 meters ahead ' + ((0.3+0.2*input[6])*180/Math.PI).toFixed(1) + '°' : '';
+  $('corner-observation').textContent = 'Speed ' + (180+30*input[1]).toFixed(1) + ' km/h · Car lateral velocity ' +
+    (15*input[4]).toFixed(1) + ' m/s' + roadAngle + ' · Value estimate ' + picked.value.toFixed(2);
 }
 function paint(now) {
   frameRequest = 0;
@@ -673,29 +673,29 @@ function paint(now) {
           paintBend(clock);
           const events = comparisons.get(displayed)?.differences ?? [];
           const latest = events[atTime(events, clock)];
-          const note = latest ? '最近分歧 · ' + (latest[1] / 1000).toFixed(3) + ' 秒按下 Ctrl，' +
-            (latest[2] ? '原片扣罐，复跑未扣罐' : '原片未见扣罐，复跑扣罐') : '';
+          const note = latest ? 'Nearest split · ' + (latest[1] / 1000).toFixed(3) + ' seconds press Ctrl,' +
+            (latest[2] ? 'Original footage nitro used, replay no nitro used' : 'Original footage no nitro seen, replay nitro used') : '';
           if ($('difference-note').textContent !== note) $('difference-note').textContent = note;
         }
         const row = run.frames[Math.max(0, atTime(run.frames, clock))];
         const sourceUses = atTime(run.videoCues.nitro, clock) + 1;
         const simUses = displayed.stockEvents.releases.filter(ms => ms <= renderTime).length;
-        const originalText = '原片 ' + Math.round(row[4]) + ' km/h · 库存 ' + row[run.columns.indexOf('nitroStock')] + ' · 已用 ' + sourceUses + ' 罐';
+        const originalText = 'Original clip ' + Math.round(row[4]) + ' km/h · Stock. ' + row[run.columns.indexOf('nitroStock')] + ' · Used ' + sourceUses + ' Tank';
         const viewInfo = physicalView(displayed);
         if (viewInfo.baseline) {
           const shift = displayed.controls.earlyShift;
           const baseline = physicsRuns.get(run).get(viewInfo.baseline);
           const baseCar = clock <= baseline.result.timeMs ? vehicleAt(baseline, clock) : null;
-          const baseSpeed = baseCar ? Math.round(baseCar.speed) + ' km/h' : '已结束';
+          const baseSpeed = baseCar ? Math.round(baseCar.speed) + ' km/h' : 'Ended';
           let label = viewInfo.priorLabel + ' ' + baseSpeed;
-          if (shift && baseCar) label += ' · 库存 ' + baseCar.nitroStock + ' · 已用 ' +
-            baseline.stockEvents.releases.filter(ms => ms <= clock).length + ' 罐';
+          if (shift && baseCar) label += ' · Stock ' + baseCar.nitroStock + ' · Used ' +
+            baseline.stockEvents.releases.filter(ms => ms <= clock).length + ' Tank';
           if ($('baseline-speed').textContent !== label) $('baseline-speed').textContent = label;
         }
         const slots = displayed.transformSlots;
         const body = slots?.[atTime(slots, renderTime)];
-        const physicalText = viewInfo.label + ' ' + Math.round(car.speed) + ' km/h · 库存 ' + car.nitroStock + ' · 已用 ' + simUses + ' 罐' +
-          (body ? ' · 车身变形阶段 ' + body[1] : '');
+        const physicalText = viewInfo.label + ' ' + Math.round(car.speed) + ' km/h · Stock. ' + car.nitroStock + ' · Used ' + simUses + ' Tank' +
+          (body ? ' · Body Deformation Phase ' + body[1] : '');
         if ($('source-values').textContent !== originalText) $('source-values').textContent = originalText;
         if ($('physics-values').textContent !== physicalText) $('physics-values').textContent = physicalText;
       }
@@ -703,12 +703,12 @@ function paint(now) {
     const directions = displayed.controls?.steering;
     const turn = directions?.[atTime(directions, renderTime)]?.[1];
     $('steer-priority').hidden = (bits & 12) !== 12 || !turn;
-    if (!$('steer-priority').hidden) $('steer-priority').textContent = turn < 0 ? '有效转向 ←' : '有效转向 →';
+    if (!$('steer-priority').hidden) $('steer-priority').textContent = turn < 0 ? 'Effective Steering ←' : 'Effective Steering →';
     $('speed').textContent = Math.round(car.speed); $('time').textContent = time(clock);
-    $('lap').textContent = '第 ' + Math.min(car.lap, meta.config.laps) + ' / ' + meta.config.laps + ' 圈';
+    $('lap').textContent = 'Lap ' + Math.min(car.lap, meta.config.laps) + ' / ' + meta.config.laps + ' , side-by-side review';
     const boostNumber = $('review-tools').hidden ? 0 : paintEffectTracks(clock);
     const caption = effectCaption(car);
-    const effects = boostNumber && caption ? caption + '（第 ' + boostNumber + ' 段）' : caption;
+    const effects = boostNumber && caption ? caption + '(Segment ' + boostNumber + ' )' : caption;
     $('effect').textContent = effects; $('effect').hidden = !effects;
     const exFeedback = exceedFeedback(displayed, renderTime);
     $('ex-feedback').hidden = !exFeedback;
@@ -718,7 +718,7 @@ function paint(now) {
     $('drift-rejected').hidden = !rejected;
     if ($('drift-rejected').textContent !== rejected) $('drift-rejected').textContent = rejected;
     if (physical && $('physics-comparison').open) {
-      const last = attempt ? '最近起漂请求 · ' + driftRequestLabel(attempt) : '尚未发起漂移';
+      const last = attempt ? 'Recent Drift Initiation Request · ' + driftRequestLabel(attempt) : 'Drift Not Initiated';
       if ($('last-drift-request').textContent !== last) $('last-drift-request').textContent = last;
     }
     const windowLabel = shortWindowLabel(displayed, car, bits, mode === 'driving');
@@ -730,7 +730,7 @@ function paint(now) {
     $('seek').value = Math.round(clock);
     if (!$('review-tools').hidden) {
       const frames = reviewFrames(), index = Math.max(0, atTime(frames, clock)), count = frames.length;
-      const caption = (reviewRun().videoTiming ? '原片帧 ' : physical ? '物理帧 ' : '采样帧 ') + (index + 1) + ' / ' + count;
+      const caption = (reviewRun().videoTiming ? 'Original Frame ' : physical ? 'Physics Frame ' : 'Sampled Frame ') + (index + 1) + ' / ' + count;
       if ($('frame-count').textContent !== caption) $('frame-count').textContent = caption;
       $('prev-frame').disabled = !count || clock <= frames[0][0];
       $('next-frame').disabled = !count || clock >= frames.at(-1)[0];
@@ -740,7 +740,7 @@ function paint(now) {
     const ready = recording() && car?.nitroStock > 0;
     label.hidden = !ready;
     if (ready) {
-      const count = ' · 可用 ' + car.nitroStock + ' 罐';
+      const count = ' · Available ' + car.nitroStock + ' Tank';
       if (label.textContent !== count) label.textContent = count;
     }
   }
@@ -850,7 +850,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     pauseDrive();
     if (mode === 'playing') pauseReplay();
-    if (mode === 'exporting') cancelExport?.('导出已中断，请保持此页可见后重试。');
+    if (mode === 'exporting') cancelExport?.('Export interrupted, please keep this page visible and retry.');
   }
 });
 function accept(data) {
@@ -891,11 +891,11 @@ async function openRun(id, resume = false, checkpoint, at = 0) {
     setupPersonalReview();
     rememberPosition();
     setMode('replay');
-    if (meta.exportError) msg('示范已保存。KSV 导出失败：' + meta.exportError);
+    if (meta.exportError) msg('Demo Saved. KSV Export Failed:' + meta.exportError);
   } else {
     await audio.prepare(meta.config.trackId, meta.config.vehicleId);
     if (resume && !document.hidden) beginDrive(); else setMode('paused');
-    if (checkpoint) msg('已恢复到 ' + time(clock) + '，可以继续驾驶或保存这段示范。');
+    if (checkpoint) msg('Restored to ' + time(clock) + ', you can continue driving or save this demo.');
   }
 }
 async function saved(data) {
@@ -916,7 +916,7 @@ async function flush() {
 setInterval(() => {
   if (mode !== 'driving') return;
   collect();
-  if (queue.length > 128) { pauseDrive(); msg('正在等待本地模拟器，恢复后可继续驾驶。'); }
+  if (queue.length > 128) { pauseDrive(); msg('Waiting for local simulator, continue driving after restore.'); }
   if (!flight && queue.length) flush().catch(e => { pauseDrive(); msg(e.message); });
 }, 48);
 async function finish() {
@@ -925,7 +925,7 @@ async function finish() {
     if (flight) await flight;
     while (queue.length && mode === 'saving') await flush();
     if (mode === 'saving') await saved(await api(endpoint('finish'), {}));
-  } catch (e) { setMode('paused'); msg(e.message + '，可再次保存。'); }
+  } catch (e) { setMode('paused'); msg(e.message + ', can save again.'); }
 }
 function beginDrive() {
   mark = performance.now();
@@ -946,7 +946,7 @@ $('start').onclick = async () => {
 $('finish').onclick = finish;
 $('pause').onclick = () => {
   msg('');
-  if (mode === 'exporting') { cancelExport?.('已取消导出。'); return; }
+  if (mode === 'exporting') { cancelExport?.('Export Canceled.'); return; }
   if (mode === 'driving') pauseDrive();
   else if (mode === 'paused') beginDrive();
   else if (mode === 'playing') pauseReplay();
@@ -1014,12 +1014,12 @@ function syncTimeline() {
     timelineComparison = compareTracks;
     effectTracks.length = 0;
     container.replaceChildren();
-    addEffectTracks(container, displayed, duration, displayed !== run ? '复跑' : displayed.videoCues ? '原片' : '试玩');
-    if (compareTracks) addEffectTracks(container, run, duration, '原片', 'source-');
+    addEffectTracks(container, displayed, duration, displayed !== run ? 'Replay' : displayed.videoCues ? 'Original clip' : 'Trial');
+    if (compareTracks) addEffectTracks(container, run, duration, 'Original clip', 'source-');
   }
   container.hidden = !container.childElementCount;
 }
-const effectRows = { drifts: ['drift', '漂移'], shortBoosts: ['short', '小喷'], nitro: ['nitro', '氮气'], dual: ['dual', '双重加速'], exceed: ['exceed', 'EX 加速'] };
+const effectRows = { drifts: ['drift', 'Drift'], shortBoosts: ['short', 'Mini-boost'], nitro: ['nitro', 'Nitro'], dual: ['dual', 'Dual Acceleration'], exceed: ['exceed', 'EX ACCELERATION'] };
 function addEffectTracks(container, replay, duration, label, prefix = '') {
   const effects = driveEffectRanges(replay);
   if (!duration || !replay.poses?.length && !replay.videoCues) return;
@@ -1031,9 +1031,9 @@ function addEffectTracks(container, replay, duration, label, prefix = '') {
     count.id = prefix + id + '-count';
     count.textContent = title + ' ×' + ranges.length;
     track.type = 'button'; track.id = prefix + id + '-track'; track.className = 'event-track ' + id;
-    track.setAttribute('aria-label', '定位' + title + '片段');
+    track.setAttribute('aria-label', 'Locate' + title + 'Clip');
     track.setAttribute('aria-describedby', count.id);
-    track.title = '点击色带定位' + title + '，键盘激活跳到下一段';
+    track.title = 'Click color bar to locate' + title + ', Keyboard to jump to next segment';
     track.disabled = !ranges.length;
     for (const [start, end] of ranges) {
       const mark = document.createElement('i');
@@ -1078,9 +1078,9 @@ function updateClipButtons() {
   $('loop-cue').setAttribute('aria-pressed', String(loopingClip));
   $('export-clip').hidden = !clip || $('video').hidden || $('video').disabled;
   if (clip) {
-    const name = clip.label ?? ((clip.key === 'nitro' ? '放氮' : effectRows[clip.key][1]) + '片段 ' + (clip.index + 1));
-    $('loop-cue').textContent = '循环' + name;
-    $('export-clip').textContent = '导出' + name;
+    const name = clip.label ?? ((clip.key === 'nitro' ? 'Nitro Release' : effectRows[clip.key][1]) + 'Clip ' + (clip.index + 1));
+    $('loop-cue').textContent = 'Loop' + name;
+    $('export-clip').textContent = 'Export' + name;
     $('export-clip').title = time(clip.from) + ' – ' + time(clip.until);
   }
 }
@@ -1117,7 +1117,7 @@ $('loop-cue').onclick = () => {
 function playOpening(animate) {
   const replay = displayRun(), release = replay?.stockEvents?.releases?.[0];
   if (!replay?.controls?.secondShort || !Number.isFinite(release)) return false;
-  clip = { key: 'opening', index: 0, label: replay.transformSlots ? '开局变形对照' : '开局连喷', replay, start: 0, from: 0,
+  clip = { key: 'opening', index: 0, label: replay.transformSlots ? 'Start Deformation Comparison' : 'Start Combo Boost', replay, start: 0, from: 0,
     until: Math.min(replay.result.timeMs, release + 1000) };
   loopingClip = false;
   pauseAt(0, true);
@@ -1172,20 +1172,20 @@ $('seek').addEventListener('change',rememberPosition);
 
 function setupPersonalReview() {
   const events=humanDriveReview(run), filter=$('personal-type'), picker=$('personal-event');
-  const names={drift:'漂移',nitro:'氮气',short:'小喷',ex:'EX 加速'};
-  $('personal-summary').textContent=time(run.result.timeMs)+' · '+(run.result.completed?'完赛':'录制片段')+' · '+events.length+' 条操作与效果记录';
+  const names={drift:'Drift',nitro:'Nitro',short:'Mini-boost',ex:'EX ACCELERATION'};
+  $('personal-summary').textContent=time(run.result.timeMs)+' · '+(run.result.completed?'Finish':'Record Clip')+' · '+events.length+' Actions and Effects Log';
   $('personal-events').hidden=!events.length;
-  filter.replaceChildren(new Option('全部',''));
+  filter.replaceChildren(new Option('All',''));
   for (const [key,label] of Object.entries(names)) {
     const n=events.filter(e=>e.type===key).length;
-    if (n) filter.add(new Option(label+'（'+n+'）',key));
+    if (n) filter.add(new Option(label+' ('+n+')',key));
   }
   function choices() {
     picker.replaceChildren();
     let nearest, best=Infinity;
     events.forEach((event,index)=>{
       if (filter.value && event.type!==filter.value) return;
-      picker.add(new Option((event.time/1000).toFixed(3)+' 秒 · '+event.label,String(index)));
+      picker.add(new Option((event.time/1000).toFixed(3)+' sec · '+event.label,String(index)));
       const distance=Math.abs(event.time-clock);
       if (distance<best) {nearest=index; best=distance;}
     });
@@ -1200,8 +1200,8 @@ function setupPersonalReview() {
     const ordered=controls.orderedMasks?.[atTime(controls.orderedMasks,t)];
     const masks=[sample(t-1),...(ordered?.[0]===t ? ordered.slice(1) : [sample(t)])];
     const states=masks.filter((mask,i)=>i===0 || mask!==masks[i-1]).map(mask=>
-      (controls.keyBits ?? ['油门','刹车','左转','右转','漂移','氮气','EX 加速']).filter((_,i)=>mask & (1<<i)).join(' + ') || '松开');
-    $('personal-input').textContent=(t/1000).toFixed(3)+' 秒的物理步 · '+states.join(' → ');
+      (controls.keyBits ?? ['Throttle','Brake','Turn Left','Turn Right','Drift','Nitro','EX ACCELERATION']).filter((_,i)=>mask & (1<<i)).join(' + ') || 'Release');
+    $('personal-input').textContent=(t/1000).toFixed(3)+' sec Physics Step · '+states.join(' → ');
     $('personal-keyframe').hidden=t===event.time;
   }
   const jump=()=>{ showInput(); pauseAt(events[Number(picker.value)].time); };
@@ -1216,7 +1216,7 @@ function setupPersonalReview() {
   $('personal-jump').onclick=()=>{ jump(); showRoad(); };
   $('personal-clip').onclick=()=>{
     const index=Number(picker.value), event=events[index];
-    clip={key:'input',index,replay:run,start:event.time,label:names[event.type]+'复盘片段',
+    clip={key:'input',index,replay:run,start:event.time,label:names[event.type]+'Replay Clip',
       from:Math.max(0,event.time-1000),until:Math.min(run.result.timeMs,event.time+1000)};
     loopingClip=false;
     pauseAt(clip.from,true);
@@ -1225,8 +1225,8 @@ function setupPersonalReview() {
   const route=meta.trainingRoute;
   $('personal-learn').hidden=!meta.referenceId || route?.ready!==true;
   if (route?.ready) $('personal-learn').href='./?learn='+encodeURIComponent(meta.referenceId)+'#new-training';
-  $('personal-training').textContent=route?.ready?'可用于训练的示范走线 '+route.meters.toFixed(1)+' 米。':
-    (route?.reason ?? (meta.exportError?'学习录像导出失败：'+meta.exportError:''));
+  $('personal-training').textContent=route?.ready?'Demo Line for Training '+route.meters.toFixed(1)+' m.':
+    (route?.reason ?? (meta.exportError?'Learning Video Export Failed:'+meta.exportError:''));
 }
 
 async function history() {
@@ -1238,14 +1238,14 @@ async function history() {
     article.className = 'drive-item'; actions.className = 'actions'; open.className = 'button small';
     title.textContent = tracks.find(t => t.id === item.config.trackId)?.name || item.config.trackId;
     const isSaved = item.status === 'saved';
-    info.textContent = new Date(item.createdAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) +
-      ' · ' + time(item.ticks * 16) + (item.completed ? ' · 完赛' : '');
-    open.textContent = isSaved ? '回看' : '继续驾驶';
+    info.textContent = new Date(item.createdAt).toLocaleString('en-US', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) +
+      ' · ' + time(item.ticks * 16) + (item.completed ? ' · Finish' : '');
+    open.textContent = isSaved ? 'first arrival at the same progress mark' : 'Continue driving';
     open.disabled = recording() || mode === 'loading' || mode === 'saving' || mode === 'exporting';
     if (isSaved) {
       const review=document.createElement('a');
       review.href=personalLink(item.id);
-      review.textContent='回看'; review.className='button small drive-review-link'; review.inert=open.disabled;
+      review.textContent='first arrival at the same progress mark'; review.className='button small drive-review-link'; review.inert=open.disabled;
       actions.append(review);
     } else {
       open.onclick = () => openRun(item.id,true).catch(e => { setMode('idle'); msg(e.message); });
@@ -1253,7 +1253,7 @@ async function history() {
     }
     const link = (text, href) => { const a = document.createElement('a'); a.textContent = text; a.href = href; actions.append(a); };
     if (item.referenceId) link('KSV ↓', './api/replays/' + item.referenceId + '/original');
-    if (isSaved) link('按键 JSON ↓', './api/drives/' + item.id + '/keys');
+    if (isSaved) link('Key JSON ↓', './api/drives/' + item.id + '/keys');
     article.append(title, info, actions); return article;
   }));
   return rows;
@@ -1279,7 +1279,7 @@ async function exportVideo(segment) {
     const includeSound = $('export-sound').value === 'game';
     const [, sound] = await Promise.all([view.ready(), includeSound ? audio.startCapture(meta.config.trackId, meta.config.vehicleId) : null]);
     clock = from; view.paint(selected(), replay, clock, rearDetail);
-    if (document.hidden) throw Error('请保持此页可见后重试');
+    if (document.hidden) throw Error('Please keep this page visible and retry');
     const stream = view.captureStream(exportFps, drawVideoControls);
     source = stream.getVideoTracks()[0]; drawn = source;
     if (sound) stream.addTrack(sound);
@@ -1301,17 +1301,17 @@ async function exportVideo(segment) {
       const complete = !failed && exportComplete && meta?.id === id;
       restoreReview();
       if (!complete) return;
-      if (!chunks.length) { msg('浏览器未输出视频数据，请重试。'); return; }
+      if (!chunks.length) { msg('Browser did not output video data, please retry.'); return; }
       const blob = new Blob(chunks, { type: writer.mimeType });
       videoUrl = URL.createObjectURL(blob);
       const a = $('download-video'); a.href = videoUrl;
       a.download = 'Kart-' + id + suffix + (blob.type.includes('mp4') ? '.mp4' : '.webm'); a.hidden = false;
     };
-    writer.onerror = e => { failed = true; msg(e.error?.message || '浏览器录制失败'); };
+    writer.onerror = e => { failed = true; msg(e.error?.message || 'Browser Recording Failed'); };
     recorder = writer; exportClip = segment; exportComplete = false; clock = from; exportOrigin = null; exportFrame = -1;
     writer.start(500); setMode('exporting');
     if (rearDetail) setRearDetail(true);
-  } catch (e) { source?.stop(); audio.stopCapture(); view.stopCapture(); cancelExport = recorder = drawn = null; msg('无法导出视频：' + e.message); restoreReview(); }
+  } catch (e) { source?.stop(); audio.stopCapture(); view.stopCapture(); cancelExport = recorder = drawn = null; msg('Cannot Export Video:' + e.message); restoreReview(); }
 }
 try {
   const { resources, defaults } = await api('state');
@@ -1341,39 +1341,39 @@ try {
     $('seek').max = run.result.timeMs;
     setMode('replay');
     if (experiment) {
-      msg('i5gs · 逐弯实验 · 两圈按键回放');
+      msg('i5gs · Cornering Experiment · Two Lap Key Replay');
     } else if (evolution) {
       const select = document.createElement('select');
       select.id = 'evolution-section';
-      select.setAttribute('aria-label', '选择圈次与弯段');
+      select.setAttribute('aria-label', 'Select Lap and Corner Segment');
       for (const d of run.controls.skillDecisions)
-        select.add(new Option('第 ' + d.lap + ' 圈 · ' + d.name, String(d.ms)));
+        select.add(new Option('Lap ' + d.lap + ' · ' + d.name, String(d.ms)));
       select.onchange = () => pauseAt(Number(select.value));
       const events = document.createElement('select');
       events.id = 'evolution-event';
-      events.setAttribute('aria-label', '定位本段操作');
+      events.setAttribute('aria-label', 'Locate this segment operation');
       events.onchange = () => {
         if (events.value !== '') pauseAt(Number(events.value));
         events.selectedIndex = 0;
       };
       $('corner-jumps').replaceChildren(select, events);
       $('corner-report').href = './api/highway-evolution/' + encodeURIComponent(evolution) + '/report';
-      $('corner-report').textContent = '下载逐弯数据';
+      $('corner-report').textContent = 'Download Cornering Data';
       $('corner-report').download = 'highway-' + evolution + '.json';
-      msg('城镇高速 · 疾影 · 两圈组合跑法');
+      msg('Village Highway · Shadow Xun · Two Lap Combo Run');
     } else {
       $('corner-report').href='./bend-training.html?' + new URLSearchParams({run:params.get('bend'), section:run.controls.skillSection ?? 'sharp', iteration:params.get('checkpoint')?.startsWith('repeat-')?'16':(params.get('checkpoint') || 'imitation-16').split('-')[1]});
       if (params.get('checkpoint')?.startsWith('repeat-')) $('corner-report').hash='repeat-results';
       $('corner-jumps').replaceChildren(...run.controls.skillDecisions.map(d=>{
         const jump=document.createElement('button');
-        jump.type='button'; jump.className='button small'; jump.textContent=['定位入弯决策','定位持键决策','定位续漂决策','离地决策','松键拖漂决策','定位双喷决策'][d.phase];
+        jump.type='button'; jump.className='button small'; jump.textContent=['Entry Decision','Steering Decision','Drift Maintenance Decision','Airborne Decision','Release Key Drift Decision','Double Boost Decision'][d.phase];
         jump.onclick=()=>pauseAt(d.ms); return jump;
       }));
       if (params.get('checkpoint')?.startsWith('repeat-')) {
         const second=run.controls.driftStarts[1];
         const moments=[];
-        if (second) moments.push([second.timeMs,'第二次起漂请求']);
-        for (const [i,t] of (run.shortBoostActivations??[]).entries()) moments.push([t,'第 '+(i+1)+' 次小喷']);
+        if (second) moments.push([second.timeMs,'Second drift initiation request']);
+        for (const [i,t] of (run.shortBoostActivations??[]).entries()) moments.push([t,'Lap '+(i+1)+' Mini-Boost Count']);
         for (const [t,label] of moments) {
           const b=document.createElement('button');
           b.type='button'; b.className='button small'; b.textContent=label;
@@ -1397,25 +1397,25 @@ try {
         $('corner-report').href='./bend-training.html?run='+encodeURIComponent(params.get('bend'))+'#drag-results';
         const d=run.controls.skillDecisions.find(d=>d.phase===4);
         if(d && run.controls.slideDuration>0) {
-          const b=document.createElement('button');b.type='button';b.className='button small';b.textContent='定位侧滑计时终点';
+          const b=document.createElement('button');b.type='button';b.className='button small';b.textContent='Slide Timer End';
           b.onclick=()=>pauseAt(d.ms+run.controls.slideDuration);$('corner-jumps').append(b);
         }
       }
       const landing=run.controls.landingEvents;
       if (landing) {
         $('corner-report').href='./bend-training.html?run='+encodeURIComponent(params.get('bend'))+'#landing-results';
-        for (const [key,label] of [['request','按下漂移'],['landing','车轮着地'],['physicalStart','接地漂移生效'],['boost','小喷']]) {
+        for (const [key,label] of [['request','Press Drift'],['landing','Wheel Landing'],['physicalStart','Ground Drift Active'],['boost','Mini-boost']]) {
           if(landing[key]==null)continue;
           const b=document.createElement('button');b.type='button';b.className='button small';b.textContent=label;
           b.onclick=()=>pauseAt(landing[key]);$('corner-jumps').append(b);
         }
       }
       const entry=run.controls.skillEntry??{speed:185,offset:0};
-      msg((landing ? '终点前第二个下坡' : run.controls.skillSection === 'gentle' ? '高速缓弯' : '首个急右弯') + ' · 疾影 · 目标 '+entry.speed+' km/h · 偏移 '+entry.offset+' 米');
+      msg((landing ? 'Second Downhill Before Finish' : run.controls.skillSection === 'gentle' ? 'High-Speed Gentle Curve' : 'First sharp right turn') + ' · Shadow Xun · Target '+entry.speed+' km/h · Offset '+entry.offset+' m');
     }
   } else if (params.has('drive')) {
     const item=drives.find(d=>d.id===params.get('drive') && d.status==='saved');
-    if (!item) throw Error('当前示范库中没有这份已保存的试玩录像。');
+    if (!item) throw Error('No saved trial recording in the current demo library.');
     const at=Number(params.get('at'));
     await openRun(item.id,false,null,Number.isFinite(at)?at:0);
   } else if (reference && /^[a-f0-9]{24}$/.test(reference)) {
@@ -1438,7 +1438,7 @@ try {
     $('seek').max = run.result.timeMs;
     const sourceReplay = run.controls?.source === 'video-hud';
     for (const [index, section] of (run.reviewSegments ?? []).entries()) {
-      $('review-section').add(new Option(section.label + ' · ' + (section.from / 1000).toFixed(1) + ' 秒', String(index)));
+      $('review-section').add(new Option(section.label + ' · ' + (section.from / 1000).toFixed(1) + ' s', String(index)));
     }
     setMode('replay');
     if (run.physicsComparison && params.get('view') === 'physics') {

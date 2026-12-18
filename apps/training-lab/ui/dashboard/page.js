@@ -30,21 +30,21 @@ const currentTrack = () => state?.resources.tracks.find(t => t.id === selectedTr
 async function api(url, data) {
   const response = await fetch(apiPath(url), data === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Kart-AI': '1' }, body: JSON.stringify(data) });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || `请求失败 ${response.status}`);
+  if (!response.ok) throw new Error(result.error || `Request Failed ${response.status}`);
   return result;
 }
 function toast(message, error = false) {
   clearTimeout(toastTimer); $('toast').textContent = message; $('toast').classList.toggle('error', error); $('toast').hidden = false;
   toastTimer = setTimeout(() => $('toast').hidden = true, error ? 7000 : 3500);
 }
-async function busy(button, fn, label = '处理中…') {
+async function busy(button, fn, label = 'Processing…') {
   const original = button.textContent; button.disabled = true; button.textContent = label;
   try { return await fn(); } catch (e) { toast(e.message, true); }
   finally { button.disabled = false; button.textContent = original; }
 }
 function setConnection(connected) {
   $('connection-dot').classList.toggle('online', connected);
-  $('connection-text').textContent = connected ? (state?.online ? `${state.user.name} · 在线` : '本地服务在线') : '连接中断 · 重连中';
+  $('connection-text').textContent = connected ? (state?.online ? `${state.user.name} · Online` : 'Local Service Online') : 'Connection Lost · Reconnecting';
 }
 function mapSvg(track, color = '#d5f778') {
   if (!track?.route?.length) return '<svg viewBox="0 0 100 70"><path d="M20 48 L35 25 L70 22 L82 40 L65 55 L20 48" fill="none" stroke="#53636e" stroke-width="3" stroke-dasharray="4 5"/><text x="50" y="43" fill="#697f89" text-anchor="middle" font-size="20">?</text></svg>';
@@ -59,17 +59,17 @@ function renderTracks() {
   const search = $('track-search').value.trim().toLowerCase();
   const tracks = state.resources.tracks.filter(t => (!search || `${t.id} ${t.name}`.toLowerCase().includes(search)) &&
     (trackFilter !== 'ready' || t.available) && (trackFilter !== 'trained' || state.tasks.some(job => job.config.trackId === t.id)));
-  $('track-list').innerHTML = tracks.length ? tracks.map(t => `<button class="track-card ${t.id === selectedTrack ? 'active' : ''} ${t.available ? '' : 'unavailable'}" data-track="${t.id}" title="${escape(t.reason || t.note)}"><span class="track-thumb">${mapSvg(t, t.id === selectedTrack ? '#d5f778' : '#859c96')}</span><span class="track-copy"><strong>${escape(t.name)}</strong><small>${t.id}</small><span class="track-status">${t.available ? '● 可训练 · 静态检查通过' : '○ 暂不支持'}</span></span></button>`).join('') : '<div class="loading">没有符合条件的地图</div>';
-  $('track-count').textContent = `${state.resources.tracks.filter(t => t.available).length} / ${state.resources.tracks.length} 可用`;
-  $('worker-info').textContent = `${state.tasks.filter(running).length} 个任务 · ${state.capacity} 个训练槽位`;
+  $('track-list').innerHTML = tracks.length ? tracks.map(t => `<button class="track-card ${t.id === selectedTrack ? 'active' : ''} ${t.available ? '' : 'unavailable'}" data-track="${t.id}" title="${escape(t.reason || t.note)}"><span class="track-thumb">${mapSvg(t, t.id === selectedTrack ? '#d5f778' : '#859c96')}</span><span class="track-copy"><strong>${escape(t.name)}</strong><small>${t.id}</small><span class="track-status">${t.available ? '● Ready for training' : '○ Unsupported'}</span></span></button>`).join('') : '<div class="loading">No matching tracks</div>';
+  $('track-count').textContent = `${state.resources.tracks.filter(t => t.available).length} / ${state.resources.tracks.length} Available`;
+  $('worker-info').textContent = `${state.tasks.filter(running).length} Tasks · ${state.capacity} Training Slots`;
 }
 function renderTrack() {
   const t = currentTrack(); if (!t) return;
   $('mobile-track-name').textContent = t.name;
   $('bend-training-link').hidden = t.id !== 'village_R01';
   $('track-title').textContent = t.name; $('hero-map').innerHTML = mapSvg(t);
-  $('track-meta').textContent = `${t.id} · 速度档 7 · ${t.sections || '—'} 段路线`;
-  $('track-admission').textContent = t.available ? '✓ 静态几何、闭环路线与起点检查通过' : `暂不可训练：${t.reason}`;
+  $('track-meta').textContent = `${t.id} · Speed level 7 · ${t.sections || '—'} sections`;
+  $('track-admission').textContent = t.available ? '✓ Track geometry, loop and starting grid verified' : `Unavailable: ${t.reason}`;
   $('track-length').textContent = t.length ? count(Math.round(t.length)) : '—';
   $('start-button').disabled = !t.available;
   $('start-button').title = t.reason || '';
@@ -88,7 +88,7 @@ function renderParents() {
   for (const link of document.querySelectorAll('[data-drive]'))
     link.href = './drive.html?' + new URLSearchParams({ track: selectedTrack, vehicle: $('vehicle').value, laps: $('laps').value });
   const matches = state.tasks.filter(t => t.hasModel && !!t.config.exceedPolicy === exceedPolicy && !!t.config.exceedFadeSteps === ($('ex-policy').value === 'fade') && (!t.signature || t.signature.sourceHash === policyHash(t.config)) && t.config.trackId === selectedTrack && t.config.vehicleId === Number($('vehicle').value) && t.config.laps === Number($('laps').value) && (t.config.referenceId || '') === referenceId && (t.config.referencePlayer || 0) === Number(player));
-  $('parent').innerHTML = '<option value="">全新模型 · 按种子随机初始化</option>' + matches.map(t => `<option value="${t.id}:latest">${escape(t.name)} · 最近模型</option>${t.hasBest ? `<option value="${t.id}:best">${escape(t.name)} · 最佳模型</option>` : ''}`).join('');
+  $('parent').innerHTML = '<option value="">New model · Random initialization by seed</option>' + matches.map(t => `<option value="${t.id}:latest">${escape(t.name)} · Latest Model</option>${t.hasBest ? `<option value="${t.id}:best">${escape(t.name)} · Best Model</option>` : ''}`).join('');
   if ([...$('parent').options].some(o => o.value === old)) $('parent').value = old;
   $('preview-first').disabled = !currentTrack()?.available || previewPending;
   invalidatePreview();
@@ -100,11 +100,11 @@ const { renderTasks, refreshHistory, selectMethod, recordAt } = createHistoryTab
 function renderModels() {
   const tasks = state.tasks.filter(t => t.hasModel);
   $('model-count').textContent = tasks.length;
-  $('models-list').innerHTML = tasks.length ? tasks.map(t => `<section class="panel model-card"><span class="model-tag">${t.hasBest ? 'BEST + LATEST' : 'LATEST CHECKPOINT'}</span><h3>${escape(t.name)}</h3><p>${t.id}</p><dl><dt>赛道 / 车型</dt><dd>${t.config.trackId} / ${t.config.vehicleId}</dd><dt>训练步数</dt><dd>${count(t.steps)}</dd><dt>最佳完整比赛</dt><dd class="best-value">${time(t.bestMs)}</dd><dt>来源</dt><dd>${escape(policyOrigin(t))}</dd><dt>规则版本</dt><dd>${escape(t.signature?.rules || '待续训校验')}</dd></dl><div class="actions"><button class="button small" data-export="${t.id}" data-kind="latest">最近模型 ↓</button>${t.hasBest ? `<button class="button small" data-export="${t.id}" data-kind="best">最佳模型 ↓</button>` : ''}<button class="button small" data-open-task="${t.id}">查看任务 ↗</button><a class="button small" href="${APP_BASE}/api/tasks/${t.id}/log">回合日志 ↓</a></div></section>`).join('') : '<section class="panel empty-small"><span>◇</span><strong>模型库还是空的</strong><p>完成第一轮训练后，检查点会自动出现在这里。</p></section>';
+  $('models-list').innerHTML = tasks.length ? tasks.map(t => `<section class="panel model-card"><span class="model-tag">${t.hasBest ? 'BEST + LATEST' : 'LATEST CHECKPOINT'}</span><h3>${escape(t.name)}</h3><p>${t.id}</p><dl><dt>Track / Car</dt><dd>${t.config.trackId} / ${t.config.vehicleId}</dd><dt>Training steps</dt><dd>${count(t.steps)}</dd><dt>Best full race</dt><dd class="best-value">${time(t.bestMs)}</dd><dt>Source</dt><dd>${escape(policyOrigin(t))}</dd><dt>Rule Version</dt><dd>${escape(t.signature?.rules || 'Pending Retraining Validation')}</dd></dl><div class="actions"><button class="button small" data-export="${t.id}" data-kind="latest">Latest Model ↓</button>${t.hasBest ? `<button class="button small" data-export="${t.id}" data-kind="best">Best Model ↓</button>` : ''}<button class="button small" data-open-task="${t.id}">View Task ↗</button><a class="button small" href="${APP_BASE}/api/tasks/${t.id}/log">Round Log ↓</a></div></section>`).join('') : '<section class="panel empty-small"><span>◇</span><strong>Model Library is Empty</strong><p>Checkpoints will automatically appear here after the first training round is completed.</p></section>';
 }
 function renderSettings() {
   const s = state.settings; $('key-dot').classList.toggle('ready', s.hasKey);
-  $('coach-state').textContent = s.hasKey ? s.model || '请配置模型' : '自带 API Key';
+  $('coach-state').textContent = s.hasKey ? s.model || 'Configure Model' : 'Built-in API Key';
 }
 function render() {
   renderTracks(); renderTrack(); renderReferences(); renderParents(); renderChart(currentTask()); renderTasks(); renderModels(); renderSettings(); renderReplays();
@@ -112,11 +112,11 @@ function render() {
 }
 
 function replayName(r) {
-  return (r.supersededBy ? '旧版 · ' : '') + escape(r.filename);
+  return (r.supersededBy ? 'Legacy · ' : '') + escape(r.filename);
 }
 function renderReferences() {
   const rows = (state.replays || []).filter(r => r.trackId === selectedTrack);
-  $('reference').innerHTML = '<option value="">不用录像 · 默认赛道路线</option>' + rows.flatMap(r => r.players.map(p =>
+  $('reference').innerHTML = '<option value="">No replay · Default track route</option>' + rows.flatMap(r => r.players.map(p =>
     `<option value="${r.id}:${p.index}">${escape(p.name)} · ${replayName(r)}</option>`)).join('');
   const select = $('reference');
   const saved = referenceDrafts.get(selectedTrack);
@@ -146,10 +146,10 @@ function renderReplays() {
   $('replays-list').innerHTML = rows.length ? rows.map(r => {
     const supported = state.resources.tracks.some(t => t.id === r.trackId && t.available);
     const video = r.videoReference ? r : rows.find(other => other.id === r.visualReferenceId && other.videoReference);
-    const referenceLinks = video ? `<a class="button small" href="${APP_BASE}/drive.html?reference=${video.id}">三维估算回放 ↗</a><a class="button small" href="${APP_BASE}/api/replays/${video.id}/video">观看原声实录 ↗</a>` : '';
-    const sourceNote = r.reconstruction === 'video-lane-estimate' ? escape(r.note || '横向走线按原片路标估算。') : r.videoReference ? '车速与亮键来自视频。空间轨迹按赛道中心线估算。' : '';
-    return `<section id="replay-${r.id}" class="panel model-card" tabindex="-1"><span class="model-tag">KSV v${r.headerVersion} · ${r.players.length} 位车手</span><h3>${replayName(r)}</h3><p>${escape(r.trackId)} · 文件标记成绩 ${time(r.recordedBestMs > 0 ? r.recordedBestMs : null)}</p>${sourceNote ? `<p>${sourceNote}</p>` : ''}${r.players.map(p => `<div class="replay-person"><div><strong>${escape(p.name)}</strong><small>车型 ${p.kart} · ${count(p.frameCount)} 帧 · ${time(p.durationMs)} · ${(p.distance / 1000).toFixed(2)} km</small></div><div class="actions"><button class="button small" data-watch="${r.id}" data-player="${p.index}">观看 3D 跑法</button><button class="button small" data-learn="${r.id}" data-player="${p.index}" ${supported ? '' : 'disabled'}>${supported ? '学习这位车手 ↗' : '地图暂不支持训练'}</button></div></div>`).join('')}<div class="actions">${referenceLinks}<a class="button small" href="${APP_BASE}/api/replays/${r.id}/dataset">轨迹数据 JSON ↓</a><a class="button small" href="${APP_BASE}/api/replays/${r.id}/original">原始 .ksv ↓</a><a class="button small" href="${APP_BASE}/api/replays/${r.id}/repack">重新封装 .ksv ↓</a></div></section>`;
-  }).join('') : '<section class="panel empty-small"><span>↝</span><strong>导入第一份玩家录像</strong><p>支持网页版导出的 .ksv，也可导入原生 v8 / v9 / v11 / v12 录像。</p></section>';
+    const referenceLinks = video ? `<a class="button small" href="${APP_BASE}/drive.html?reference=${video.id}">3D Estimation Replay ↗</a><a class="button small" href="${APP_BASE}/api/replays/${video.id}/video">WATCH ORIGINAL AUDIO RECORDING ↗</a>` : '';
+    const sourceNote = r.reconstruction === 'video-lane-estimate' ? escape(r.note || 'Lateral line estimation based on original video markers.') : r.videoReference ? 'Vehicle speed and key presses from video. Spatial trajectory estimated along track centerline.' : '';
+    return `<section id="replay-${r.id}" class="panel model-card" tabindex="-1"><span class="model-tag">KSV v${r.headerVersion} · ${r.players.length} Driver</span><h3>${replayName(r)}</h3><p>${escape(r.trackId)} · File Marked Score ${time(r.recordedBestMs > 0 ? r.recordedBestMs : null)}</p>${sourceNote ? `<p>${sourceNote}</p>` : ''}${r.players.map(p => `<div class="replay-person"><div><strong>${escape(p.name)}</strong><small>Car Model ${p.kart} · ${count(p.frameCount)} Frame · ${time(p.durationMs)} · ${(p.distance / 1000).toFixed(2)} km</small></div><div class="actions"><button class="button small" data-watch="${r.id}" data-player="${p.index}">Watch 3D Run</button><button class="button small" data-learn="${r.id}" data-player="${p.index}" ${supported ? '' : 'disabled'}>${supported ? 'Learn This Driver ↗' : 'Map Unsupported for Training'}</button></div></div>`).join('')}<div class="actions">${referenceLinks}<a class="button small" href="${APP_BASE}/api/replays/${r.id}/dataset">Trajectory Data JSON ↓</a><a class="button small" href="${APP_BASE}/api/replays/${r.id}/original">Raw .ksv ↓</a><a class="button small" href="${APP_BASE}/api/replays/${r.id}/repack">Repackaged .ksv ↓</a></div></section>`;
+  }).join('') : '<section class="panel empty-small"><span>↝</span><strong>Import First Player Replay</strong><p>Supports .ksv exported from web, and native v8 / v9 / v11 / v12 replays.</p></section>';
   const currentCard = document.getElementById(location.hash.slice(1));
   if (currentCard && $('replays-list').contains(currentCard)) currentCard.setAttribute('aria-current', 'location');
 }
@@ -170,7 +170,7 @@ function clearReplay() {
   replayRequest++; replay = null; replayTaskId = null; liveMode = false; playing = false;
   selectedExperiment = null; monitorMessage = '';
   replayClock = 0; replayFrame = 0; controlsPage = 0; activeControl = -2;
-  $('replay-label').textContent = '实际轨迹'; $('live-toggle').textContent = '看实时训练';
+  $('replay-label').textContent = 'Actual trajectory'; $('live-toggle').textContent = 'Watch live training';
   $('play-pause').textContent = '▶'; renderReplayDetails(); drawReplay();
 }
 function chooseTrack(id) {
@@ -198,15 +198,15 @@ function chooseTask(id, { load = true, scroll = false } = {}) {
   } else if (scroll) {
     if (!task.hasReplay && running(task)) {
       liveMode = true;
-      $('live-toggle').textContent = '实时中';
-      $('replay-label').textContent = '实时训练 · 最近轨迹';
+      $('live-toggle').textContent = 'Live';
+      $('replay-label').textContent = 'Live Training · Latest Trajectory';
     }
     renderReplayDetails();
     scrollToMonitor();
   }
 }
 renderMethodGuide();
-const pageNames = { 'training-methods': '训练优化方案', 'search-map': '搜索技术图谱', 'race-guide': '分段跑法', dashboard: '训练工作台', models: '模型库' };
+const pageNames = { 'training-methods': 'Training Methods', 'search-map': 'Search Methods', 'race-guide': 'Race Guide', dashboard: 'Dashboard', models: 'Model Library' };
 const menuToggle = $('menu-toggle');
 const trackToggle = $('track-toggle');
 
@@ -285,19 +285,19 @@ function download(task, kind = 'latest', action = 'model') {
 }
 function loadReplay(task, kind = 'latest', { autoplay = true, scroll = true, at = null, inline = false } = {}) {
   const path = `/api/tasks/${task.id}/replay?kind=${kind}&camera=1&inventory=1&rewards=1&sounds=1&wheels=1&reference=1`;
-  return loadMonitorReplay(path, kind === 'best' ? '最佳完赛' : '最近一次', { task, kind, autoplay, scroll, at, inline });
+  return loadMonitorReplay(path, kind === 'best' ? 'Best Finish' : 'Last Run', { task, kind, autoplay, scroll, at, inline });
 }
 async function loadMonitorReplay(path, label, { task, kind, autoplay, scroll, at, inline }) {
   const request = ++replayRequest;
   if (inline) {
-    monitorMessage = '正在读取回放…';
+    monitorMessage = 'Reading Replay…';
     renderReplayDetails();
     if (scroll) scrollToMonitor();
   }
   try {
     const data = await api(path);
     if (request !== replayRequest || (task && (selectedTask !== task.id || selectedExperiment))) return;
-    if (!data?.result || !data.frames?.length) throw new Error('回放数据不完整');
+    if (!data?.result || !data.frames?.length) throw new Error('Replay Data Incomplete');
     if (task) {
       replayTaskId = task.id; replayKind = kind;
       $('replay-kind').value = kind;
@@ -310,7 +310,7 @@ async function loadMonitorReplay(path, label, { task, kind, autoplay, scroll, at
     console.error('[training-lab] loadMonitorReplay failed:', path, error);
     const stackLines = String(error?.stack || '').split('\n').slice(1).map(s => s.trim()).filter(Boolean);
     const loc = stackLines.map(s => s.match(/([^/\s()]+\.js(?:\?[^:\s()]*)?:\d+:\d+)/)?.[1]).find(Boolean) || stackLines[0]?.slice(0, 60);
-    monitorMessage = `回放读取失败 · ${error.message}${loc ? ` (${loc})` : ''}`;
+    monitorMessage = `Replay Read Failed · ${error.message}${loc ? ` (${loc})` : ''}`;
     renderReplayDetails();
   }
 }
@@ -318,7 +318,7 @@ function displayReplay(data, label, { autoplay = false, at = 0 } = {}) {
   monitorMessage = '';
   replay = data; replayFrame = 0; replayClock = 0;
   controlsPage = 0; activeControl = -2; $('follow-controls').checked = true;
-  playing = autoplay; liveMode = false; $('live-toggle').textContent = '看实时训练';
+  playing = autoplay; liveMode = false; $('live-toggle').textContent = 'Watch live training';
   $('replay-label').textContent = `${label} · ${replay.result.completed ? time(replay.result.timeMs, 3) : reasonLabel(replay.result.reason)}`;
   $('play-pause').textContent = playing ? 'Ⅱ' : '▶';
   renderReplayDetails(); seekReplay(at ?? (autoplay ? 0 : replay.result.timeMs));
@@ -351,10 +351,10 @@ function chooseExperiment(record) {
   clearReplay();
   selectedExperiment = record;
   const path = experimentReplayPath(record);
-  $('replay-label').textContent = '实验结果';
+  $('replay-label').textContent = 'Experiment Results';
   renderMonitorActions(); renderTasks(); drawReplay();
-  if (path) return loadMonitorReplay(path, '实验回放', { inline: true, scroll: true });
-  monitorMessage = '该记录未保存可播放的跑图与按键。';
+  if (path) return loadMonitorReplay(path, 'Experiment Replay', { inline: true, scroll: true });
+  monitorMessage = 'This record did not save a playable run and key presses.';
   renderReplayDetails();
   scrollToMonitor();
 }
@@ -365,36 +365,36 @@ function renderMonitorActions() {
   $('replay-kind').options[1].disabled = !task?.hasBestReplay;
   $('live-toggle').disabled = !!selectedExperiment;
 }
-function reasonLabel(reason) { return { finished: '完整完赛', 'off-track': '偏离赛道', stuck: '停止推进', timeout: '达到时限', 'invalid-state': '状态异常' }[reason] || '未完成'; }
+function reasonLabel(reason) { return { finished: 'Full Finish', 'off-track': 'Off Track', stuck: 'Stop Advancement', timeout: 'Time Limit Reached', 'invalid-state': 'Abnormal state' }[reason] || 'Incomplete'; }
 function renderReplayDetails() {
   const result = replay?.result, trace = replay?.controls?.samples ? replay.controls : null;
   const task = currentTask();
   $('replay-seek').max = result?.timeMs ?? 0;
   const savedTime = liveMode ? null : selectedExperiment ? selectedExperiment.ms : task?.bestMs;
   $('run-summary').hidden = !result && savedTime == null;
-  $('run-outcome').textContent = result?.completed ? '完整完赛' : liveMode ? '试跑中' : replay?.controls?.source === 'ksv' ? 'KSV 录像' : result ? reasonLabel(result.reason) : selectedExperiment?.metric || (task && !selectedExperiment ? '任务最佳' : '记录成绩');
+  $('run-outcome').textContent = result?.completed ? 'Full Finish' : liveMode ? 'Trial Run' : replay?.controls?.source === 'ksv' ? 'KSV Replay' : result ? reasonLabel(result.reason) : selectedExperiment?.metric || (task && !selectedExperiment ? 'Run best' : 'Record Score');
   $('run-outcome').classList.toggle('complete', !!result?.completed);
   $('run-time').textContent = time(result?.timeMs ?? savedTime, 3);
   $('run-progress').textContent = percentage(result?.progress);
   const hits = result?.collisions ?? selectedExperiment?.hits;
-  $('run-collisions').textContent = hits == null ? '—' : `${hits} 次`;
-  const phases = { training: '训练采样', evaluation: '整场评估', 'model-run': '模型试跑' };
-  const taskPhase = !replay && !liveMode ? '暂无回放' : phases[replay?.run?.phase] ||
-    (liveMode ? (task?.pendingEvaluation ? '实时试跑' : '训练现场') : '历史回放');
+  $('run-collisions').textContent = hits == null ? '—' : `${hits} times`;
+  const phases = { training: 'Training Sample', evaluation: 'Full race evaluation', 'model-run': 'Model Trial Run' };
+  const taskPhase = !replay && !liveMode ? 'No Replay Available' : phases[replay?.run?.phase] ||
+    (liveMode ? (task?.pendingEvaluation ? 'Live trial run' : 'Training Live') : 'History Replay');
   $('replay-task-name').textContent = selectedExperiment || task
     ? [selectedExperiment?.name ?? task?.name, monitorMessage || (selectedExperiment ? '' : taskPhase),
-      replay?.run && `${count(replay.run.trainingSteps)} 训练步`].filter(Boolean).join(' · ')
-    : '训练完成后，在这里直接查看试跑结果。';
-  $('replay-empty-message').textContent = monitorMessage || (liveMode ? '正在等待实时训练轨迹…'
-    : task ? '该任务暂无可播放的跑图与按键。' : '选择训练任务或实验后，即可查看实际轨迹。');
+      replay?.run && `${count(replay.run.trainingSteps)} Training Step`].filter(Boolean).join(' · ')
+    : 'After training, view trial run results directly here.';
+  $('replay-empty-message').textContent = monitorMessage || (liveMode ? 'Waiting for Live Training Trajectory…'
+    : task ? 'This task has no playable run and key presses available.' : 'Select a training task or experiment to view actual trajectories.');
   const telemetry = $('full-telemetry');
   const experimentLink = selectedExperiment && historyReplayLink(selectedExperiment);
   telemetry.hidden = !experimentLink;
   if (experimentLink) telemetry.href = experimentLink;
-  telemetry.textContent = '独立窗口打开 ↗';
+  telemetry.textContent = 'Open in new window ↗';
   const timeline = effectTimeline(replay);
-  const motionCounts = timeline ? '漂移 ' + timeline.drifts.length + ' 段 · 氮气喷射 ' + timeline.nitro.length + ' 段' : '本录像缺少漂移和加速状态';
-  $('boost-count').textContent = !replay ? '' : liveMode ? '实时行驶状态' : motionCounts;
+  const motionCounts = timeline ? 'Drift ' + timeline.drifts.length + ' Segment · Nitro Boost ' + timeline.nitro.length + ' Segment' : 'Missing drift and acceleration states in this recording';
+  $('boost-count').textContent = !replay ? '' : liveMode ? 'Live driving state' : motionCounts;
   $('next-drift').hidden = liveMode || !timeline?.drifts.length;
   $('next-boost').hidden = liveMode || !timeline?.nitro.length;
   const boostDemo = state?.replays.find(r => r.id === 'a5464d5badb575d3f13b6591' && r.videoReference);
@@ -416,16 +416,16 @@ function renderReplayDetails() {
       noteEl.textContent = '';
     } else {
       const icon = audit.level === 'ready' ? '✓' : audit.level === 'warn' ? '⚠' : '✕';
-      const extra = audit.warnings.length > 1 ? `（另：${audit.warnings.slice(1).join('；')}）` : '';
+      const extra = audit.warnings.length > 1 ? `(Also:${audit.warnings.slice(1).join(', ')})` : '';
       noteEl.hidden = false;
       noteEl.className = `kartweb-export-note ${audit.level}`;
-      noteEl.textContent = `kartweb.app 上传检查：${icon} ${audit.headline}${extra}`;
+      noteEl.textContent = `kartweb.app Upload Check:${icon} ${audit.headline}${extra}`;
     }
   }
   const canExportVideo = !!replay?.frames?.length && !liveMode && typeof window.MediaRecorder === 'function' && !!HTMLCanvasElement.prototype.captureStream;
   $('export-video').disabled = !canExportVideo && !videoExport;
-  $('controls-note').textContent = trace ? (liveMode ? '实时片段，打开任务结果可导出完整记录。' : '按默认键位显示实际操作。Ctrl 表示尝试使用氮气。') : replay ? '这份回放缺少完整按键记录。' : '尚未载入按键记录。';
-  $('controls-count').textContent = `${count(trace?.samples.length)} 条${liveMode ? ' · 实时片段' : ''}`;
+  $('controls-note').textContent = trace ? (liveMode ? 'Live segment, export full record by opening task results.' : 'Display actual inputs with default keybinds. Ctrl indicates nitro attempt.') : replay ? 'This replay is missing full keypress records.' : 'Key record not loaded.';
+  $('controls-count').textContent = `${count(trace?.samples.length)} Records${liveMode ? ' · Live segment' : ''}`;
   renderControlsTable(); updateControls();
 }
 function renderControlsTable() {
@@ -438,7 +438,7 @@ function renderControlsTable() {
   const offset = controlsPage * CONTROLS_PAGE_SIZE;
   $('controls-body').innerHTML = samples.slice(offset, offset + CONTROLS_PAGE_SIZE).map(([start, end, id], i) => {
     const action = trace.definitions[id], keys = actionKeys(action);
-    return `<tr data-control-index="${i + offset}"><td>${time(start)}<small>${start} ms</small></td><td>${end - start} ms</td><td><strong>${escape(action.name)}</strong><small>${escape(keys.map(k => KEY_LABELS[k]).join(' + ') || '全部松开')}</small></td><td><button class="button small" data-control-seek="${start}" aria-label="定位到 ${start} 毫秒">定位</button></td></tr>`;
+    return `<tr data-control-index="${i + offset}"><td>${time(start)}<small>${start} ms</small></td><td>${end - start} ms</td><td><strong>${escape(action.name)}</strong><small>${escape(keys.map(k => KEY_LABELS[k]).join(' + ') || 'Release all')}</small></td><td><button class="button small" data-control-seek="${start}" aria-label="Go to ${start} ms">Locate</button></td></tr>`;
   }).join('');
   activeControl = -2;
 }
@@ -450,11 +450,11 @@ function updateControls() {
   document.querySelectorAll('[data-key]').forEach(key => {
     if (key.dataset.key === 'Space') key.hidden = replay?.signature?.action !== 'kart-ex-15-v1' && !trace?.definitions?.some(a => a.exceed);
     const active = keys.includes(key.dataset.key);
-    key.classList.toggle('pressed', active); key.setAttribute('aria-label', `${KEY_LABELS[key.dataset.key]}：${active ? '按下' : '松开'}`);
+    key.classList.toggle('pressed', active); key.setAttribute('aria-label', `${KEY_LABELS[key.dataset.key]}: ${active ? 'Press' : 'Release'}`);
   });
   $('playback-time').textContent = `${time(replayClock, 3)} / ${time(replay?.result.timeMs || 0, 3)}`;
   const f = replay?.frames?.[replayFrame];
-  $('replay-action').textContent = `${trace ? action?.name || '按键已松开' : f && replay.actions ? `${replay.actions[f[5]] || '—'}（抽样）` : replay?.controls?.source === 'ksv' ? 'KSV 轨迹回放' : '—'}${f && f[8] != null ? ` · 碰撞 ${f[8]}` : ''}`;
+  $('replay-action').textContent = `${trace ? action?.name || 'Key released' : f && replay.actions ? `${replay.actions[f[5]] || '—'}(Sampled)` : replay?.controls?.source === 'ksv' ? 'KSV Trajectory Replay' : '—'}${f && f[8] != null ? ` · Collision ${f[8]}` : ''}`;
   if (index === activeControl) return;
   if (index >= 0 && $('follow-controls').checked && Math.floor(index / CONTROLS_PAGE_SIZE) !== controlsPage) {
     controlsPage = Math.floor(index / CONTROLS_PAGE_SIZE); renderControlsTable();
@@ -482,7 +482,7 @@ function seekReplay(ms) {
 }
 function exportControls(csv) {
   try {
-    if (liveMode || !replay) throw new Error('请先打开回放，再导出按键。');
+    if (liveMode || !replay) throw new Error('Please open replay first, then export keys.');
     const context = selectedExperiment
       ? { experiment: selectedExperiment.name, replayUrl: historyReplayLink(selectedExperiment) }
       : { taskId: replayTaskId, replayKind, artifactId: replay.artifactId };
@@ -492,7 +492,7 @@ function exportControls(csv) {
     const filename = buildExportFilename(replay, `-actions.${csv ? 'csv' : 'json'}`, selectedExperiment ? '' : `${replayTaskId}-${replayKind}`);
     link.href = url; link.download = filename;
     link.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
-    toast(`已导出 ${filename}（${count(document.operations.length)} 条操作记录）`);
+    toast(`Exported ${filename} (${count(document.operations.length)} operation records)`);
   } catch (e) { toast(e.message, true); }
 }
 let gameAudio = () => {};
@@ -572,7 +572,7 @@ function drawDashboardVideoOverlay(ctx, car, run) {
   const lines = [];
   if (title) lines.push(title);
   lines.push(`${Math.round(car.speed)} km/h  ·  ${time(car.time, 3)}${effect ? '  ·  ' + effect : ''}`);
-  if (actionLabel && actionLabel !== '—') lines.push(`操作：${actionLabel}`);
+  if (actionLabel && actionLabel !== '—') lines.push(`Action:${actionLabel}`);
   if (decision) {
     const probs = decision.logits ? networkProbabilities(decision.logits) : null;
     const pAct = probs && Number.isInteger(decision.action) ? probs[decision.action] : null;
@@ -580,18 +580,18 @@ function drawDashboardVideoOverlay(ctx, car, run) {
     if (pAct != null) parts.push(`P=${(pAct * 100).toFixed(1)}%`);
     if (Number.isFinite(decision.value)) parts.push(`V=${decision.value.toFixed(2)}`);
     if (Number.isFinite(decision.reward)) parts.push(`R=${decision.reward >= 0 ? '+' : ''}${decision.reward.toFixed(3)}`);
-    if (parts.length) lines.push(`决策：${parts.join(' · ')}`);
+    if (parts.length) lines.push(`Decision:${parts.join(' · ')}`);
   } else if (mask != null) {
     const bits = [];
-    if (mask & 1) bits.push('油门');
-    if (mask & 2) bits.push('刹车');
-    if (mask & 4) bits.push('左转');
-    if (mask & 8) bits.push('右转');
-    if (mask & 16) bits.push('漂移');
-    if (mask & 32) bits.push('氮气');
+    if (mask & 1) bits.push('Throttle');
+    if (mask & 2) bits.push('Brake');
+    if (mask & 4) bits.push('Turn Left');
+    if (mask & 8) bits.push('Turn Right');
+    if (mask & 16) bits.push('Drift');
+    if (mask & 32) bits.push('Nitro');
     if (mask & 64) bits.push('EX');
-    const overlap = (mask & 4) && (mask & 8) && (mask & 16) ? ' · 叠键反打' : '';
-    lines.push(`决策：mask ${mask} (${bits.join('+') || '滑行'}${overlap})`);
+    const overlap = (mask & 4) && (mask & 8) && (mask & 16) ? ' · Counter-steer oversteer' : '';
+    lines.push(`Decision: mask ${mask} (${bits.join('+') || 'Coast'}${overlap})`);
   }
 
   ctx.font = '600 13px system-ui, sans-serif';
@@ -615,12 +615,12 @@ function drawDashboardVideoOverlay(ctx, car, run) {
   ctx.restore();
 }
 async function startVideoExport() {
-  if (videoExport) { cancelVideoExport('已取消 3D 视频导出'); return; }
-  if (liveMode || !replay?.frames?.length) { toast('请先打开一条回放，再导出 3D 视频。', true); return; }
+  if (videoExport) { cancelVideoExport('3D video export cancelled'); return; }
+  if (liveMode || !replay?.frames?.length) { toast('Please open a replay first, then export 3D video.', true); return; }
   if (typeof window.MediaRecorder !== 'function' || !HTMLCanvasElement.prototype.captureStream) {
-    toast('当前浏览器不支持视频录制，请使用新版 Chrome / Edge / Safari。', true); return;
+    toast('Current browser does not support video recording, please use new Chrome / Edge / Safari.', true); return;
   }
-  if (document.hidden) { toast('请保持当前页面可见后再导出视频。', true); return; }
+  if (document.hidden) { toast('Please keep the current page visible while exporting video.', true); return; }
   clearExportedVideo();
   const btn = $('export-video');
   const exportReplay = replay;
@@ -630,7 +630,7 @@ async function startVideoExport() {
   const rawName = (selectedExperiment?.name || currentTask()?.name || `replay-${replayTaskId || '3d'}`)
     .replace(/[\\/:*?"<>|\s]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
   playing = false; $('play-pause').textContent = '▶';
-  btn.textContent = '准备 3D 场景…';
+  btn.textContent = 'Preparing 3D scene…';
   let videoTrack = null, audioTrack = null;
   try {
     await gameView.ready();
@@ -658,7 +658,7 @@ async function startVideoExport() {
       gameAudio.stopCapture?.();
       gameView.stopCapture();
       if (!keepBusyLabel) {
-        btn.textContent = '导出 MP4 视频';
+        btn.textContent = 'Export MP4 video';
         btn.disabled = !replay?.frames?.length || liveMode;
       }
     };
@@ -668,19 +668,19 @@ async function startVideoExport() {
       complete: false, failed: false, cleanup, savedClock,
     };
     recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-    recorder.onerror = e => { session.failed = true; toast('视频录制失败：' + (e.error?.message || '未知错误'), true); };
+    recorder.onerror = e => { session.failed = true; toast('Video recording failed:' + (e.error?.message || 'Unknown error'), true); };
     recorder.onstop = async () => {
       const ok = !session.failed && session.complete && chunks.length > 0;
       cleanup(ok);
       if (replay === exportReplay) seekReplay(session.savedClock);
       if (session.failed || !session.complete) return;
-      if (!chunks.length) { toast('浏览器未生成视频数据，请重试。', true); return; }
+      if (!chunks.length) { toast('Browser did not generate video data, please retry.', true); return; }
       const rawBlob = new Blob(chunks, { type: recorder.mimeType || mimeType || 'video/webm' });
       let finalBlob = rawBlob;
       let ext = rawBlob.type.includes('mp4') ? 'mp4' : 'webm';
       try {
         btn.disabled = true;
-        btn.textContent = '正在封装标准 MP4…';
+        btn.textContent = 'Packaging standard MP4…';
         const resp = await fetch(apiPath('/api/export-mp4'), {
           method: 'POST',
           headers: { 'Content-Type': rawBlob.type || 'video/webm', 'X-Kart-AI': '1' },
@@ -690,9 +690,9 @@ async function startVideoExport() {
         finalBlob = await resp.blob();
         ext = 'mp4';
       } catch (err) {
-        if (ext !== 'mp4') toast('MP4 转码暂不可用，已回退导出原始 WebM：' + err.message, true);
+        if (ext !== 'mp4') toast('MP4 transcoding unavailable, falling back to original WebM export:' + err.message, true);
       } finally {
-        btn.textContent = '导出 MP4 视频';
+        btn.textContent = 'Export MP4 video';
         btn.disabled = !replay?.frames?.length || liveMode;
       }
       const fileName = `${rawName || 'kart-3d'}-3d.${ext}`;
@@ -701,19 +701,19 @@ async function startVideoExport() {
       dl.href = exportedVideoUrl; dl.download = fileName; dl.hidden = false;
       const a = document.createElement('a');
       a.href = exportedVideoUrl; a.download = fileName; a.click();
-      toast(`已导出 3D 视频：${fileName}`);
+      toast(`Exported 3D video:${fileName}`);
     };
     videoExport = session;
-    btn.textContent = '正在录制 0%（点击取消）';
+    btn.textContent = 'Recording 0% (Click to cancel)';
     recorder.start(500);
   } catch (e) {
     videoTrack?.stop(); audioTrack?.stop(); gameAudio.stopCapture?.(); gameView.stopCapture();
-    videoExport = null; btn.textContent = '导出 MP4 视频';
-    toast('无法导出 MP4 视频：' + e.message, true);
+    videoExport = null; btn.textContent = 'Export MP4 video';
+    toast('Cannot export MP4 video:' + e.message, true);
   }
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && videoExport) cancelVideoExport('页面切到后台，3D 视频导出已中止');
+  if (document.hidden && videoExport) cancelVideoExport('Page switched to background, 3D video export aborted');
 });
 function animate(now) {
   if (videoExport) {
@@ -731,7 +731,7 @@ function animate(now) {
         seekReplay(Math.min(videoExport.duration, Math.round(index * 1000 / EXPORT_FPS)));
         videoExport.videoTrack?.requestFrame?.();
         const pct = Math.min(99, Math.round((elapsed / videoExport.duration) * 100));
-        $('export-video').textContent = `正在导出 ${pct}%（点击取消）`;
+        $('export-video').textContent = `Exporting ${pct}% (Click to cancel)`;
       }
     }
   } else if (liveMode && replay?.frames?.length) {
@@ -782,44 +782,44 @@ $('preview-first').onclick = async () => {
   previewKey = key;
   const result = $('preview-result');
   result.hidden = false;
-  result.textContent = '正在试算起跑后的第一次决策…';
+  result.textContent = 'Simulating first decision after start…';
   try {
     const data = await api('/api/tasks/preview', draft);
     if (previewKey !== key || JSON.stringify(trainingDraft()) !== key) return;
     const d = data.decision, raw = networkProbabilities(d, data.guidance);
     const percent = n => (n * 100).toFixed(2) + '%';
-    const origin = data.checkpoint ? '继承「' + data.checkpoint.name + '」' +
-      (data.checkpoint.kind === 'best' ? '最佳' : '最近') + '检查点' +
-      (Number.isInteger(data.checkpoint.steps) ? '（' + data.checkpoint.steps.toLocaleString() + ' 步）' : '') :
-      '种子 ' + data.seed + ' 随机初始化';
-    const lines = [origin + ' · PPO 策略网络',
-      '路线建议“' + policyNames[d.guide] + '”，引导强度 ' + data.guidance + '，概率 ' +
-        percent(raw[d.guide]) + ' → ' + percent(d.probabilities[d.guide]) + '。',
-      '按概率抽到“' + policyNames[d.action] + '”（' + percent(d.probabilities[d.action]) + '），执行 ' +
-        (d.endMs - d.timeMs) + ' ms，本步奖励 ' + d.reward.toFixed(4) + '。'];
-    if (data.exceedImitation) lines.push('EX 预训练取自参考路线上的模拟驾驶，得到 ' +
-      data.exceedImitation.releaseLabels + ' 个释放样本，完成 ' + data.exceedImitation.batches + ' 批模仿更新。');
+    const origin = data.checkpoint ? 'Inherit from ”' + data.checkpoint.name + '”' +
+      (data.checkpoint.kind === 'best' ? 'Best' : 'Recent') + 'Checkpoint' +
+      (Number.isInteger(data.checkpoint.steps) ? ' (' + data.checkpoint.steps.toLocaleString() + ' step)' : '') :
+      'Seed ' + data.seed + ' Random initialization';
+    const lines = [origin + ' · PPO policy network',
+      'Route suggestion ”' + policyNames[d.guide] + '”, guidance strength ' + data.guidance + ', probability ' +
+        percent(raw[d.guide]) + ' → ' + percent(d.probabilities[d.guide]) + '.',
+      'Drawn by probability ”' + policyNames[d.action] + '” (' + percent(d.probabilities[d.action]) + '), execute ' +
+        (d.endMs - d.timeMs) + ' ms, step reward ' + d.reward.toFixed(4) + '.'];
+    if (data.exceedImitation) lines.push('EX pre-training from simulated driving on reference routes, yielding ' +
+      data.exceedImitation.releaseLabels + ' release samples, completing ' + data.exceedImitation.batches + ' batch imitation updates.');
     if (data.checkpoint?.savedAt && ['running', 'loading', 'pausing', 'stopping'].includes(state.tasks.find(t => t.id === draft.parentId)?.status)) {
-      lines.push('预览使用 ' + new Date(data.checkpoint.savedAt).toLocaleString('zh-CN') + ' 保存的检查点。训练开始时会读取所选检查点的当时版本。');
+      lines.push('Preview uses ' + new Date(data.checkpoint.savedAt).toLocaleString('en-US') + ' saved checkpoint. The version at the time of the selected checkpoint will be read at the start of training.');
     }
     if (draft.config.referenceId) {
       const parts = d.rewardParts;
-      lines.push('示范权重 ' + data.imitationWeight + '，走线奖励 ' +
-        (Number.isFinite(parts?.referenceLine) ? parts.referenceLine.toFixed(4) : '未计入') + '，速度奖励 ' +
-        (Number.isFinite(parts?.referenceSpeed) ? parts.referenceSpeed.toFixed(4) : '未计入') + '。');
+      lines.push('Demonstration weight ' + data.imitationWeight + ', line reward ' +
+        (Number.isFinite(parts?.referenceLine) ? parts.referenceLine.toFixed(4) : 'Not Counted') + ', speed reward ' +
+        (Number.isFinite(parts?.referenceSpeed) ? parts.referenceSpeed.toFixed(4) : 'Not Counted') + '.');
     }
     result.replaceChildren(...lines.map(line => { const p = document.createElement('p'); p.textContent = line; return p; }));
     const details = document.createElement('details'), title = document.createElement('summary');
-    title.textContent = '查看 ' + d.probabilities.length + ' 个动作的起跑概率';
+    title.textContent = 'View start probability for ' + d.probabilities.length + ' actions';
     const table = document.createElement('table'), head = table.createTHead().insertRow(), rows = table.createTBody();
-    table.setAttribute('aria-label', '起跑首步动作分布');
-    for (const name of ['动作', '网络输出', '加入引导后']) {
+    table.setAttribute('aria-label', 'Start first action distribution');
+    for (const name of ['Action', 'Network output', 'After adding guidance']) {
       const th = document.createElement('th');
       th.scope = 'col'; th.textContent = name; head.append(th);
     }
     d.probabilities.forEach((prob, i) => {
       const row = rows.insertRow();
-      row.insertCell().textContent = policyNames[i] + (i === d.action ? '（已采样）' : '');
+      row.insertCell().textContent = policyNames[i] + (i === d.action ? '(Sampled)' : '');
       row.insertCell().textContent = percent(raw[i]);
       row.insertCell().textContent = percent(prob);
     });
@@ -835,8 +835,8 @@ $('train-form').addEventListener('submit', e => {
   e.preventDefault(); if (!state || !currentTrack().available) return;
   busy($('start-button'), async () => {
     const task = await api('/api/tasks', { ...trainingDraft(), name: $('task-name').value });
-    updateTask(task); chooseTask(task.id); liveMode = true; $('live-toggle').textContent = '● 实时中'; toast('训练已加入队列');
-  }, '创建任务…');
+    updateTask(task); chooseTask(task.id); liveMode = true; $('live-toggle').textContent = '● Live'; toast('Training added to queue');
+  }, 'Creating task…');
 });
 $('tasks-body').addEventListener('click', async e => {
   const row = e.target.closest('[data-history-index]');
@@ -863,22 +863,22 @@ $('models-list').addEventListener('click', e => {
 $('import-model').addEventListener('click', () => $('model-file').click());
 $('model-file').addEventListener('change', async () => {
   const file = $('model-file').files[0]; if (!file) return;
-  await busy($('import-model'), async () => { if (file.size > 4 * 1024 * 1024) throw new Error('模型文件不能超过 4 MB');
-    let checkpoint; try { checkpoint = JSON.parse(await file.text()); } catch { throw new Error('不是有效的 JSON 模型文件'); }
-    updateTask(await api('/api/models/import', { name: file.name.replace(/\.json$/i, ''), checkpoint })); toast('模型已导入，已验证规则兼容性');
+  await busy($('import-model'), async () => { if (file.size > 4 * 1024 * 1024) throw new Error('Model file cannot exceed 4 MB');
+    let checkpoint; try { checkpoint = JSON.parse(await file.text()); } catch { throw new Error('Not a valid JSON model file'); }
+    updateTask(await api('/api/models/import', { name: file.name.replace(/\.json$/i, ''), checkpoint })); toast('Model imported, rule compatibility verified');
   }); $('model-file').value = '';
 });
 $('live-toggle').addEventListener('click', () => {
-  if (!currentTask()) return toast('请先选择或创建一个训练任务');
+  if (!currentTask()) return toast('Please select or create a training task first');
   if (!liveMode && !running(currentTask())) return loadReplay(currentTask(), 'latest').catch(e => toast(e.message, true));
   replayRequest++; monitorMessage = '';
   liveMode = !liveMode; playing = false; $('play-pause').textContent = '▶';
-  $('live-toggle').textContent = liveMode ? '实时中' : '看实时训练';
-  if (liveMode) $('replay-label').textContent = '实时训练 · 最近轨迹';
+  $('live-toggle').textContent = liveMode ? 'Live' : 'Watch live training';
+  if (liveMode) $('replay-label').textContent = 'Live Training · Latest Trajectory';
   renderReplayDetails(); drawReplay();
 });
 $('play-pause').addEventListener('click', () => {
-  if (!replay?.frames?.length) return toast('请先打开任务回放');
+  if (!replay?.frames?.length) return toast('Please open task replay first');
   if (liveMode) return loadReplay(currentTask(), 'latest').catch(e => toast(e.message, true));
   if (replayClock >= replay.result.timeMs) seekReplay(0);
   playing = !playing; $('play-pause').textContent = playing ? 'Ⅱ' : '▶'; drawReplay();
@@ -895,7 +895,7 @@ for (const [id, key] of [['next-drift', 'drifts'], ['next-boost', 'nitro']]) {
 $('replay-seek').addEventListener('input', () => {
   if (!replay?.frames?.length) return;
   playing = false; $('play-pause').textContent = '▶';
-  if (liveMode) return toast('实时训练只显示现场片段；点击「查看结果」后可拖动完整时间轴');
+  if (liveMode) return toast('Live training only shows live segments; drag the full timeline after clicking ”View Results”');
   seekReplay(Number($('replay-seek').value));
 });
 for (const [id, direction] of [['previous-frame', -1], ['following-frame', 1]]) {
@@ -917,7 +917,7 @@ function filenameFromDisposition(response, fallback) {
   return match ? match[1] : fallback;
 }
 $('replay-download').addEventListener('click', () => busy($('replay-download'), async () => {
-  if (liveMode || !replay) throw new Error('请先打开回放再导出录像');
+  if (liveMode || !replay) throw new Error('Please open replay first then export recording');
   let response, fallback;
   if (selectedExperiment?.ksvReplayId) {
     response = await fetch(apiPath(`/api/replays/${selectedExperiment.ksvReplayId}/original`));
@@ -928,31 +928,31 @@ $('replay-download').addEventListener('click', () => busy($('replay-download'), 
     fallback = buildExportFilename(replay, '.ksv', `${id}-${kind}`);
   } else {
     const expFile = experimentFileParam(selectedExperiment);
-    if (!expFile) throw new Error('当前回放不支持服务端封装 .ksv');
+    if (!expFile) throw new Error('Current replay does not support server-side packaging .ksv');
     response = await fetch(apiPath('/api/experiment-ksv?' + new URLSearchParams({ file: expFile })));
     fallback = buildExportFilename(replay, '.ksv');
   }
-  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `导出失败 (${response.status})`);
+  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `Export failed (${response.status})`);
   const filename = filenameFromDisposition(response, fallback);
   triggerBlobDownload(await response.blob(), filename);
-  toast(`已导出标准 v12 录像：${filename}`);
+  toast(`Exported standard v12 recording:${filename}`);
 }));
 $('export-trajectory').addEventListener('click', () => busy($('export-trajectory'), async () => {
-  if (liveMode || !replay) throw new Error('请先打开回放再导出 kartweb 轨迹');
+  if (liveMode || !replay) throw new Error('Please open replay first then export kartweb trajectory');
   const audit = auditKartwebCompatibility(replay);
-  if (!audit.canExportTrajectory) throw new Error('这份回放缺少原始按键边沿记录，无法导出 kartweb 轨迹 JSON');
+  if (!audit.canExportTrajectory) throw new Error('This replay lacks original input edge data, cannot export kartweb trajectory JSON');
   let blob, filename;
   if (replayTaskId && replay?.artifactId) {
     const id = replayTaskId, kind = replayKind, version = replay.artifactId;
     const response = await fetch(apiPath(`/api/tasks/${id}/trajectory?kind=${kind}&version=${version}`));
-    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `导出失败 (${response.status})`);
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `Export failed (${response.status})`);
     filename = filenameFromDisposition(response, buildExportFilename(replay, '.trajectory.json', `${id}-${kind}`));
     blob = await response.blob();
   } else {
     const expFile = experimentFileParam(selectedExperiment);
     if (expFile) {
       const response = await fetch(apiPath('/api/experiment-trajectory?' + new URLSearchParams({ file: expFile })));
-      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `导出失败 (${response.status})`);
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `Export failed (${response.status})`);
       filename = filenameFromDisposition(response, buildExportFilename(replay, '.trajectory.json'));
       blob = await response.blob();
     } else {
@@ -966,8 +966,8 @@ $('export-trajectory').addEventListener('click', () => busy($('export-trajectory
   }
   triggerBlobDownload(blob, filename);
   toast(audit.eligible
-    ? `已导出 kartweb 轨迹 JSON：${filename}（${audit.tickMs}ms · 可直接上传）`
-    : `已导出轨迹 JSON：${filename}（注意：${audit.warnings[0] || '非标准排位配置'}）`);
+    ? `Exported kartweb trajectory JSON:${filename} (${audit.tickMs}ms · Directly uploadable)`
+    : `Exported trajectory JSON:${filename}(Note:${audit.warnings[0] || 'Non-standard ranking configuration'})`);
 }));
 $('export-video').addEventListener('click', () => startVideoExport());
 $('actions-json').addEventListener('click', () => exportControls(false));
@@ -976,12 +976,12 @@ $('replay-kind').addEventListener('change', () => { if (currentTask()?.hasReplay
 $('evaluate-model').addEventListener('click', () => busy($('evaluate-model'), async () => {
   const task = currentTask(); if (!task) return;
   updateTask(await api(`/api/tasks/${task.id}/evaluate`, { kind: $('replay-kind').value, realtime: true }));
-  clearReplay(); liveMode = true; $('live-toggle').textContent = '实时中';
-  toast('开始模型试跑，完成后自动显示结果与完整操作记录');
+  clearReplay(); liveMode = true; $('live-toggle').textContent = 'Live';
+  toast('Starting model trial run, results and full operation record will be displayed automatically upon completion');
 }));
 $('controls-body').addEventListener('click', e => {
   const button = e.target.closest('[data-control-seek]'); if (!button) return;
-  if (liveMode) return toast('请打开任务结果后定位完整操作');
+  if (liveMode) return toast('Please locate the full operation after opening the task results');
   playing = false; $('play-pause').textContent = '▶'; seekReplay(Number(button.dataset.controlSeek));
 });
 for (const [id, delta] of [['controls-prev', -1], ['controls-next', 1]]) $(id).addEventListener('click', () => {
@@ -998,24 +998,24 @@ async function loadKsvReplay(id, playerIndex) {
   clearExportedVideo();
   liveMode = false; playing = false; replay = null; replayTaskId = null;
   const meta = state.replays.find(r => r.id === id);
-  selectedExperiment = { name: `KSV 录像 · ${meta?.filename || id}`, track: meta?.trackId, kind: 'KSV 录像' };
-  monitorMessage = '正在读取原生 KSV 轨迹…';
-  $('replay-label').textContent = 'KSV 3D 回放';
+  selectedExperiment = { name: `KSV Recording · ${meta?.filename || id}`, track: meta?.trackId, kind: 'KSV Replay' };
+  monitorMessage = 'Reading native KSV trajectory…';
+  $('replay-label').textContent = 'KSV 3D Replay';
   renderReplayDetails(); drawReplay();
   scrollToMonitor();
   try {
     const dataset = await api(`/api/replays/${id}/dataset`);
     if (request !== replayRequest) return;
     const player = dataset.players.find(p => p.index === playerIndex) ?? dataset.players[0];
-    if (!player) throw new Error('录像中没有可播放的车手');
+    if (!player) throw new Error('No playable drivers in recording');
     const run = trajectoryRun(dataset, player);
     if (!state.resources.vehicles.some(v => v.id === player.kart) && state.resources.vehicles.some(v => v.id === 373)) {
       run.signature.vehicleId = 373;
     }
     const track = state.resources.tracks.find(t => t.id === dataset.trackId);
     replay = { ...run, route: track?.route || currentTrack()?.route, artifactId: `ksv-${id}-${player.index}` };
-    selectedExperiment = { name: `${player.name} · ${dataset.filename}`, track: dataset.trackId, kind: 'KSV 录像', ksvReplayId: id, filename: dataset.filename };
-    monitorMessage = `车型 ${player.kart} · KSV 原生轨迹`;
+    selectedExperiment = { name: `${player.name} · ${dataset.filename}`, track: dataset.trackId, kind: 'KSV Replay', ksvReplayId: id, filename: dataset.filename };
+    monitorMessage = `Car Model ${player.kart} · KSV Native Trajectory`;
     replayClock = 0; replayFrame = 0;
     $('replay-seek').max = replay.result.timeMs || 0;
     $('replay-seek').value = 0;
@@ -1023,7 +1023,7 @@ async function loadKsvReplay(id, playerIndex) {
     playing = true; lastAnimation = performance.now(); $('play-pause').textContent = '❚❚';
   } catch (e) {
     if (request !== replayRequest) return;
-    monitorMessage = `无法播放这份录像 · ${e.message}`;
+    monitorMessage = `Cannot play this recording · ${e.message}`;
     renderReplayDetails();
     toast(e.message, true);
   }
@@ -1033,13 +1033,13 @@ $('import-replay').addEventListener('click', () => $('replay-file').click());
 $('replay-file').addEventListener('change', async () => {
   const file = $('replay-file').files[0]; if (!file) return;
   await busy($('import-replay'), async () => {
-    if (file.size > 8 * 1024 * 1024) throw new Error('录像不能超过 8 MB');
+    if (file.size > 8 * 1024 * 1024) throw new Error('Video cannot exceed 8 MB');
     const response = await fetch(apiPath(`/api/replays/import?name=${encodeURIComponent(file.name)}`), {
       method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Kart-AI': '1' }, body: file });
     const data = await response.json(); if (!response.ok) throw new Error(data.error);
     state.replays = [data, ...(state.replays || []).filter(r => r.id !== data.id)];
-    renderReferences(); renderParents(); renderReplays(); loadKsvReplay(data.id); toast(`已读取 ${data.players.length} 位车手的录像轨迹`);
-  }, '读取原生录像…'); $('replay-file').value = '';
+    renderReferences(); renderParents(); renderReplays(); loadKsvReplay(data.id); toast(`Read ${data.players.length} drivers’ recording trajectories`);
+  }, 'Reading native recording…'); $('replay-file').value = '';
 });
 function useRecordedSetup(r, player) {
   if (state.resources.vehicles.some(v => v.id === player.kart)) $('vehicle').value = player.kart;
@@ -1052,9 +1052,9 @@ function selectLearningReference(r, index) {
   $('parent').value = '';
   chooseTrack(r.trackId);
   useRecordedSetup(r, player);
-  $('task-name').value = `学习 ${player.name} 的跑法`; renderParents(); showPage('dashboard');
+  $('task-name').value = `Learn ${player.name} ’s run`; renderParents(); showPage('dashboard');
   $('new-training').open = true;
-  $('train-form').scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('已选好参考车手，请设置圈数和预算后开始训练');
+  $('train-form').scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('Reference driver selected, please set laps and budget then start training');
 }
 $('replays-list').addEventListener('click', e => {
   const watch=e.target.closest('[data-watch]');
@@ -1083,8 +1083,8 @@ requestAnimationFrame(animate);
 function openSettings() {
   if (!state) return;
   const s = state.settings; $('api-url').value = s.baseUrl; $('api-model').value = s.model; $('api-key').value = '';
-  $('api-key').placeholder = s.hasKey ? '已保存，留空保持不变' : '输入你的 API Key';
-  $('key-status').textContent = s.keyFromEnvironment ? '使用环境变量中的 Key' : s.hasKey ? '✓ 已保存' : '未配置';
+  $('api-key').placeholder = s.hasKey ? 'Saved, leave blank to keep unchanged' : 'Enter your API Key';
+  $('key-status').textContent = s.keyFromEnvironment ? 'Use Key from environment variables' : s.hasKey ? '✓ Saved' : 'Not configured';
   $('clear-key').checked = false; $('clear-key').disabled = s.keyFromEnvironment;
   $('settings-message').textContent = ''; $('settings-dialog').showModal();
 }
@@ -1097,25 +1097,25 @@ document.querySelectorAll('[data-provider]').forEach(b => b.addEventListener('cl
 $('settings-form').addEventListener('submit', e => {
   e.preventDefault(); busy($('save-settings'), async () => {
     state.settings = await api('/api/settings', { baseUrl: $('api-url').value, model: $('api-model').value, apiKey: $('api-key').value, clearKey: $('clear-key').checked });
-    $('api-key').value = ''; $('clear-key').checked = false; $('api-key').placeholder = state.settings.hasKey ? '已保存，留空保持不变' : '输入你的 API Key';
-    $('key-status').textContent = state.settings.hasKey ? '✓ 已保存' : '未配置'; $('settings-message').classList.remove('error');
-    $('settings-message').textContent = '设置已保存。可以测试连接。'; renderSettings();
-  }, '保存中…');
+    $('api-key').value = ''; $('clear-key').checked = false; $('api-key').placeholder = state.settings.hasKey ? 'Saved, leave blank to keep unchanged' : 'Enter your API Key';
+    $('key-status').textContent = state.settings.hasKey ? '✓ Saved' : 'Not configured'; $('settings-message').classList.remove('error');
+    $('settings-message').textContent = 'Settings saved. Connection can be tested.'; renderSettings();
+  }, 'Saving…');
 });
 $('test-api').addEventListener('click', () => busy($('test-api'), async () => {
-  $('settings-message').textContent = '正在请求已保存的模型…'; $('settings-message').classList.remove('error');
+  $('settings-message').textContent = 'Requesting saved model…'; $('settings-message').classList.remove('error');
   try { const result = await api('/api/settings/test', {}); $('settings-message').textContent = `✓ ${result.content}`; }
   catch (e) { $('settings-message').textContent = e.message; $('settings-message').classList.add('error'); throw e; }
-}, '连接中…'));
+}, 'Connecting…'));
 $('coach-form').addEventListener('submit', e => {
   e.preventDefault(); const task = currentTask();
-  if (!task) return toast('请先选择一个训练任务');
+  if (!task) return toast('Please select a training task first');
   if (!state.settings.hasKey) { openSettings(); return; }
   busy($('coach-submit'), async () => {
-    $('coach-output').textContent = `正在分析「${task.name}」的训练统计…`;
+    $('coach-output').textContent = `Analyzing training statistics for ”${task.name}”…`;
     try { const result = await api(`/api/tasks/${task.id}/coach`, { question: $('coach-question').value }); $('coach-output').textContent = result.content; }
     catch (e) { $('coach-output').textContent = e.message; throw e; }
-  }, '分析中…');
+  }, 'Analyzing…');
 });
 
 try {
@@ -1134,10 +1134,10 @@ try {
   const archive = archivedTaskLink(state, url);
   if (archive?.task) history.replaceState(null, '', url);
   if (state.online) {
-    $('environment-label').textContent = '自主驾驶 · 在线训练实验室';
-    $('node-label').textContent = '云端训练节点';
-    $('storage-label').textContent = '网页版模拟成绩 · 账号独立存储';
-    $('privacy-note').textContent = '配置只属于当前游戏账号。API Key 保存在服务器受限目录，不返回浏览器。线上支持公网 HTTPS 模型接口。';
+    $('environment-label').textContent = 'Autonomous Driving · Online Training Lab';
+    $('node-label').textContent = 'Cloud Training Node';
+    $('storage-label').textContent = 'Web Simulation Results · Account Independent Storage';
+    $('privacy-note').textContent = 'Configuration belongs only to the current game account. API Key is stored in a server-restricted directory and is not returned to the browser. Online support for public network HTTPS model interfaces.';
     $('game-link').hidden = false;
   }
   $('vehicle').innerHTML = state.resources.vehicles.map(v => `<option value="${v.id}">${escape(v.name)}</option>`).join('');
@@ -1166,10 +1166,10 @@ try {
   setInterval(()=>{ if(!document.hidden)refreshHistory(); },15000);
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden)refreshHistory(); });
   if (archive) toast(archive.message);
-  else if (query.has('task') && !requested) toast('链接中的历史任务已移出训练台，当前显示可用任务。');
+  else if (query.has('task') && !requested) toast('Historical tasks in the link have been moved from the training platform, currently displaying available tasks.');
   const learn = state.replays.find(r => r.id === query.get('learn'));
   if (learn) selectLearningReference(learn, 0);
-  else if (activeTask && (!requested || requested === activeTask && !requested.hasReplay)) { liveMode = true; $('live-toggle').textContent = '实时中'; }
+  else if (activeTask && (!requested || requested === activeTask && !requested.hasReplay)) { liveMode = true; $('live-toggle').textContent = 'Live'; }
   else if (currentTask()?.hasReplay) {
     const start = requested && query.has('at') ? Number(query.get('at')) : null;
     loadReplay(currentTask(), requested && query.get('kind') === 'best' ? 'best' : 'latest', {
@@ -1188,8 +1188,8 @@ try {
   };
   events.onerror = () => setConnection(false);
   events.onmessage = e => { const event = JSON.parse(e.data); if (event.type === 'task') updateTask(event.task); };
-} catch (e) { $('global-error').hidden = false; $('global-error').textContent = `无法加载训练台：${e.message}。${APP_BASE ? '登录游戏后，请返回此页刷新。' : '请确认本机服务正在运行。'}`; setConnection(false); if (APP_BASE) {
+} catch (e) { $('global-error').hidden = false; $('global-error').textContent = `Failed to load training platform:${e.message}.${APP_BASE ? 'After logging into the game, please return to this page to refresh.' : 'Please confirm that the local service is running.'}`; setConnection(false); if (APP_BASE) {
   $('game-link').hidden = false; $('login-panel').hidden = false; $('dashboard-page').hidden = true;
-  $('environment-label').textContent = '自主驾驶 · 在线训练实验室';
+  $('environment-label').textContent = 'Autonomous Driving · Online Training Lab';
   $('settings-open').disabled = true; $('workspace-nav').hidden = true; menuToggle.hidden = true;
 } }

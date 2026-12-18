@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { ACTIONS } from '../../apps/training-lab/src/simulator.mjs';
 
 export function fitAnchoredActor({ tf, policy, frozen, optimizer, prior, batches, batchSize, anchorWeight, pick }, anchors, corrections) {
-  assert.ok(anchors.length && corrections.length, '需要正常驾驶样本和带动作标签的样本');
+  assert.ok(anchors.length && corrections.length, 'Requires normal driving samples and samples with action labels');
   const brakes = corrections.filter(s => ACTIONS[s.label].reverse);
   let total = 0;
   for (let i = 0; i < batches; i++) {

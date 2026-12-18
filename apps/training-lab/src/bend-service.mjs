@@ -48,23 +48,23 @@ export function bendService(capacity, release) {
       return { active: active.get(dir)?.progress ?? null, error: failures.get(dir) ?? null, history };
     },
     start(seed, kind = 'bend-training', baseId) {
-      if (!['bend-training', 'landing', 'drag', 'link'].includes(kind)) throw error('未知的训练项目', 400);
+      if (!['bend-training', 'landing', 'drag', 'link'].includes(kind)) throw error('Unknown training project', 400);
       const paired = kind !== 'bend-training';
       const dir = dataDirectory();
       if (active.has(dir)) return active.get(dir).progress;
       if (!Number.isInteger(seed) || seed < 0 || seed > 2147483647)
-        throw error('种子须为 0–2147483647 的整数', 400);
+        throw error('Seed must be an integer from 0–2147483647', 400);
       if (kind === 'drag' || kind === 'link') {
         const base =
           typeof baseId === 'string' &&
           uuid.test(baseId) &&
           readJson(path.join(dir, 'bend-training', baseId, 'report.json'), null);
-        if (!isBendBase(base)) throw error('请选择当前实验记录中的双弯道模型', 400);
+        if (!isBendBase(base)) throw error('Please select double corner model from current experiment record', 400);
         seed = base.seed;
       }
       if (kind !== 'landing' && !existsSync(path.join(replayDir('a5464d5badb575d3f13b6591'), 'visual.json')))
-        throw error('本录像库缺少城镇高速首弯标定示范', 400);
-      if (!capacity()) throw error('训练槽位已满，请在当前训练结束后重试', 409);
+        throw error('This replay library is missing Village Highway first corner calibration demonstration', 400);
+      if (!capacity()) throw error('Training slots full, please try again after current training ends', 409);
       const id = randomUUID(),
         worker = new Worker(
           new URL(
@@ -88,7 +88,7 @@ export function bendService(capacity, release) {
       });
       worker.on('error', (e) => failures.set(dir, e.message));
       worker.once('exit', (code) => {
-        if (code && !failures.has(dir)) failures.set(dir, '技巧训练已中断');
+        if (code && !failures.has(dir)) failures.set(dir, 'Skill training interrupted');
         active.delete(dir);
         release();
       });
@@ -102,11 +102,11 @@ export function bendService(capacity, release) {
             replay,
           ))
       )
-        throw error('未知的首弯实验', 404);
+        throw error('Unknown first corner experiment', 404);
       const root = path.join(dataDirectory(), 'bend-training', id);
-      if (!existsSync(path.join(root, 'report.json'))) throw error('首弯实验尚无完成报告', 404);
+      if (!existsSync(path.join(root, 'report.json'))) throw error('First corner experiment has no completion report yet', 404);
       const file = path.join(root, (replay || 'report') + '.json');
-      if (!existsSync(file)) throw error('该实验没有这段回放', 404);
+      if (!existsSync(file)) throw error('This experiment does not have this replay segment', 404);
       return readJson(file);
     },
     async close() {

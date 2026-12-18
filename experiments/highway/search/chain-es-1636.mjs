@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Forward-Chained Receding-Horizon 8ms Segment-ES for stock 1636 光明骑士 迅.
+ * Forward-Chained Receding-Horizon 8ms Segment-ES for stock 1636 Light Knight Xun.
  *
  * Solves the 40-second open-loop Lyapunov chaos problem:
  *  - Advances continuously from 0m -> 7,543.081m in overlapping receding-horizon windows
@@ -344,7 +344,7 @@ async function saveOutputs(outPrefix, vehicleId, ticks, meta) {
   fs.writeFileSync(`${outPrefix}.ksv`, verified.exportKsvBuffer({ playerName: `AI-1636-${sum.finishMs}` }));
   fs.writeFileSync(`${outPrefix}.json`, JSON.stringify({
     rank: 0, vehicleId,
-    vehicleName: vehicleId === 1636 ? '光明骑士 迅' : String(vehicleId),
+    vehicleName: vehicleId === 1636 ? 'Light Knight Xun' : String(vehicleId),
     physicsProfile: `stock-${vehicleId}`,
     source: 'chain-es-1636',
     summary: {

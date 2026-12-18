@@ -1,5 +1,5 @@
 /**
- * 10-Core Surgical Sector Graft & Exact-State Rejoin Worker for pure stock-1636 光明骑士 迅.
+ * 10-Core Surgical Sector Graft & Exact-State Rejoin Worker for pure stock-1636 Light Knight Xun.
  *
  * Official unmodified KartSim physics (createWr1636Session({ vehicleId: 1636, dualBoostAuto: false })).
  * Supports:

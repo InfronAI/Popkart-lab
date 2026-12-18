@@ -49,7 +49,7 @@ export class BendPolicy {
     };
   }
   clone(labels) {
-    if (!labels.length) throw Error('没有可用于预训练的成功单漂示范');
+    if (!labels.length) throw Error('No successful single drift demonstration available for pre-training');
     const optimizer = tf.train.adam(0.045);
     for (let epoch = 0; epoch < 45; epoch++)
       tf.tidy(() => {
@@ -105,7 +105,7 @@ export class BendPolicy {
           loss = value.dataSync()[0];
         });
     });
-    if (!Number.isFinite(loss)) throw Error('首弯策略损失不是有限数值');
+    if (!Number.isFinite(loss)) throw Error('First corner strategy loss is not a finite value');
     this.refresh();
     return loss;
   }

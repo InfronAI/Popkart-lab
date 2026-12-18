@@ -15,13 +15,13 @@ process.env.AI_API_KEY = 'server-environment-key-must-not-be-shared';
 const { createLabServer } = await import('../src/server.mjs');
 const { publicIPv4, requestPublicModel } = await import('../src/public-model-request.mjs');
 
-test('线上登录、账号隔离、全局训练队列、录像导出和会话撤销', { timeout: Number(process.env.KART_AI_TEST_TIMEOUT_MS || 30000) * 4 }, async t => {
+test('Online login, account isolation, global training queue, replay export, and session rollback', { timeout: Number(process.env.KART_AI_TEST_TIMEOUT_MS || 30000) * 4 }, async t => {
   const valid = new Set(['a'.repeat(43), 'b'.repeat(43)]);
   const auth = http.createServer((req, res) => {
     const token = (req.headers.authorization || '').slice(7);
     res.setHeader('Content-Type', 'application/json');
     if (!valid.has(token)) { res.writeHead(401); res.end('{}'); }
-    else res.end(JSON.stringify({ account: { username: token[0], nickname: '车手' + token[0] } }));
+    else res.end(JSON.stringify({ account: { username: token[0], nickname: 'Driver' + token[0] } }));
   });
   await new Promise(resolve => auth.listen(0, '127.0.0.1', resolve));
   const app = await createLabServer({ publicOrigin: 'https://lab.example.test', authOrigin: `http://127.0.0.1:${auth.address().port}` });
@@ -66,8 +66,8 @@ test('线上登录、账号隔离、全局训练队列、录像导出和会话�
   t.after(() => stream.destroy());
 
   const config = { totalSteps: 100000, rolloutSteps: 64, epochs: 1, maxEpisodeSeconds: 10, evaluationEvery: 50, evaluationEpisodes: 1 };
-  const first = (await request('/api/tasks', a, { name: 'A 的任务', config })).data;
-  const second = (await request('/api/tasks', b, { name: 'B 的任务', config: { ...config, totalSteps: 64 } })).data;
+  const first = (await request('/api/tasks', a, { name: 'Task A', config })).data;
+  const second = (await request('/api/tasks', b, { name: 'Task B', config: { ...config, totalSteps: 64 } })).data;
   assert.equal(second.status, 'queued');
   assert.equal((await request(`/api/tasks/${first.id}`, b)).status, 404);
   assert.equal((await request(`/api/tasks/${first.id}/control`, b, { action: 'stop' })).status, 404);
@@ -79,7 +79,7 @@ test('线上登录、账号隔离、全局训练队列、录像导出和会话�
       if (predicate(data)) return data;
       await delay(100);
     }
-    throw new Error('等待训练超时');
+    throw new Error('Training timeout');
   }
   await waitTask(first.id, a, t => t.steps >= 64);
   await request(`/api/tasks/${first.id}/control`, a, { action: 'pause' });
@@ -101,12 +101,12 @@ test('线上登录、账号隔离、全局训练队列、录像导出和会话�
   assert.equal((await request('/api/state', b)).status, 200);
 });
 
-test('模型网络限制排除本机、内网和云元数据地址', () => {
+test('Exclude local, intranet, and cloud metadata addresses from model network restrictions', () => {
   for (const ip of ['127.0.0.1', '10.0.0.1', '169.254.169.254', '100.100.100.200', '192.168.1.1', '172.16.0.1', '224.0.0.1', '::1']) assert.equal(publicIPv4(ip), false, ip);
   assert.equal(publicIPv4('1.1.1.1'), true);
 });
 
-test('模型接口返回空响应时不导致服务进程崩溃', async t => {
+test('Prevent service process crash when model interface returns empty response', async t => {
   t.mock.method(https, 'request', (_url, options, receive) => {
     assert.equal(options.agent, false);
     const req = new EventEmitter();

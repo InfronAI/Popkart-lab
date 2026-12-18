@@ -16,9 +16,9 @@ export function publicIPv4(address) {
 export async function requestPublicModel(endpoint, headers, payload) {
   const url = new URL(endpoint);
   if (url.protocol !== 'https:' || (url.port && url.port !== '443') || url.username || url.password)
-    throw new Error('模型地址必须是公网 HTTPS 的 443 端口');
+    throw new Error('Model Address Must Be Public HTTPS on Port 443');
   const addresses = await lookup(url.hostname, { all: true, family: 4 });
-  if (!addresses.length || addresses.some(item => !publicIPv4(item.address))) throw new Error('模型地址不能访问内网');
+  if (!addresses.length || addresses.some(item => !publicIPv4(item.address))) throw new Error('Model Address Cannot Access Internal Network');
   const pinned = addresses[0];
   return new Promise((resolve, reject) => {
     const req = https.request(url, { method: 'POST', agent: false, headers,
@@ -27,7 +27,7 @@ export async function requestPublicModel(endpoint, headers, payload) {
       const chunks = []; let length = 0;
       res.on('data', chunk => {
         length += chunk.length;
-        if (length > 2 * 1024 * 1024) { res.destroy(new Error('模型响应过大')); req.destroy(); }
+        if (length > 2 * 1024 * 1024) { res.destroy(new Error('Model Response Too Large')); req.destroy(); }
         else chunks.push(chunk);
       });
       res.on('error', reject);
@@ -36,7 +36,7 @@ export async function requestPublicModel(endpoint, headers, payload) {
         catch (error) { reject(error); }
       });
     });
-    const deadline = setTimeout(() => req.destroy(new Error('模型请求超时')), 60000);
+    const deadline = setTimeout(() => req.destroy(new Error('Model Request Timeout')), 60000);
     req.on('close', () => clearTimeout(deadline));
     req.on('error', reject);
     req.end(payload);

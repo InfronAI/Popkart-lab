@@ -1,6 +1,6 @@
 /**
  * cuda_beam1636.cu — Multi-GPU CUDA Ultra-Wide Station-Synchronized Beam Solver
- * + Multi-Donor (WR00..WR10) + Multi-GPU Full-Race Tail Closure for stock-1636 (光明骑士 迅).
+ * + Multi-Donor (WR00..WR10) + Multi-GPU Full-Race Tail Closure for stock-1636 (Light Knight Xun).
  *
  * Distributes every wave (up to W=131,072 parents x 34 prims = 4.45M children/wave!)
  * across ALL available CUDA GPUs (e.g. 4x RTX 4090 / 4x RTX 5090) with 0-ULP bit-exact

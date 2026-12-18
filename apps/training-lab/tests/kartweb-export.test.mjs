@@ -55,17 +55,17 @@ test('auditKartwebCompatibility distinguishes stock-ready vs non-standard physic
   const autoDualReplay = { ...readyReplay, controls: { ...readyReplay.controls, dualBoostAuto: true } };
   const aDual = auditKartwebCompatibility(autoDualReplay);
   assert.equal(aDual.eligible, false);
-  assert.ok(aDual.warnings.some(w => w.includes('自动双喷')));
+  assert.ok(aDual.warnings.some(w => w.includes('Automatic double boost')));
 
   const resetReplay = { ...readyReplay, result: { ...readyReplay.result, autoResets: 1 } };
   const aReset = auditKartwebCompatibility(resetReplay);
   assert.equal(aReset.eligible, false);
-  assert.ok(aReset.warnings.some(w => w.includes('自动复位')));
+  assert.ok(aReset.warnings.some(w => w.includes('automatic reset')));
 
   const airWallReplay = { ...readyReplay, controls: { ...readyReplay.controls, airWall: true } };
   const aAir = auditKartwebCompatibility(airWallReplay);
   assert.equal(aAir.eligible, false);
-  assert.ok(aAir.warnings.some(w => w.includes('空气墙')));
+  assert.ok(aAir.warnings.some(w => w.includes('air wall')));
 
   const ksvOnlyReplay = {
     signature: { trackId: 'village_R01', vehicleId: 1636, laps: 2 },
@@ -89,12 +89,12 @@ test('buildKartwebTrajectory converts 16ms samples fallback (PPO kart-12-v1) int
       complete: true,
       startOffset: 0,
       definitions: [
-        { id: 0, name: '油门', forward: 1, reverse: 0, steer: 0, drift: false, boost: false },
-        { id: 1, name: '油门 + 右', forward: 1, reverse: 0, steer: -1, drift: false, boost: false },
-        { id: 2, name: '油门 + 左', forward: 1, reverse: 0, steer: 1, drift: false, boost: false },
-        { id: 3, name: '右漂移', forward: 1, reverse: 0, steer: -1, drift: true, boost: false },
-        { id: 4, name: '左漂移', forward: 1, reverse: 0, steer: 1, drift: true, boost: false },
-        { id: 5, name: '氮气', forward: 1, reverse: 0, steer: 0, drift: false, boost: true },
+        { id: 0, name: 'Throttle', forward: 1, reverse: 0, steer: 0, drift: false, boost: false },
+        { id: 1, name: 'Throttle + Right', forward: 1, reverse: 0, steer: -1, drift: false, boost: false },
+        { id: 2, name: 'Throttle + Left', forward: 1, reverse: 0, steer: 1, drift: false, boost: false },
+        { id: 3, name: 'Right drift', forward: 1, reverse: 0, steer: -1, drift: true, boost: false },
+        { id: 4, name: 'Left drift', forward: 1, reverse: 0, steer: 1, drift: true, boost: false },
+        { id: 5, name: 'Nitro', forward: 1, reverse: 0, steer: 0, drift: false, boost: true },
       ],
       samples: [[0, 16, 0], [16, 32, 1], [32, 48, 3], [48, 64, 5]],
       commands: [],
@@ -105,7 +105,7 @@ test('buildKartwebTrajectory converts 16ms samples fallback (PPO kart-12-v1) int
   assert.equal(doc.timing.tickMs, 16);
   assert.equal(doc.timing.totalTicks, 4);
   assert.equal(doc.race.kart.itemId, 373);
-  assert.equal(doc.race.kart.name, '尖锋');
+  assert.equal(doc.race.kart.name, 'Sharp Peak');
   assert.deepEqual(doc.ticks[0].edges, [{ action: DRIVING_ACTION.Forward, down: true }]);
   assert.deepEqual(doc.ticks[1].edges, [{ action: DRIVING_ACTION.SteerRight, down: true }]);
   assert.deepEqual(doc.ticks[2].edges, [{ action: DRIVING_ACTION.Drift, down: true }]);

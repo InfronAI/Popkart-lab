@@ -13,7 +13,7 @@ const [{ decodeReplayFile, replayCompression }, { encodeKsvFile }, { buildGhostK
 export { decodeReplayFile };
 export const REPLAY_LIMIT = 8 * 1024 * 1024;
 export function replayDir(id) {
-  if (!/^[a-f0-9]{24}$/.test(id)) throw new Error('无效录像编号');
+  if (!/^[a-f0-9]{24}$/.test(id)) throw new Error('Invalid replay ID.');
   return path.join(dataDirectory(), 'replays', id);
 }
 export function getReplay(id) { return readJson(path.join(replayDir(id), 'dataset.json')); }
@@ -39,13 +39,13 @@ export function decodeDataset(bytes, filename = 'replay.ksv') {
       const d = Math.hypot(b[1] - a[1], b[2] - a[2], b[3] - a[3]);
       if (dt > 0) { distance += d; maxSpeed = Math.max(maxSpeed, d / dt); }
     }
-    return { index, name: player.playerName || `车手 ${index + 1}`, kart: player.equipment.kart,
+    return { index, name: player.playerName || `Driver ${index + 1}`, kart: player.equipment.kart,
       frameCount: frames.length, durationMs: frames.at(-1)[0], distance, maxSpeedKmh: maxSpeed * 3.6, frames };
   });
   return { format: 'kart-ai-trajectory-v1', id: hash.slice(0, 24), hash, filename: String(filename).slice(0, 200),
     importedAt: new Date().toISOString(), trackId, headerVersion: r.headerVersion, zCeiling, speed: r.speed ?? null,
     recordedBestMs: r.bestTimeMs, hasRawActions: false,
-    note: '原始录像的空间轨迹与姿态。时间来自文件，成绩未验证；没有原始按键，不能当成按键监督数据。',
+    note: 'Original replay spatial trajectory and pose. Time from file, score unverified; no original inputs, cannot be used as input supervision data.',
     columns: ['timeMs', 'x', 'z', 'y', 'w', 'qx', 'qy', 'qz', 'status'], players };
 }
 
@@ -69,9 +69,9 @@ export function encodePose(pose, timeMs, zCeiling = 1500) {
   const f = Math.fround, quant = value => Math.trunc(f(value));
   const bounded = (value, min, max) => Math.max(min, Math.min(max, f(value)));
   const [_, x, z, y, w, qx, qy, qz, status] = pose;
-  if ([x, y, z, w, qx, qy, qz, timeMs].some(v => !Number.isFinite(v))) throw new Error('录像姿态不是有限数值');
+  if ([x, y, z, w, qx, qy, qz, timeMs].some(v => !Number.isFinite(v))) throw new Error('Replay pose is not finite.');
   if (Math.abs(x) > 3000 || Math.abs(z) > 3000 || y < -10 || (zCeiling <= 1500 && y >= 1245.36))
-    throw new Error('实际轨迹超出原生 KSV 坐标范围，无法无损封装');
+    throw new Error('Actual trajectory exceeds native KSV coordinate range, cannot be losslessly packaged.');
   return { time: Math.trunc(timeMs / 100), x: quant(bounded(x, -3000, 3000) * 10),
     y: quant(bounded(-z, -3000, 3000) * 10), z: quant(f(bounded(y, -10, zCeiling) - 590) * 50),
     w: quant(f(w) * 10000), qx: quant(f(qx) * 10000), qy: quant(f(qy) * 10000), qz: quant(f(qz) * 10000), status: status & 65535 };
@@ -79,7 +79,7 @@ export function encodePose(pose, timeMs, zCeiling = 1500) {
 
 /** Encode only actual simulated poses. Add the viewer's seven-second countdown. */
 export function exportSimulationKsv(replay) {
-  if (!replay.poses?.length) throw new Error('这份旧录像没有保存姿态，请重新运行评估');
+  if (!replay.poses?.length) throw new Error('This replay has no pose data. Rerun evaluation.');
   const poses = replay.poses, stamps = [], ceiling = replay.signature.trackId.toLowerCase() === 'transformer_r02' ? 3000 : 1500;
   let cursor = 0;
   for (let t = 0; t <= Math.ceil((poses.at(-1)[0] + 7000) / 100) * 100; t += 100) {
@@ -97,10 +97,10 @@ export function exportSimulationKsv(replay) {
   }
   const header = buildGhostKsvHeader({ frames: [], metadata: { trackId: replay.signature.trackId, speed: 7,
     summary: { elapsedMs: replay.result.completed ? replay.result.timeMs : 0 },
-    equipment: { playerName: replay.result.completed ? 'AI 模拟训练' : 'AI 模拟训练（未完赛）',
+    equipment: { playerName: replay.result.completed ? 'AI Simulation Training.' : 'AI Simulation Training (Did Not Finish).',
       character: 1, kart: replay.signature.vehicleId, plate: 0, goggle: 0, balloon: 0, headBand: 0, handGearL: 0,
       plateText: '', startSlot: 0 } } }, { stamps });
-  header.recordTitle = 'Kart AI Lab · 本地模拟';
+  header.recordTitle = 'Kart AI Lab · Local Simulation.';
   header.description = `AI simulation; rules=${replay.signature.rules}; completed=${replay.result.completed}; laps=${replay.signature.laps}`;
   return encodeKsvFile(header, ceiling, replayCompression);
 }

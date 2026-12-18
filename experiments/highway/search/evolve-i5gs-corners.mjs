@@ -13,7 +13,7 @@ import {compareRanks,median,planId,raceRank} from '../core/scoring.mjs';
 
 const [mode,output,seedFile]=process.argv.slice(2);
 if(!['once','continuous','review'].includes(mode)||!output) {
-  throw Error('用法: evolve-i5gs-corners once|continuous|review 输出目录 [首次运行的冻结跑法.json]');
+  throw Error('Usage: evolve-i5gs-corners once|continuous|review output_dir [initial_frozen_run.json]');
 }
 const dir=path.resolve(output),file=path.join(dir,'state.json');
 runUnderLock(dir,'corners.lock','I5GS_CORNERS_DIRECTORY');
@@ -26,7 +26,7 @@ const version=signature.update(JSON.stringify(corners)).digest('hex');
 let state=readJson(file,null);
 const initializing=state===null;
 if(!state) {
-  if(!seedFile) throw Error('首次运行需要指定带模型指纹的冻结跑法');
+  if(!seedFile) throw Error('Initial run requires frozen run with model fingerprint');
   const seed=readJson(path.resolve(seedFile));
   assert.equal(seed.referenceSha256,hash);
   assert.equal(seed.variants.length,1);
@@ -50,7 +50,7 @@ if(!state) {
   state={version,reference:hash,...(seed.source&&{source:seed.source}),seedId:planId(seed),model:seed.model,adjust:v.adjust??{},round:0,
     best:{rules:v.rules??[],tracking:v.tracking??[],...(v.rescue&&{rescue:v.rescue})},order:[]};
 }
-assert.equal(state.version,version,'搜索协议已变化，请在独立目录用冻结跑法启动');
+assert.equal(state.version,version,'Search protocol changed, start frozen run in separate directory');
 assert.equal(state.reference,hash);
 if(seedFile) assert.equal(state.seedId,planId(readJson(path.resolve(seedFile))));
 const simulator=await createCornerRace(state.model,state.adjust);

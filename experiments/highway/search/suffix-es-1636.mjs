@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Progressive Backward Direct-Finish 8ms ES for stock 1636 光明骑士 迅.
+ * Progressive Backward Direct-Finish 8ms ES for stock 1636 Light Knight Xun.
  *
  * ZERO splicing error, ZERO Lyapunov handoff risk:
  *  - Every single evaluation runs from a frozen real checkpoint `tStart` ALL THE WAY
@@ -162,7 +162,7 @@ async function saveRecord(outPrefix, vehicleId, ticks, meta) {
   fs.writeFileSync(`${outPrefix}.ksv`, verified.exportKsvBuffer({ playerName: `AI-1636-${sum.finishMs}` }));
   fs.writeFileSync(`${outPrefix}.json`, JSON.stringify({
     rank: 0, vehicleId,
-    vehicleName: vehicleId === 1636 ? '光明骑士 迅' : String(vehicleId),
+    vehicleName: vehicleId === 1636 ? 'Light Knight Xun' : String(vehicleId),
     physicsProfile: `stock-${vehicleId}`,
     source: 'suffix-es-1636',
     summary: {

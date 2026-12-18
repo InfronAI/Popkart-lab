@@ -15,8 +15,8 @@ const idPattern = /^[a-f0-9]{20}$/;
 const supported = /\.(?:json|jsonl|csv|md|log)$/i;
 const archiveLink = file => './api/experiment-file?' + new URLSearchParams({file});
 const replayLink = id => './drive.html?evolution=' + encodeURIComponent(id);
-const names = { 'bend-training':'首弯对照训练', landing:'落地漂移', drag:'拖漂训练', link:'双喷训练' };
-const count = n => Number(n ?? 0).toLocaleString('zh-CN');
+const names = { 'bend-training':'First turn comparison training', landing:'Landing drift', drag:'Drag drift training', link:'Double boost training' };
+const count = n => Number(n ?? 0).toLocaleString('en-US');
 const missing = e => e.code === 'ENOENT' || e.code === 'ENOTDIR';
 async function list(dir) {
   try { return await readdir(dir, {withFileTypes:true}); } catch(e) { if (missing(e)) return []; throw e; }
@@ -28,7 +28,7 @@ async function stamp(file) {
   try { return (await stat(file)).mtimeMs; } catch(e) { if (missing(e)) return 0; throw e; }
 }
 const recorded = (name, kind, detail, href, updated, fields={}) =>
-  ({name,kind,detail,href,updated,status:'已记录',...fields});
+  ({name,kind,detail,href,updated,status:'Recorded',...fields});
 
 const studyFamilies = [
   ['evolution', /^highway-evolution(?:\/|$)/],
@@ -87,9 +87,9 @@ export function experimentHistory(results = localResults) {
         if (!job.isDirectory()) continue;
         const relative=path.join('archives',archive.name,job.name,'task.json');
         const t=await json(path.join(data,relative)); if (!t?.config) continue;
-        rows.push(recorded(t.name,'归档 PPO',t.id,archiveLink(relative),Date.parse(t.updatedAt),{
-          sourceTask:t.id,method:t.initialPolicy === 'imported' && !t.steps ? 'other' : 'ppo',track:t.config.trackId,status:'已归档', progress:count(t.steps)+' / '+count(t.config.totalSteps)+' 步',
-          ms:t.bestMs,metric:'任务最佳',laps:t.config.laps
+        rows.push(recorded(t.name,'Archive PPO',t.id,archiveLink(relative),Date.parse(t.updatedAt),{
+          sourceTask:t.id,method:t.initialPolicy === 'imported' && !t.steps ? 'other' : 'ppo',track:t.config.trackId,status:'Archived', progress:count(t.steps)+' / '+count(t.config.totalSteps)+' Step',
+          ms:t.bestMs,metric:'Run best',laps:t.config.laps
         }));
       }
     }
@@ -99,8 +99,8 @@ export function experimentHistory(results = localResults) {
       const file=path.join(data,'highway-evolution',dir.name,'report.json');
       const r=await json(file); if (!r?.row) continue;
       replayIds.add(dir.name);
-      rows.push(recorded('两圈按键回放','回放',r.id+' · 起点偏移 '+r.row.offset+' 米',replayLink(dir.name),await stamp(file),{
-        status:'已复跑',method:'evolution',track,laps:2,ms:r.row.timeMs,metric:'本场用时',hits:r.row.collisions,progress:'第 '+r.generation+' 代',key:dir.name
+      rows.push(recorded('Two lap input replay','Replay',r.id+' · Start offset '+r.row.offset+' m',replayLink(dir.name),await stamp(file),{
+        status:'Re-run',method:'evolution',track,laps:2,ms:r.row.timeMs,metric:'This run time',hits:r.row.collisions,progress:'Lap '+r.generation+' Gen',key:dir.name
       }));
     }
     if (!project) return rows;
@@ -123,13 +123,13 @@ export function experimentHistory(results = localResults) {
       const station = /--end-station\s+(\d+)/.exec(cmd)?.[1];
       const exact = /--exact-maneuver\s+true/.test(cmd);
       const label = tool === 'reconstruct-i5gs-teacher'
-        ? `i5gs 教师 v2 · ${station ? (Number(station) <= 420 ? '首弯' : '前两弯') + ` (${station}m)` : '分段'} · ${exact ? '严格双甩' : '原生反演'} (${profile})`
+        ? `i5gs Teacher v2 · ${station ? (Number(station) <= 420 ? 'First turn' : 'First two turns') + ` (${station}m)` : 'Split'} · ${exact ? 'Strict double drift' : 'Native inverse'} (${profile})`
         : tool === 'harden-i5gs-teacher'
-          ? `i5gs 多起点硬化 · ${path.basename(target)}`
-          : `i5gs 16ms 神经教师训练 · ${path.basename(target)}`;
-      rows.push(recorded(label, '正在运行', `${tool} -> ${target}`, archiveLink('results/i5gs/teacher-v2'), Date.now(), {
-        track, method: 'imitation', status: '运行中', active: true, priority: 1,
-        progress: `后台运行中 (${profile})`,
+          ? `i5gs Multi-start hardening · ${path.basename(target)}`
+          : `i5gs 16ms Neural Teacher training · ${path.basename(target)}`;
+      rows.push(recorded(label, 'Running', `${tool} -> ${target}`, archiveLink('results/i5gs/teacher-v2'), Date.now(), {
+        track, method: 'imitation', status: 'In progress', active: true, priority: 1,
+        progress: `Running in background (${profile})`,
       }));
     }
     const liveRow=(script,name,detail,href,progress,fields={})=>{
@@ -138,27 +138,27 @@ export function experimentHistory(results = localResults) {
       const directories = [root, path.relative(projectDir, root)];
       const active = processes?.some(cmd => entrypoints.some(file =>
         directories.some(dir => cmd.trimEnd().endsWith(' ' + file + ' ' + dir + ' continuous'))));
-      rows.push(recorded(name,'持续搜索',detail,href,0,{track,laps:2,method:'evolution',progress,status:active?'运行中':processes?'已保存':'已有检查点',active,priority:1,...fields}));
+      rows.push(recorded(name,'Continuous search',detail,href,0,{track,laps:2,method:'evolution',progress,status:active?'In progress':processes?'Saved':'Checkpoint exists',active,priority:1,...fields}));
     };
     if (stand?.champion) {
       const c=stand.champion;
       const report=await json(path.join(data,'highway-evolution',c.id,'report.json'));
-      liveRow('verify-highway-leaders.mjs','城镇高速 · 正式跑法与跨起点复验',c.id,live('verified/进度.md'),
-        count(stand.seen?.length)+' 个已检查组合',{priority:0,ms:c.centralMs,metric:'正式 · 中央两圈',hits:report?.row?.collisions,replay:replayIds.has(c.id)?replayLink(c.id):null});
+      liveRow('verify-highway-leaders.mjs','Village Highway · Official run and cross-start re-verification',c.id,live('verified/progress.md'),
+        count(stand.seen?.length)+' checked combinations',{priority:0,ms:c.centralMs,metric:'Official · Center two laps',hits:report?.row?.collisions,replay:replayIds.has(c.id)?replayLink(c.id):null});
     }
-    if (search) liveRow('evolve-highway.mjs','城镇高速 · 两圈组合搜索',search.elites?.[0]?.id,live('search.json'),
-      '第 '+count(search.generation)+' 代 · '+count(search.evaluations)+' 场',{ms:search.elites?.[0]?.sample?.timeMs,metric:'搜索候选 · 中央两圈',hits:search.elites?.[0]?.sample?.collisions});
-    if (sweep) liveRow('sweep-highway-sectors.mjs','城镇高速 · 逐弯微调','每圈 19 个弯段',live('sweep/进度.md'),
-      count(sweep.processed)+' 段次 · '+count(sweep.races)+' 场 · '+count(sweep.proposed)+' 套候选');
+    if (search) liveRow('evolve-highway.mjs','Village Highway · Two lap combination search',search.elites?.[0]?.id,live('search.json'),
+      'Lap '+count(search.generation)+' Gen · '+count(search.evaluations)+' Run',{ms:search.elites?.[0]?.sample?.timeMs,metric:'Search candidate · Center two laps',hits:search.elites?.[0]?.sample?.collisions});
+    if (sweep) liveRow('sweep-highway-sectors.mjs','Village Highway · Per-turn fine-tuning','19 turns per lap',live('sweep/progress.md'),
+      count(sweep.processed)+' Segment · '+count(sweep.races)+' Run · '+count(sweep.proposed)+' Set of candidates');
     const duels=path.join(root,'verified/duels');
     for (const f of await list(duels)) {
       if (!f.isFile() || !/^[a-f0-9]{20}\.json$/.test(f.name)) continue;
       const d=await json(path.join(duels,f.name)); if (!d?.first) continue;
       const groups=[d.first,d.fresh,...(d.rare?.groups??[])].filter(Boolean);
       const central=d.first.rows.find(r=>r.offset===0)?.candidate;
-      rows.push(recorded(d.promoted?'复验采用新跑法':'复验保留原跑法','跨起点复验',d.challenger,live('verified/duels/'+f.name),Date.parse(d.at),{
-        track,laps:2,method:'evolution',status:d.promoted?'已采用':'已复验',ms:central?.timeMs,metric:'候选 · 中央两圈',hits:central?.collisions,
-        progress:groups.map(g=>g.rows.length).join(' + ')+' 个起点',replay:replayIds.has(d.challenger)?replayLink(d.challenger):null
+      rows.push(recorded(d.promoted?'Re-verification uses new run':'Re-verification keeps original run','Cross-start re-test',d.challenger,live('verified/duels/'+f.name),Date.parse(d.at),{
+        track,laps:2,method:'evolution',status:d.promoted?'Adopted':'Re-verified',ms:central?.timeMs,metric:'Candidate · Center two laps',hits:central?.collisions,
+        progress:groups.map(g=>g.rows.length).join(' + ')+' starts',replay:replayIds.has(d.challenger)?replayLink(d.challenger):null
       }));
     }
     // Keep original experiment directories browsable, including older branches and nested evaluation runs.
@@ -169,7 +169,7 @@ export function experimentHistory(results = localResults) {
         const sub=path.join(relative,name);
         if (sub==='highway-evolution' || sub===highway) {await studies(sub,track);continue;}
         if (relative===highway && ['verified','reviews','sweep'].includes(name)) {
-          rows.push(recorded('逐弯档案 · '+name,'实验资料',sub,archiveLink('results/'+sub),await stamp(path.join(results,sub)),{track,method:'evolution'}));continue;
+          rows.push(recorded('Per-turn archive · '+name,'Experiment data',sub,archiveLink('results/'+sub),await stamp(path.join(results,sub)),{track,method:'evolution'}));continue;
         }
         let title=name, assigned=trackId;
         const method=studyFamilies.find(([,pattern])=>pattern.test(sub))?.[0] ?? 'other';
@@ -183,8 +183,8 @@ export function experimentHistory(results = localResults) {
             const report=await json(path.join(results,sub,evalDir,'report.json'));
             if (report?.config && Number.isFinite(report.count)) {
               assigned=report.config.trackId;
-              Object.assign(fields,{ms:report.medianMs,metric:'评估中位用时',laps:report.config.laps,
-                progress:count(report.completed)+' / '+count(report.count)+' 场完赛'});
+              Object.assign(fields,{ms:report.medianMs,metric:'Evaluate median time',laps:report.config.laps,
+                progress:count(report.completed)+' / '+count(report.count)+' races completed'});
             }
           }
           if (!assigned) {
@@ -192,7 +192,7 @@ export function experimentHistory(results = localResults) {
             assigned=f?.config?.trackId ?? f?.signature?.trackId;
           }
         }
-        rows.push(recorded(title,'实验资料',sub,archiveLink('results/'+sub),await stamp(path.join(results,sub)),{...fields,track:assigned}));
+        rows.push(recorded(title,'Experiment data',sub,archiveLink('results/'+sub),await stamp(path.join(results,sub)),{...fields,track:assigned}));
       }
     }
     await studies('',undefined);
@@ -209,22 +209,22 @@ export function experimentHistory(results = localResults) {
       value.catch(()=>{if(caches.get(key)?.value===value)caches.delete(key);});
     }
     const history=await historyCache.value;
-    const sources=new Map(history.filter(r=>r.kind==='实验资料' && r.sourceTask).map(r=>[r.sourceTask,r.method]));
-    const rows=history.map(r=>r.kind==='归档 PPO' && sources.has(r.sourceTask) ? {...r,method:sources.get(r.sourceTask)} : r);
+    const sources=new Map(history.filter(r=>r.kind==='Experiment data' && r.sourceTask).map(r=>[r.sourceTask,r.method]));
+    const rows=history.map(r=>r.kind==='Archive PPO' && sources.has(r.sourceTask) ? {...r,method:sources.get(r.sourceTask)} : r);
     for(const t of tasks) rows.push({kind:'PPO',name:t.name,detail:t.id,taskId:t.id,track:t.config.trackId,
       method:sources.get(t.id) ?? (t.initialPolicy === 'imported' && !t.steps ? 'other' : 'ppo'),
-      ms:t.bestMs,metric:'任务最佳',laps:t.config.laps,progress:count(t.steps)+' / '+count(t.config.totalSteps)+' 步',
+      ms:t.bestMs,metric:'Run best',laps:t.config.laps,progress:count(t.steps)+' / '+count(t.config.totalSteps)+' Step',
       updated:Date.parse(t.updatedAt),active:!finished.has(t.status),priority:!finished.has(t.status)?1:2});
-    for(const b of bend.history) rows.push(recorded(names[b.kind]??b.kind,'弯道训练',b.id,'./bend-training.html?run='+b.id,Date.parse(b.completedAt),
-      {track,method:'bend',status:'已完成',progress:'种子 '+b.seed}));
-    if(bend.active) rows.push(recorded('弯道技巧训练','弯道训练',bend.active.id,'./bend-training.html',Date.now(),{track,method:'bend',priority:1,active:true,status:'运行中',progress:bend.active.iteration+' / '+bend.active.total+' 轮'}));
+    for(const b of bend.history) rows.push(recorded(names[b.kind]??b.kind,'Corner training',b.id,'./bend-training.html?run='+b.id,Date.parse(b.completedAt),
+      {track,method:'bend',status:'Completed',progress:'Seed '+b.seed}));
+    if(bend.active) rows.push(recorded('Cornering Technique Training','Corner training',bend.active.id,'./bend-training.html',Date.now(),{track,method:'bend',priority:1,active:true,status:'In progress',progress:bend.active.iteration+' / '+bend.active.total+' Round'}));
     const term=(query.get('q')??'').trim().toLowerCase();
     const scope=query.get('track'),kind=query.get('kind'),status=query.get('status');
     const method=query.get('method');
     const raceTime=ms=>Number.isFinite(ms)?Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0'):'';
     const normalized=rows.map(r=>typeof r.completed==='boolean'?r:{...r,completed:isCompleted(r)});
     const baseMatches=normalized.filter(r=>(!method||r.method===method) && (!scope||r.track===scope)
-      && (!kind||r.kind===kind||(kind==='回放'&&r.replay))
+      && (!kind||r.kind===kind||(kind==='Replay'&&r.replay))
       && (!term||[r.name,r.detail,r.track,r.kind,r.key,raceTime(r.ms)].some(s=>s?.toLowerCase().includes(term))));
     const matches=baseMatches.filter(r=>!status||status==='all'
       ||(status==='completed'?r.completed

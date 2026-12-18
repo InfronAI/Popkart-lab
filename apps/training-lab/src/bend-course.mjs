@@ -17,9 +17,9 @@ export const testEntries = [162, 185, 195].flatMap((speed) =>
 export function surveyPath() {
   const reference = readJson(path.join(replayDir(sourceId), 'visual.json'));
   const segment = reference.reviewSegments.find((s) => s.id === 'first-right-bend');
-  if (!segment) throw Error('需要安装已标定的城镇高速首弯录像');
+  if (!segment) throw Error('Village Highway first corner recording needs to be installed');
   const points = reference.poses.filter((p) => p[0] >= segment.from && p[0] <= segment.until);
-  if (points.length < 3) throw Error('首弯录像缺少可用的标定车位');
+  if (points.length < 3) throw Error('First corner recording missing available calibrated car position');
   const line = [[143.78, -725], ...points.map((p) => p.slice(1, 3))];
   // Extend the last surveyed tangent for steering lookahead beyond the exit gate.
   const last = line.at(-1),
@@ -139,12 +139,12 @@ export function driveCorner(drive, line, entry, choose, { keepReplay, chooseRepe
       );
       const pick = choose(phase, obs);
       if (!Number.isInteger(pick.action) || pick.action < 0 || pick.action >= onset.length)
-        throw Error('无效技巧动作');
+        throw Error('Invalid skill action');
       decisions.push({ ...pick, obs, phase, ms: env.elapsed });
       return pick.action;
     };
     if (!gate && depth >= 0) {
-      if (vehicle.runtime.resultCrashCount > initialCrashes) throw Error('入弯准备阶段发生碰撞');
+      if (vehicle.runtime.resultCrashCount > initialCrashes) throw Error('Collision during entry preparation phase');
       gate = { time: env.elapsed, x: p.x, z: p.z, speed, heading };
       gaugeAtEntry = vehicle.mainGaugeRatio();
       plan = onset[decide(0)];
@@ -206,7 +206,7 @@ export function driveCorner(drive, line, entry, choose, { keepReplay, chooseRepe
     if (afterRelease?.sample && firstRelease !== undefined) afterRelease.sample(vehicle, env.elapsed, mask);
     priorMask = mask;
   }
-  if (!gate) throw Error('未到达练习弯道入口');
+  if (!gate) throw Error('Did not reach practice corner entrance');
   const replay = drive.snapshot(true);
   const short = replay.boosterStates.some(([t, state]) => t >= gate.time && state === 2);
   const accepted = replay.controls.driftStarts.filter(

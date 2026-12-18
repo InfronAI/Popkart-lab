@@ -10,7 +10,7 @@ import { Policy, assertCompatible, summarizeEvaluation } from '../src/policy.mjs
 
 const { values } = parseArgs({ options: { model: { type: 'string' }, episodes: { type: 'string', default: '3' }, output: { type: 'string' } } });
 if (!values.model) {
-  console.error('用法：npm run evaluate -- --model data/tasks/<任务ID>/best.json [--episodes 3] [--output output/evaluation-新名称]');
+  console.error('Usage: npm run evaluate -- --model data/tasks/<Task ID>/best.json [--episodes 3] [--output output/evaluation-new_name]');
   process.exitCode = 1;
 } else {
   let policy;
@@ -32,12 +32,12 @@ if (!values.model) {
       atomicJson(path.join(output, `replay-${i + 1}.json`), replay);
       atomicJson(path.join(output, `actions-${i + 1}.json`), actions);
       writeFileSync(path.join(output, `actions-${i + 1}.csv`), controlsCsv(actions), { mode: 0o600 });
-      console.log(`第 ${i + 1} 局：${result.completed ? (result.timeMs / 1000).toFixed(3) + ' 秒（完整比赛）' : result.reason}，碰撞 ${result.collisions} 次，进度 ${(result.progress * 100).toFixed(1)}%`);
+      console.log(`Lap ${i + 1} Episode:${result.completed ? (result.timeMs / 1000).toFixed(3) + ' sec (full race)' : result.reason}, Collision ${result.collisions} times, progress ${(result.progress * 100).toFixed(1)}%`);
     }
     const report = { createdAt: new Date().toISOString(), model: path.resolve(values.model),
       signature: env.signature, config, ...summarizeEvaluation(episodes), episodes };
     atomicJson(path.join(output, 'report.json'), report);
-    console.log(`完成率 ${(report.completionRate * 100).toFixed(1)}%，中位用时 ${report.medianMs == null ? '无完赛' : report.medianMs / 1000 + ' 秒'}。结果：${output}`);
+    console.log(`completion rate ${(report.completionRate * 100).toFixed(1)}%, median time ${report.medianMs == null ? 'no finish' : report.medianMs / 1000 + ' s'}Result:${output}`);
   } catch (e) { console.error(e.message); process.exitCode = 1; }
   finally { policy?.dispose(); }
 }

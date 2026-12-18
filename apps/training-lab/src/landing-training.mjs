@@ -138,10 +138,10 @@ export async function trainLanding(id, onProgress = () => {}) {
     for (const plan of plans) {
       const r = await runLanding(entry, () => ({ plan }));
       if (!baseline) {
-        if (!r.exit) throw Error('落地专项普通转向对照未到达出口');
+        if (!r.exit) throw Error('Landing Specific Normal Steering Comparison Did Not Reach Exit');
         baseline = r;
       }
-      if (JSON.stringify(baseline.takeoff) !== JSON.stringify(r.takeoff)) throw Error('坡顶入口不一致');
+      if (JSON.stringify(baseline.takeoff) !== JSON.stringify(r.takeoff)) throw Error('Inconsistent Slope Top Entrance');
       scores.push(r.exit ? (baseline.ms - r.ms) / 1000 : -10);
     }
     model.samples.push({ entry, state: baseline.state, scores: { pace: scores } });
@@ -172,10 +172,10 @@ export async function trainLanding(id, onProgress = () => {}) {
         central,
       );
       const { replay, contacts, ...metrics } = r;
-      if (!picked) throw Error('练习未能在目标坡顶离地');
+      if (!picked) throw Error('Practice Failed to Leave Ground at Target Slope Top');
       row[mode] = { ...metrics, ...picked };
       if (JSON.stringify(row.learned.takeoff) !== JSON.stringify(r.takeoff))
-        throw Error('留出评估离地车态不一致');
+        throw Error('Inconsistent Grounded State Evaluation Left');
       if (central) {
         replay.controls.source = 'bend-skill-policy';
         replay.controls.skillEntry = entry;

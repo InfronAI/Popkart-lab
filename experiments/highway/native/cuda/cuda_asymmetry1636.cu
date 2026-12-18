@@ -1,6 +1,6 @@
 /**
  * cuda_asymmetry1636.cu — Multi-GPU 0-ULP Lap-1/Lap-2 Asymmetry Eliminator,
- * Self-Teleporter & Progressive-Horizon Direct-Finish Optimizer for stock-1636 (光明骑士 迅).
+ * Self-Teleporter & Progressive-Horizon Direct-Finish Optimizer for stock-1636 (Light Knight Xun).
  *
  * Attacks the proven deterministic asymmetries on CUDA v61 (1:30.224, exact=90,223.156ms):
  *   1. --sec10-migrate: Transplants Lap 2's -63.18ms faster Sec 10 (t=10698..11258, early Tank #A

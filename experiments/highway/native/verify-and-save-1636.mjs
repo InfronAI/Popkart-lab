@@ -114,7 +114,7 @@ async function main() {
     fs.writeFileSync(`${outPrefix}.json`, JSON.stringify({
       rank: 0,
       vehicleId: WR1636_VEHICLE_ID,
-      vehicleName: '光明骑士 迅',
+      vehicleName: 'Light Knight Xun',
       physicsProfile: 'stock-1636',
       source: 'cpp20-native-8ms',
       summary: {

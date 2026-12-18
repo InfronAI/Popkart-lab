@@ -1,5 +1,5 @@
 /**
- * True From-Scratch 10-Core Macro-Action Beam Search Worker for pure stock-1636 光明骑士 迅.
+ * True From-Scratch 10-Core Macro-Action Beam Search Worker for pure stock-1636 Light Knight Xun.
  *
  * ZERO dependency on WR00's keystream!
  * Expands 400+ frontier states in parallel across all 10 CPU cores using 20 KartSim-native

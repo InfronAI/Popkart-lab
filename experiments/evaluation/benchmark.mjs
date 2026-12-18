@@ -13,10 +13,10 @@ import { countBoostActivations, teacherFromCalibration } from '../shared/corneri
 
 const { values, positionals: files } = parseArgs({ allowPositionals: true,
   options: { ablate: { type: 'boolean' }, offsets: { type: 'string' }, teacher: { type: 'string' }, output: { type: 'string' } } });
-if (!files.length || (values.ablate && files.length !== 1)) throw Error('用法：node bin/lab.mjs benchmark <模型.json> [...] 或 node bin/lab.mjs benchmark --ablate <一个模型.json>');
+if (!files.length || (values.ablate && files.length !== 1)) throw Error('Usage: node bin/lab.mjs benchmark <Model.json> [...] or node bin/lab.mjs benchmark --ablate <A Model.json>');
 const offsets = values.offsets === undefined ? [-1.2, -0.95, -0.7, -0.55, 0.55, 0.7, 0.95, 1.2] :
   values.offsets.split(',').map(s => s.trim() === '' ? NaN : Number(s));
-if (!offsets.every(Number.isFinite) || new Set(offsets).size !== offsets.length) throw Error('起点偏移须为逗号分隔且互不重复的有限数值');
+if (!offsets.every(Number.isFinite) || new Set(offsets).size !== offsets.length) throw Error('Start offsets must be comma-separated finite numbers, mutually exclusive');
 const models = await Promise.all(files.map(async file => {
   const bytes = await readFile(file);
   return { file: path.resolve(file), sha256: createHash('sha256').update(bytes).digest('hex'),
@@ -30,7 +30,7 @@ for (const { checkpoint } of models) {
   const other = validateConfig(checkpoint.config);
   for (const key of ['trackId', 'vehicleId', 'laps', 'seed', 'referenceId', 'referencePlayer',
     'maxEpisodeSeconds', 'collisionPenalty', 'progressReward', 'imitationWeight']) {
-    assert.equal(other[key], config[key], `模型的 ${key} 不一致`);
+    assert.equal(other[key], config[key], `Model’s ${key} Inconsistent`);
   }
 }
 
@@ -64,19 +64,19 @@ function evaluate(name, actionFor) {
     count: episodes.reduce((sum, e) => sum + e.actionCounts[i], 0) }));
   const brakes = actions.reduce((sum, a, i) => sum + (ACTIONS[i].reverse ? a.count : 0), 0);
   const agreement = episodes.reduce((sum, e) => sum + e.teacherMatches, 0) / decisions;
-  console.log(`${name}: ${summary.completed}/${episodes.length} 完赛，中位用时 ${summary.medianMs ?? '—'} ms，平均碰撞 ${summary.collisions}`);
+  console.log(`${name}: ${summary.completed}/${episodes.length} Finish, Median Time ${summary.medianMs ?? '—'} ms, Average Collision ${summary.collisions}`);
   return { ...summary, decisions, actions, brakeFraction: brakes / decisions, teacherAgreement: agreement,
     boostActivations: episodes.reduce((sum, e) => sum + e.boostActivations, 0),
     activeDriftSteps: episodes.reduce((sum, e) => sum + e.activeDriftSteps, 0), episodes };
 }
 
 // Only the initial lateral position changes. Every controller sees identical race rules.
-const controllers = [{ name: '赛道规则控制器', ...evaluate('赛道规则控制器', guideAction) }];
+const controllers = [{ name: 'Track Rule Controller', ...evaluate('Track Rule Controller', guideAction) }];
 if (values.teacher) {
   const bytes = await readFile(values.teacher);
   const calibration = JSON.parse(bytes);
   const action = teacherFromCalibration(calibration, env.signature);
-  const name = calibration.format === 'kart-clearance-calibration-v1' ? '墙距制动示范' : '漂移示范';
+  const name = calibration.format === 'kart-clearance-calibration-v1' ? 'Wall Distance Braking Demo' : 'Drift Demo';
   controllers.push({ name, calibrationFile: path.resolve(values.teacher),
     calibrationSHA256: createHash('sha256').update(bytes).digest('hex'), ...evaluate(name, action) });
 }
@@ -106,4 +106,4 @@ await writeFile(path.join(dir, 'report.json'), JSON.stringify({
   createdAt: new Date().toISOString(), offsets, signature: env.signature,
   maxEpisodeSeconds: config.maxEpisodeSeconds, controllers,
 }, null, 2) + '\n');
-console.log('对照评估', dir);
+console.log('Control Evaluation', dir);

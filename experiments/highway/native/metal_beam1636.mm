@@ -1,6 +1,6 @@
 /**
  * metal_beam1636.mm — Ultra-Wide Apple Silicon Metal GPU Station-Synchronized Beam Solver
- * + Multi-Donor (WR00..WR10) + GPU Full-Race Tail Closure for stock-1636 (光明骑士 迅).
+ * + Multi-Donor (WR00..WR10) + GPU Full-Race Tail Closure for stock-1636 (Light Knight Xun).
  *
  * Runs bit-exact (0.000000m across 45,492 substeps) KartSim physics at 52.7 MILLION ticks/sec
  * on Apple M1 Pro 16-Core Metal GPU (2,048 FP32 ALUs, Unified Memory zero-copy).

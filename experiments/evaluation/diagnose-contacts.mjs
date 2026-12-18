@@ -12,7 +12,7 @@ import { atomicJson, readJson } from '../../apps/training-lab/src/storage.mjs';
 
 const [parentDir, homeExpert, awayExpert, ...extra] = process.argv.slice(2);
 if (!awayExpert || extra.length)
-  throw Error('用法：node bin/lab.mjs diagnose-contacts <带 holdout 的双赛道目录> <城镇教师.json> <森林教师.json>');
+  throw Error('Usage: node bin/lab.mjs diagnose-contacts <Dual-track directory with holdout> <village_highway_teacher.json> <forest_teacher.json>');
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const sourceDir = path.resolve(parentDir),
   summary = readJson(path.join(sourceDir, 'holdout/summary.json'));
@@ -23,7 +23,7 @@ const leadSteps = [4, 12, 24, 48],
 const records = [],
   tracks = [],
   examples = [];
-console.log('碰撞接管诊断', dir);
+console.log('Collision takeover diagnosis', dir);
 
 // Replay the exact approach, then change only the driver inside one time window.
 function race(env, student, expert, offset, startMs, endMs, takeOver) {
@@ -135,7 +135,7 @@ for (const [i, expertFile] of [homeExpert, awayExpert].entries()) {
           trackId,
           e.startOffset,
           hit.timeMs,
-          '接管后避开原碰撞的提前决策数',
+          'Lookahead decisions to avoid original collision after takeover',
           trials.filter((t) => t.clear).map((t) => t.leadSteps),
         );
       }
@@ -157,4 +157,4 @@ atomicJson(path.join(dir, 'diagnosis.json'), {
   examples: examples.length,
   examplesSHA256,
 });
-console.log('诊断完成', records.length, '起碰撞，训练样本', examples.length);
+console.log('Diagnosis complete', records.length, 'Collision start, training sample', examples.length);

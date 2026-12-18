@@ -7,15 +7,15 @@ import { driftPractice } from '../../apps/training-lab/src/drift-practice.mjs';
 import { atomicJson, readJson, taskDir } from '../../apps/training-lab/src/storage.mjs';
 
 const [id, save] = process.argv.slice(2);
-assert.ok(id && (!save || save === '--save'), '用法：inspect-first-drift.mjs 任务编号 [--save]');
+assert.ok(id && (!save || save === '--save'), 'Usage: inspect-first-drift.mjs task_id [--save]');
 const directory = taskDir(id), task = readJson(path.join(directory, 'task.json'));
 const c = task.config, first = task.history.find(row => row.iteration === 1);
 assert.ok(first?.samples > 0 && first.samples === first.steps && task.initialPolicy === 'seeded' && !task.parentId,
-  '复算需要从种子开始的任务，并保有第一次参数更新的数据');
+  'Recalculation requires tasks starting from seed, preserving first parameter update data');
 const env = await createRecordedEnvironment(c);
 assert.deepEqual(env.signature, task.signature);
 const practice = driftPractice(c, env.signature);
-assert.ok(practice, '所选示范没有匹配的逐帧亮键数据');
+assert.ok(practice, 'Selected demonstration has no matching frame-by-frame keypress data');
 const policy = new Policy(c), rollout = [];
 try {
   let obs = env.reset();

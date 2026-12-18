@@ -48,7 +48,7 @@ function parseArgs(argv) {
   }
   opts.input = pos[0];
   opts.output = pos[1];
-  assert.ok(opts.input && opts.output, '用法：train-i5gs-neural-teacher <hardened-teacher.json> <output-dir> [--bc-epochs 180] [--dagger-rounds 5]');
+  assert.ok(opts.input && opts.output, 'Usage: train-i5gs-neural-teacher <hardened-teacher.json> <output-dir> [--bc-epochs 180] [--dagger-rounds 5]');
   return opts;
 }
 

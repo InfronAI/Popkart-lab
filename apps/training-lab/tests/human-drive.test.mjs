@@ -13,25 +13,25 @@ const { withUser } = await import('../src/user-context.mjs');
 const { ReferencePath } = await import('../src/reference.mjs');
 const { driveCueTimes, nitroFeedbackAt, humanDriveReview } = await import('../public/telemetry-scene.js');
 
-test('原片按键先亮再扣罐，缺少掉罐时保留观察结果，倒带可重新查看', () => {
+test('Original keys light up then nitro is consumed; if nitro is not consumed, retain observation results, rewind to re-examine.', () => {
   const run = { frames: [0, 33, 67, 100, 133, 167, 200].map(t => [t]),
     videoCues: { nitro: [[67, 168]] }, controls: { source: 'video-hud',
       samples: [[0, 33, 0], [33, 67, 32], [67, 100, 0], [100, 200, 32]] } };
   assert.deepEqual([32, 33, 67, 100, 133, 167, 916, 917, 33].map(t => nitroFeedbackAt(run, t)),
-    ['', '原片 Ctrl 亮起', '原片已扣罐', '原片 Ctrl 亮起', '原片 Ctrl 亮起',
-      '原片 Ctrl 亮起 · 未见扣罐', '原片 Ctrl 亮起 · 未见扣罐', '', '原片 Ctrl 亮起']);
+    ['', 'Original Ctrl lights up.', 'Original nitro consumed.', 'Original Ctrl lights up.', 'Original Ctrl lights up.',
+      'Original Ctrl lights up · Nitro not consumed.', 'Original Ctrl lights up · Nitro not consumed.', '', 'Original Ctrl lights up.']);
   const legacy = { stockEvents: { releases: [32] }, controls: { commands: [0, 16].map(timeMs => ({ timeMs, kind: 'use-item-or-booster' })) } };
-  assert.equal(nitroFeedbackAt(legacy, 16), '已按 Ctrl · 此步未扣罐');
-  assert.equal(nitroFeedbackAt(legacy, 32), '已用氮气');
-  assert.equal(nitroFeedbackAt({ stockEvents: { uses: [[32, 2, 1]] } }, 32), '已用氮气 · 2 → 1 罐');
+  assert.equal(nitroFeedbackAt(legacy, 16), 'Ctrl pressed · Nitro not consumed this step.');
+  assert.equal(nitroFeedbackAt(legacy, 32), 'Nitro used.');
+  assert.equal(nitroFeedbackAt({ stockEvents: { uses: [[32, 2, 1]] } }, 32), 'Nitro used · 2 → 1 can.');
   const earned = { stockEvents: { gains: [16, 64], uses: [[64, 1, 0], [96, 1, 0]] },
     nitroInventory: [[0, 0, 99], [16, 1, 0], [64, 1, 0], [96, 0, 0]] };
   assert.deepEqual([15, 16, 64, 96, 846, 63].map(t => nitroFeedbackAt(earned, t)),
-    ['', '氮气入库 · 库存 1 罐', '已用氮气 · 1 → 0 罐；氮气入库 · 库存 1 罐',
-      '已用氮气 · 1 → 0 罐', '', '氮气入库 · 库存 1 罐']);
+    ['', 'Nitro stored · 1 can in stock.', 'Nitro used · 1 → 0 cans, Nitro stored · 1 can in stock.',
+      'Nitro used · 1 → 0 cans.', '', 'Nitro stored · 1 can in stock.']);
 });
 
-test('示范定位保留同一步的扣罐与入库，并从旧录像的有效库存变化恢复事件', () => {
+test('Demonstration positioning retains nitro consumption and storage from the same step, and restores events from valid stock changes in old replays.', () => {
   const run = { poses: [0, 128, 128, 0, 128].map((flag, i) => [i * 16, 0, 0, 0, 1, 0, 0, 0, flag]),
     controls: { samples: [[0, 64, 33]] }, nitroInventory: [[0, 1, 99], [32, 1, 0], [48, 2, 0], [64, 1, 0]] };
   assert.deepEqual(driveCueTimes({ ...run, stockEvents: { gains: [32, 48], releases: [32, 64] } }),
@@ -41,7 +41,7 @@ test('示范定位保留同一步的扣罐与入库，并从旧录像的有效�
     columns: ['timeMs', 'nitroStock'] }), { drifts: [], stockGains: [64], nitro: [128] });
 });
 
-test('试玩复盘区分输入步与物理帧，同时保留空罐、入库和冷却请求', () => {
+test('Trial replay distinguishes input steps from physics frames, while retaining empty cans, storage, and cooldown requests.', () => {
   const run={controls:{source:'human-keyboard',driftStarts:[{timeMs:16,outcome:'cooldown',direction:1,cooldownMs:120}],
     exceedAttempts:[{timeMs:32,outcome:'low-gauge',chargePct:3}]},
     stockEvents:{uses:[[16,0,0],[64,2,1]],gains:[64]},nitroInventory:[[64,2,0]],
@@ -49,13 +49,13 @@ test('试玩复盘区分输入步与物理帧，同时保留空罐、入库和�
   const events=humanDriveReview(run);
   assert.deepEqual(events.map(e=>e.time),[16,16,32,48,64]);
   assert.deepEqual(events.filter(e=>e.type==='nitro').map(e=>[e.inputTime,e.label]),
-    [[0,'空罐 · 漂移可集气'],[48,'已用氮气 · 2 → 1 罐；氮气入库 · 库存 2 罐']]);
-  assert.match(events[0].label,/左漂.*120 ms/);
+    [[0,'Empty can · Drift can charge nitro.'],[48,'Nitro used · 2 → 1 can, Nitro stored · 2 cans in stock.']]);
+  assert.match(events[0].label,/Left drift.*120 ms/);
   assert.deepEqual(events.filter(e=>e.type==='ex').map(e=>e.inputTime),[32]);
   assert.deepEqual(humanDriveReview({controls:{source:'video-hud'}}),[]);
 });
 
-test('起步窗口按油门边沿判定，不扣罐，恢复驾驶时沿用最初规则', async () => {
+test('Start window judged by throttle edge, no nitro consumed; resume driving uses initial rules.', async () => {
   const resources = { tracks: [{ id: 'village_R01', available: true }] };
   for (const [waitTicks, enabled, expectBoost] of [[6, true, true], [7, true, false], [0, false, false]]) {
     const service = createHumanDrives(resources);
@@ -71,7 +71,7 @@ test('起步窗口按油门边沿判定，不扣罐，恢复驾驶时沿用最�
   }
 });
 
-test('新试玩把疾影变形状态反馈给下一物理步，恢复日志后轨迹一致', async () => {
+test('New trial feeds Shadow Xun transformation state to the next physics step; trajectory is consistent after log restoration.', async () => {
   const resources = { tracks: [{ id: 'village_R01', available: true }] };
   const service = createHumanDrives(resources);
   const config = { trackId: 'village_R01', vehicleId: 1587, startBoosterWindow: true };
@@ -101,7 +101,7 @@ test('新试玩把疾影变形状态反馈给下一物理步，恢复日志后�
   assert.deepEqual(restored.run.poses, run.poses);
 });
 
-test('在漂移冷却期间重新按 Shift 会保留指令方向和剩余时间', async () => {
+test('Re-pressing Shift during drift cooldown retains direction and remaining time.', async () => {
   const drive = await createKeyboardDrive(validateConfig({ trackId: 'village_R01', vehicleId: 1587, laps: 2 }));
   for (let i = 0; i < 145; i++) drive.tick(1);
   drive.tick(21); // Left + Shift.
@@ -116,7 +116,7 @@ test('在漂移冷却期间重新按 Shift 会保留指令方向和剩余时间'
   assert.equal(drive.env.vehicle.runtime.activeDrift, false);
 });
 
-test('小喷窗口允许松开再按油门，持续按住会自然过期', async () => {
+test('Mini-boost window allows releasing and re-pressing throttle; holding will expire naturally.', async () => {
   const config = validateConfig({ trackId: 'village_R01', vehicleId: 1587, laps: 2 });
   for (const tap of [false, true]) {
     const drive = await createKeyboardDrive(config);
@@ -138,7 +138,7 @@ test('小喷窗口允许松开再按油门，持续按住会自然过期', async
   }
 });
 
-test('同一物理步保留左右键先后顺序，持续按住 Shift 只起漂一次', async () => {
+test('Same physics step retains left/right key order; holding Shift only initiates drift once.', async () => {
   const resources = { tracks: [{ id: 'village_R01', available: true }] };
   const service = createHumanDrives(resources);
   const { meta } = await service('POST', '/api/drives', { trackId: 'village_R01', vehicleId: 1587, laps: 1 });
@@ -149,7 +149,7 @@ test('同一物理步保留左右键先后顺序，持续按住 Shift 只起漂�
   assert.equal(first.ticks, 5);
   assert.deepEqual(first.run.stockEvents.uses, [[80, 0, 0]]);
   assert.equal(nitroFeedbackAt(first.run, 79), '');
-  assert.equal(nitroFeedbackAt(first.run, 80), '空罐 · 漂移可集气');
+  assert.equal(nitroFeedbackAt(first.run, 80), 'Empty can · Drift can charge nitro.');
   assert.deepEqual(first.run.controls.steering, [[0, -1], [32, 1]]);
   const resumed = createHumanDrives(resources);
   const retry = await resumed('POST', route + '/input', { from: 0, keys });
@@ -164,7 +164,7 @@ test('同一物理步保留左右键先后顺序，持续按住 Shift 只起漂�
   assert.equal(trace.commands.filter(c => c.kind === 'use-item-or-booster').length, 1);
 });
 
-test('EX 短按按车型阈值生效，恢复输入日志和 KSV 时保留同一段加速', async () => {
+test('EX short press activates by car threshold, retains same acceleration segment when restoring input log and KSV.', async () => {
   const resources = { tracks: [{ id: 'village_R01', available: true }] };
   const service = createHumanDrives(resources);
   const { meta } = await service('POST', '/api/drives', { trackId: 'village_R01', vehicleId: 1587 });
@@ -201,7 +201,7 @@ test('EX 短按按车型阈值生效，恢复输入日志和 KSV 时保留同一
   assert.deepEqual(exceedCueAt(sample), [time, ratio]);
   sample.current.deviation = 9;
   assert.equal(exceedCueAt(sample), null);
-  const ghost = referenceExceed(dataset, { ...dataset.players[0], name: '仅 KSV' });
+  const ghost = referenceExceed(dataset, { ...dataset.players[0], name: 'KSV only.' });
   assert.equal(ghost.source, 'ksv-status');
   assert.equal(ghost.cues.length, 1);
   assert.equal(ghost.cues[0][1], -1);
@@ -209,7 +209,7 @@ test('EX 短按按车型阈值生效，恢复输入日志和 KSV 时保留同一
   assert.ok(decodeReplayFile(bytes).recording.records[0].stamps.some(s => s.status & 32768));
 });
 
-test('已有六键试玩继续使用原来的动作定义和输入范围', async () => {
+test('Existing six-key trial continues using original action definitions and input ranges.', async () => {
   const resources = { tracks: [{ id: 'village_R01', available: true }] };
   const service = createHumanDrives(resources);
   const { meta } = await service('POST', '/api/drives', { trackId: 'village_R01', vehicleId: 373 });
@@ -255,7 +255,7 @@ test('human inputs survive retries and restart, produce drift charge and generat
   assert.equal(trace.commands.filter(c => c.kind === 'use-item-or-booster').length, 1);
   assert.deepEqual(trace.samples.at(-2), [352 * 16, 355 * 16, 33]);
   const bytes = readFileSync(path.join(replayDir(saved.meta.referenceId), 'original.ksv'));
-  assert.equal(decodeReplayFile(bytes).recording.players[0].playerName, '真人示范');
+  assert.equal(decodeReplayFile(bytes).recording.players[0].playerName, 'Human demo');
   const f = full.run.frames[0];
   const reference = new ReferencePath({ ...config, referenceId: saved.meta.referenceId, referencePlayer: 0 },
     { x: f[1], z: f[2], y: f[3] });

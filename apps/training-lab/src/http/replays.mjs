@@ -32,17 +32,17 @@ function streamReplayVideo(req, res, file) {
 export async function handleReplayRequest(req, res, url, online) {
   const route = url.pathname;
   if (req.method === 'POST' && route === '/api/replays/import') {
-    if (req.headers['content-type'] !== 'application/octet-stream') throw new Error('录像请以二进制文件上传');
+    if (req.headers['content-type'] !== 'application/octet-stream') throw new Error('Upload video as binary file');
     let size = 0; const chunks = [];
     for await (const chunk of req) {
-      size += chunk.length; if (size > REPLAY_LIMIT) throw Object.assign(new Error('录像不能超过 8 MB'), { status: 413 });
+      size += chunk.length; if (size > REPLAY_LIMIT) throw Object.assign(new Error('Video cannot exceed 8 MB'), { status: 413 });
       chunks.push(chunk);
     }
     const bytes = Buffer.concat(chunks), hash = createHash('sha256').update(bytes).digest('hex');
     const dir = replayDir(hash.slice(0, 24)), saved = readJson(path.join(dir, 'meta.json'), null);
     if (saved?.hash === hash && existsSync(path.join(dir, 'dataset.json')) && existsSync(path.join(dir, 'original.ksv')))
       return json(res, publicReplay(saved));
-    if (online && replayList().length >= 30) throw Object.assign(new Error('每个账号最多保存 30 份录像'), { status: 429 });
+    if (online && replayList().length >= 30) throw Object.assign(new Error('Max 30 videos per account'), { status: 429 });
     return json(res, publicReplay(importReplay(bytes, url.searchParams.get('name') || 'replay.ksv')), 201);
   }
   const replayMatch = /^\/api\/replays\/([a-f0-9]{24})\/(dataset|original|repack|video|demo-video|visual|physics)$/.exec(route);
@@ -50,7 +50,7 @@ export async function handleReplayRequest(req, res, url, online) {
     const [, id, type] = replayMatch;
     if (type === 'video' || type === 'demo-video') {
       const file = path.join(replayDir(id), type === 'video' ? 'source.mp4' : 'demo.mp4');
-      if (!existsSync(file)) return json(res, { error: '这份录像没有相应的视频文件' }, 404);
+      if (!existsSync(file)) return json(res, { error: 'This video has no corresponding video file' }, 404);
       if (type === 'demo-video' && url.searchParams.has('download'))
         res.setHeader('Content-Disposition', `attachment; filename="Kart-${id}-demo.mp4"`);
       return streamReplayVideo(req, res, file);
@@ -65,7 +65,7 @@ export async function handleReplayRequest(req, res, url, online) {
       if (fileName === 'physics-transform.json' && url.searchParams.get('exit') === 'early') fileName = 'physics-exit.json';
       if (fileName === 'physics-exit.json' && url.searchParams.get('vehicle') === 'model') fileName = 'physics-model.json';
       const file = path.join(replayDir(id), fileName);
-      if (!existsSync(file)) return json(res, { error: '这份示范尚无按键物理复跑' }, 404);
+      if (!existsSync(file)) return json(res, { error: 'This demonstration has no physical input replay' }, 404);
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
       createReadStream(file).on('error', () => res.destroy()).pipe(res); return;
     }
@@ -76,7 +76,7 @@ export async function handleReplayRequest(req, res, url, online) {
         const timing = replay.videoTiming;
         if (replay.controls?.source !== 'video-hud' || column < 0 || !(timing?.fps > 0) ||
             !replay.frames?.length || replay.frames.length !== timing.frameCount)
-          return json(res, { error: '这份原片没有逐帧亮键记录' }, 404);
+          return json(res, { error: 'This original has no frame-by-frame input record' }, 404);
         const masks = replay.frames.map(row => {
           const mask = row[column];
           return Number.isInteger(mask) && mask >= 0 && mask < 64 ? mask : null;
@@ -108,5 +108,5 @@ export async function handleReplayRequest(req, res, url, online) {
     res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${id}-${type}.ksv"` });
     return res.end(bytes);
   }
-  return json(res, { error: '没有这个地址' }, 404);
+  return json(res, { error: 'Address not found' }, 404);
 }

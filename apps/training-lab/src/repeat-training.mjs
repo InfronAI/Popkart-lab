@@ -91,7 +91,7 @@ export async function trainRepeat(line, entryModel, out, onProgress) {
           baseline.firstRelease !== r.firstRelease ||
           JSON.stringify(baseline.releaseState) !== JSON.stringify(r.releaseState)
         )
-          throw Error('续漂决策前车态不一致');
+          throw Error('Pre-drift decision vehicle state inconsistent.');
         row[goal] = {
           ...repeatOutcome(r),
           action: pick?.action ?? 0,

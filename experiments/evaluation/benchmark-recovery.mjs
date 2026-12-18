@@ -15,27 +15,27 @@ import { writeRecoveryView } from '../shared/recovery-view.mjs';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { split: { type: 'string', default: 'test' } } });
 if (!positionals.length || !Object.hasOwn(protocols, values.split)) {
-  throw Error('用法：node bin/lab.mjs benchmark-recovery [--split development|test] <模型.json> [...]');
+  throw Error('Usage: node bin/lab.mjs benchmark-recovery [--split development|test] <Model.json> [...]');
 }
 const models = await Promise.all(positionals.map(async file => {
   const bytes = await readFile(file);
   return { file: path.resolve(file), sha256: createHash('sha256').update(bytes).digest('hex'), model: JSON.parse(bytes) };
 }));
 const config = validateConfig(models[0].model.config);
-assert.equal(config.trackId, 'village_R01', '此协议的三个距离对应城镇高速弯道');
+assert.equal(config.trackId, 'village_R01', 'The three distances for this protocol correspond to Village Highway turns');
 const env = await createRecordedEnvironment(config);
 for (const {model} of models) {
   assertCompatible(model, env.signature);
-  assert.equal(model.config.guidance, 0, '纠偏评估需要零引导模型');
+  assert.equal(model.config.guidance, 0, 'Correction evaluation requires zero-shot model');
   for (const key of ['maxEpisodeSeconds', 'seed', 'collisionPenalty', 'progressReward', 'imitationWeight']) {
-    assert.equal(validateConfig(model.config)[key], config[key], `模型的 ${key} 不一致`);
+    assert.equal(validateConfig(model.config)[key], config[key], `Model’s ${key} Inconsistent`);
   }
 }
 const protocol = protocols[values.split];
 const root = resultsDirectory;
 await mkdir(root, { recursive: true });
 const dir = await mkdtemp(path.join(root, `recovery-${values.split}-`));
-console.log('纠偏实验目录', dir);
+console.log('Correction Experiment Directory', dir);
 
 function median(values) {
   if (!values.length) return null;
@@ -56,7 +56,7 @@ for (const [i, { file, sha256, model }] of models.entries()) {
       for (const distance of protocol.distances) for (const direction of [-1, 1]) for (const decisions of protocol.lengths) {
         episodes.push(disturbedRace(env, drive, nominal, { offset, distance, direction, decisions }));
       }
-      console.log(path.basename(path.dirname(file)), offset, episodes.length, '局已完成');
+      console.log(path.basename(path.dirname(file)), offset, episodes.length, 'Round Completed');
     }
     // Compare every model in the same scenario. Use the first model's most
     // consequential intervention, ordered by finish, extra contacts, then time.

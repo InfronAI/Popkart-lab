@@ -1,67 +1,67 @@
-# 本地验证记录
+# Local Verification Records
 
-日期：2026-11-30。环境：macOS、Node.js 25.5.0、TensorFlow.js CPU 后端。
+Date: 2026-11-30. Environment: macOS, Node.js 25.5.0, TensorFlow.js CPU backend.
 
-## 自动化与构建
+## Automation and Build
 
-- `kart-ai-lab/npm test`：**18 项通过**。覆盖配置、GAE、终止与截断、实际物理复现、真实 PPO 梯度更新、Adam 恢复、模型规则、任务生命周期、Key 保护、模型接口模拟、KSV 导入/重封装/导出、参考轨迹学习与 HTTP 全流程。
-- `kart-ai-lab/npm run check`：资源检查、真实 PPO 更新、模型序列化和恢复通过。
-- `KartSim/client/npm run typecheck`：通过。
-- `KartSim/client/npm run build`：通过，完成 Vite 打包及资源链接、预压缩。原项目仍有较大代码块提示，没有执行部署。
-- 网页版 `ready-replays`、`replay-file`、`replay-session`、`replay-selection`、`replay-observe` 五组测试：**23 项通过**。包括我的/其他玩家/联赛录像原字节导出、当前会话鉴权、文件导入启动观看器、失败恢复，以及既有多人回放回归。
-- `node --check public/app.js` 与相关 Git diff 空白检查通过。
+- `kart-ai-lab/npm test`: **18 passed**. Covers configuration, GAE, termination and truncation, real physics reproduction, actual PPO gradient updates, Adam restoration, model rules, task lifecycle, Key protection, model interface simulation, KSV import/re-packaging/export, reference trajectory learning, and full HTTP flow.
+- `kart-ai-lab/npm run check`: Resource checks, actual PPO updates, model serialization, and restoration passed.
+- `KartSim/client/npm run typecheck`: Passed.
+- `KartSim/client/npm run build`: Passed, completed Vite packaging and resource linking, pre-compression. Original project still has large code blocks prompting, deployment not executed.
+- Web version `ready-replays`, `replay-file`, `replay-session`, `replay-selection`, `replay-observe` five groups of tests: **23 items passed**. Including my/other player/league replay original byte export, current session authentication, file import to launch viewer, failure recovery, and existing multiplayer replay regression.
+- `node --check public/app.js` and related Git diff whitespace check passed.
 
-曾运行既有 `ghost-ksv-export.test.ts` 的历史原版对照测试，但它依赖的 `KartSim/recovered/formatted/index.js` 在本机不存在，因此该项无法执行；没有将其算作通过，也没有修改测试来掩盖缺少资源。
+Ran historical original version comparison test with existing `ghost-ksv-export.test.ts`, but the `KartSim/recovered/formatted/index.js` it depends on does not exist locally, so this item could not be executed; it was not counted as passed, nor were tests modified to mask missing resources.
 
-## 实际模拟与独立模型复测
+## Actual Simulation and Independent Model Re-testing
 
-两组任务：城镇高速公路、车型 373、速度档 7、2 圈、统一碰撞尺寸、seed 42、路线引导 3，各训练 8,192 步。录像参考样例来自本地已提取的原生**场景双人录像**，不是线上玩家账号下载，也不冒充真人测试数据。
+Two sets of tasks: Village Highway, Car Model 373, Speed Gear 7, 2 laps, unified collision size, seed 42, route guidance 3, each trained for 8,192 steps. Recorded reference samples are from locally extracted native **two-player scene recordings**, not downloaded from online player accounts, nor impersonating real player test data.
 
-导出最佳模型后，另启 Node 进程，关闭参数更新，按 -0.4 / 0 / +0.4 米起点偏移重新跑完整比赛：
+After exporting the best model, start a new Node process, disable parameter updates, and re-run the full race with -0.4 / 0 / +0.4 meter start offsets:
 
-| 模型 | 3 局用时（秒） | 中位数（秒） | 完成率 | 碰撞次数 |
+| Model | 3 Race Times (sec) | Median (sec) | Completion Rate | Collisions |
 | --- | --- | --- | --- | --- |
-| 默认路线基准 | 154.032 / 154.160 / 154.160 | 154.160 | 3/3 | 7 / 6 / 5 |
-| 原生录像路线参考 | 145.424 / 145.456 / 145.408 | 145.424 | 3/3 | 6 / 6 / 6 |
+| Default Route Baseline | 154.032 / 154.160 / 154.160 | 154.160 | 3/3 | 7 / 6 / 5 |
+| Native Recording Route Reference | 145.424 / 145.456 / 145.408 | 145.424 | 3/3 | 6 / 6 / 6 |
 
-参考模型仍使用录像路线与引导先验，差异不能单独归因于神经网络训练。只验证这一配置的可复现结果，不表示在其他地图、车辆或真实游戏中同样变快。
+The reference model still uses recording routes and guidance priors; differences cannot be solely attributed to neural network training. This only verifies reproducible results for this configuration and does not imply faster speeds on other maps, vehicles, or in real games.
 
-详细证据：
+Detailed evidence:
 
 - `output/verification-final/baseline/report.json`
 - `output/verification-final/imitation/report.json`
 - `output/verification-final/integration.json`
 - `output/verification-final/baseline.ksv`
 - `output/verification-final/imitation.ksv`
-- 原任务的 `data/tasks/<ID>/episodes.jsonl`、检查点和实际姿态轨迹。
+- `data/tasks/<ID>/episodes.jsonl`, checkpoints, and actual pose trajectories from the original task.
 
-## 录像与界面验证
+## Recording and Interface Verification
 
-- 原生 v9 双车手文件成功提取 2 组 1,603 帧轨迹；处理零时刻占位帧后可作为参考路线。重新封装后解码结果逐帧、逐装备字段一致。
-- 原生 v11 八车手文件读取成功。自动化测试验证 v12 AI 导出、坏文件、超限文件及解压尺寸上限。
-- AI 导出使用实际每 16 ms 采集的车身姿态，插值到 KSV 100 ms 时间格并加入观看器所需的 7 秒倒计时。位置量化误差和四元数精度在测试中校验。
-- 导出的完整 AI 最佳录像通过网页版实际 `prepareReplaySession` 解析，地图、车型、车手、时间轴完整。
-- 浏览器实际点击训练工具的「学习这位车手」，确认地图、参考车手与兼容模型联动；打开实际轨迹回放，点击「导出 .ksv」，再通过文件选择器将下载文件导入录像库成功。
-- 使用真实网页版菜单资源、测试录像卡片的开发验证页，实际点击「其他回放」卡片的导出按钮并成功下载 `.ksv`。测试页不访问线上玩家资料；网络导出鉴权由模拟会话测试验证。
+- Native v9 dual driver file successfully extracted 2 groups of 1,603 frame trajectories; after processing zero-moment placeholder frames, it can be used as a reference route. Decoded results after re-packaging are consistent frame-by-frame and field-by-field.
+- Native v11 eight-driver file read successfully. Automated tests verify v12 AI export, bad files, oversized files, and decompression size limits.
+- AI export uses actual car body poses collected every 16 ms, interpolated to KSV 100 ms time grids and includes the 7-second countdown required by the viewer. Position quantization error and quaternion precision were validated during testing.
+- Exported complete AI best recording passed parsing by the actual web version `prepareReplaySession`, with map, car model, driver, and timeline intact.
+- Browser actual click on the training tool's "Learn from this Driver", confirming map, reference driver, and compatible model linkage; opened actual trajectory replay, clicked "Export .ksv", then successfully imported the downloaded file into the replay library via the file selector.
+- Using real web version menu resources and test replay card development verification page, actually clicked the export button on the "Other Replays" card and successfully downloaded `.ksv`. The test page does not access online player data; network export authentication is verified by simulated session tests.
 
-## 验证限制
+## Verification Limitations
 
-本地完整游戏页面由于账号数据服务未启动而停在加载入口。因此**尚未在完整游戏页面中完成 3D 渲染播放联调**；已经验证编解码、坐标与姿态、观看会话、原生菜单下载交互和文件回读。需要启动该网页版原本的账号服务后，使用「单人游戏 → 回放 → 导入录像 .ksv」进行完整画面复核。
+The local full game page is stuck at the loading entrance due to the account data service not being started. Therefore, **3D rendering playback joint debugging has not been completed on the full game page**; decoding, coordinates and poses, viewing sessions, native menu download interaction, and file read-back have been verified. It is necessary to start the web version's original account service and use "Single Player -> Replay -> Import Replay .ksv" for full screen review.
 
-未连接真实收费模型：没有用户 API Key。请求结构、鉴权头、错误处理和统计分析使用本地模拟模型接口测试。未测试 Windows 实机、其他所有地图整场训练、线上账号录像下载或线上部署。
+No real paid model connected: no user API Key. Request structure, authentication headers, error handling, and statistical analysis were tested using local simulated model interfaces. Actual Windows machines, full game training on all other maps, online account replay downloads, or online deployment were not tested.
 
-## 2026-11-30 在线发布验证
+## 2026-11-30 Online Release Verification
 
-已部署 https://kartweb.app/ai-lab/ ，网页版录像导出、导入与训练台入口已同步发布。新增账号隔离、会话验证、并发限制、模型请求网络限制和暂停/续训竞态修复。最终本地测试 21 项通过；Linux 生产资源测试 20 项通过、1 项可选原生样本缺失跳过。生产构建与 12 项网页录像测试通过，公网资源与构建哈希一致，匿名私有接口返回 401。浏览器已确认线上登录页。未使用生产测试账号或真实付费模型 Key；登录后的全量 3D 操作仍需实际账号验证。
+https://kartweb.app/ai-lab/ deployed, web-based replay export, import, and training lab entry points have been released synchronously. Added account isolation, session verification, concurrency limits, model request network restrictions, and pause/resume training race condition fixes. Final local tests: 21 passed; Linux production resource tests: 20 passed, 1 optional native sample missing skipped. Production build and 12 web replay tests passed, public network resources and build hash consistent, anonymous private interface returned 401. Browser confirmed online login page. Production test accounts or real paid model Keys not used; full 3D operations after login still require actual account verification.
 
-完整发布、备份、回滚及历史失败定位记录保存在维护者本地运维目录的 `replay-transfer-20261130-142058/DEPLOYMENT.md`，不包含在应用源码中。
+Complete release, backup, rollback, and historical failure pinpointing records are stored in the maintainer's local operations directory `replay-transfer-20261130-142058/DEPLOYMENT.md`, not included in the application source code.
 
-## 2026-11-30 完整按键与结果查看
+## 2026-11-30 Full Keypress and Result Viewing
 
-- 训练/评估新增旁路记录器，不修改物理源码和模型规则指纹。同动作下的观测、结果与全部姿态与未加记录器的模拟环境完全一致。
-- 新增决策边界、连续氮气指令、旧录像拒绝导出、JSON / CSV、模型独立试跑、并发拒绝及跨账号访问测试。本地完整套件 25 项通过，无失败或跳过。
-- 本地实际任务 `mx38nv6v-fa2b5260`，高速公路 2 圈、车型 373、seed 42、路线引导 3、2,048 训练步；评估完整完赛 154,160 ms，6 次碰撞，2,409 次决策，最后一次持续 48 ms。
-- 浏览器实际点击 5,632 ms 的操作定位，方向键 ↑ / ← 与记录同步高亮；JSON / CSV 下载均有 2,409 行，逐条起止时间、键位和驾驶指令一致。
-- 使用浏览器导出的动作序列重新运行物理，全部逐帧姿态与原评估完全一致；不是通过重放原始坐标来通过验证。证据保存在忽略的 `output/controls-preview/verification.json`。
-- 浏览器实际切换最佳结果并点击「模型试跑」，自动返回最近结果；训练步数仍为 2,048，页面无 JavaScript 错误。按键导出始终基于当前回放快照；KSV 导出校验快照哈希，拒绝下载另一局的新记录。
-- 原生玩家 KSV 仍没有原始按键。本功能不宣称能还原玩家原始输入，也没有改动在线游戏的 3D 观看器。
+- Training/evaluation added bypass recorder, does not modify physics source code or model rule fingerprints. Observations, results, and all poses under the same action are completely consistent with the simulation environment without the recorder.
+- Added decision boundary, continuous nitro commands, old replay export rejection, JSON / CSV, independent model trials, concurrency rejection, and cross-account access testing. Local full suite: 25 passed, no failures or skips.
+- Local actual task `mx38nv6v-fa2b5260`, Village Highway 2 laps, car model 373, seed 42, route guidance 3, 2,048 training steps; evaluation full completion 154,160 ms, 6 collisions, 2,409 decisions, last one lasted 48 ms.
+- Browser actual click 5,632 ms operation pinpointing, directional keys ↑ / ← highlighted synchronously with recording; JSON / CSV downloads both have 2,409 rows, with consistent start/end times, keypresses, and driving commands per line.
+- Replayed physics using action sequences exported from the browser, all per-frame poses are completely consistent with the original evaluation; validation not passed by replaying original coordinates. Evidence stored in ignored `output/controls-preview/verification.json`.
+- Browser actually switched to best result and clicked "Model Trial", automatically returned the latest result; training steps remain 2,048, no JavaScript errors on the page. Keypress exports are always based on the current replay snapshot; KSV exports verify snapshot hash, rejecting downloads of new records from other games.
+- Native player KSV still lacks original keypresses. This feature does not claim to restore player's original input, nor has it modified the online game's 3D viewer.

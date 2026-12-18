@@ -33,7 +33,7 @@ const experiments = {
 };
 const mode = process.argv[2] ?? 'bridge';
 const experiment = experiments[mode];
-assert.ok(experiment, '未知弯段试验');
+assert.ok(experiment, 'unknown corner trial');
 const source = experiment.source ?? readJson(path.join(dir, experiment.file));
 const parent = source.candidate ?? source;
 assert.equal(digest(parent.plan), parent.id);

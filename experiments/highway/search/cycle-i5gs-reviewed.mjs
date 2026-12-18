@@ -7,7 +7,7 @@ import {runUnderLock} from '../../shared/process-lock.mjs';
 import {hash} from '../core/i5gs-demonstration.mjs';
 
 const [mode,manifest]=process.argv.slice(2);
-assert.ok(['once','continuous'].includes(mode)&&manifest,'用法：cycle-i5gs-reviewed once|continuous 实验清单.json');
+assert.ok(['once','continuous'].includes(mode)&&manifest,'Usage: cycle-i5gs-reviewed once|continuous Experiment List.json');
 const dir=path.dirname(path.resolve(manifest));
 runUnderLock(dir,'cycle.lock','I5GS_REVIEW_CYCLE');
 const entries=readJson(path.resolve(manifest));
@@ -23,7 +23,7 @@ function invoke(e,action,output){
   const args=[cli,e.command,action,output,...(e.seed?[path.resolve(dir,e.seed)]:[])];
   const child=spawnSync(process.execPath,args,{stdio:'inherit'});
   if(child.error)throw child.error;
-  assert.equal(child.status,0,'该轮执行或复盘未完成；保留位置供恢复');
+  assert.equal(child.status,0,'This round execution or replay not complete; position reserved for recovery');
 }
 do {
   const e=entries[state.cursor],output=path.resolve(dir,e.directory);
@@ -38,13 +38,13 @@ do {
   assert.equal(state.pending.cursor,state.cursor);
   const before=state.pending.before;
   if(completed()===before)invoke(e,'once',output);
-  assert.equal(completed(),before+1,'实验轮次被其他写入进程改变');
+  assert.equal(completed(),before+1,'Experiment round changed by other write process');
   const reviewFile=path.join(output,'reference-reviews',(before+1)+'.json');
   if(!readJson(reviewFile,null))invoke(e,'review',output);
   const review=readJson(reviewFile),prior=readJson(path.join(output,'reference-reviews',before+'.json'));
   assert.equal(review.identity.reference,hash+':0');
   assert.equal(review.identity.round,before+1);
-  assert.deepEqual(review.testedFocus,prior.next,'本轮实验与上一轮复盘提出的问题不一致');
+  assert.deepEqual(review.testedFocus,prior.next,'This round experiment inconsistent with issues raised in previous round replay');
   state.last={command:e.command,round:before+1,review:path.relative(dir,reviewFile),analysis:review.analysis};
   state.cursor=(state.cursor+1)%entries.length;state.pending=null;
   atomicJson(stateFile,state);

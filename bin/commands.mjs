@@ -16,7 +16,7 @@ export function commands() {
     for (const file of files.sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
       if (!file.isFile() || !file.name.endsWith('.mjs') || libraries.has(file.name)) continue;
       const name = file.name.slice(0, -4);
-      if (result.has(name)) throw Error('重复的实验命令 ' + name);
+      if (result.has(name)) throw Error('Duplicate Experiment Command ' + name);
       result.set(name, { group, url: pathToFileURL(path.join(file.parentPath, file.name)) });
     }
   }

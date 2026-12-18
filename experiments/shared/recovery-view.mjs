@@ -20,7 +20,7 @@ export async function writeRecoveryView(dir, controllers) {
     };
     const samples = disturbed.controls.samples.filter(row => row[1] > from && row[0] <= to);
     const folder = path.basename(path.dirname(c.file));
-    const labels = { 'clearance-imitation-': '墙距制动稳定版', 'action-refinement-': '墙距制动提速版', 'recovery-training-': '纠偏训练版' };
+    const labels = { 'clearance-imitation-': 'wall distance braking stable version', 'action-refinement-': 'wall distance braking speedup version', 'recovery-training-': 'correction training version' };
     const matched = Object.entries(labels).find(([prefix]) => folder.startsWith(prefix));
     clips.push({ name: matched ? matched[1] + ' · ' + folder.slice(matched[0].length) : folder, from, to, nominal: trim(nominal),
       disturbed: trim(disturbed), samples, names: disturbed.actions,

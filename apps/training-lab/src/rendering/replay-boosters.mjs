@@ -26,7 +26,7 @@ export async function loadBoosters(definition, asset, chargerDefinition) {
   const pending = new Map(), parsed = new Map(), textures = new Map();
   function bytes(name) {
     if (!pending.has(name)) pending.set(name, fetch(asset(name)).then(async res => {
-      if (!res.ok) throw Error('缺少加速特效资源 ' + name);
+      if (!res.ok) throw Error('Missing acceleration effect resources. ' + name);
       return new Uint8Array(await res.arrayBuffer());
     }));
     return pending.get(name);

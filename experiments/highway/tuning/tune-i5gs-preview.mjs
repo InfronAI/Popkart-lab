@@ -12,7 +12,7 @@ import {corners} from '../core/highway-driving.mjs';
 import {compareRanks,raceRank,median,planId} from '../core/scoring.mjs';
 
 const [mode,output,seedFile]=process.argv.slice(2);
-if (!['once','continuous','review'].includes(mode)||!output) throw Error('用法: tune-i5gs-preview once|continuous|review 输出目录 [冻结方案.json]');
+if (!['once','continuous','review'].includes(mode)||!output) throw Error('Usage: tune-i5gs-preview once|continuous|review output_dir [frozen_config.json]');
 const dir=path.resolve(output),filename=path.join(dir,'state.json');
 runUnderLock(dir,'preview.lock','I5GS_PREVIEW_DIRECTORY');
 const signature=createHash('sha256');
@@ -26,14 +26,14 @@ const width=corners.length;
 let state=readJson(filename,null);
 const existing=state!==null;
 if (!existing) {
-  if (!seedFile) throw Error('首次启动需要已冻结的模型与逐弯方案');
+  if (!seedFile) throw Error('Initial launch requires frozen model and per-corner plan');
   const seed=readJson(path.resolve(seedFile));
   assert.equal(seed.reference,hash);
   assert.equal(seed.plan.segments.length,2*width);
   const segments=seed.plan.segments.map(({name,...parameters})=>{
     if (parameters.native===true) {assert.deepEqual(parameters,{native:true});return parameters;}
     const fields=['look','mix','grip','braking','margin','deadband','shift','demo','boost'];
-    assert.ok(Object.keys(parameters).every(k=>fields.includes(k)),'未知前视参数');
+    assert.ok(Object.keys(parameters).every(k=>fields.includes(k)),'unknown forward view parameter');
     for (const [key,value] of Object.entries(parameters)) {
       if (key==='boost'||key==='demo') assert.equal(typeof value,'boolean');
       else assert.ok(Number.isFinite(value));
@@ -44,7 +44,7 @@ if (!existing) {
   });
   state={version,reference:hash,...(seed.source&&{source:seed.source}),seedId:planId(seed),model:seed.model,round:0,plan:{segments},order:[]};
 }
-assert.equal(state.version,version,'搜索协议不一致，请使用新的实验目录');
+assert.equal(state.version,version,'Search protocol inconsistent, please use new experiment directory');
 assert.equal(state.reference,hash);
 if (seedFile) assert.equal(state.seedId,planId(readJson(path.resolve(seedFile))));
 const simulator=await createPreviewRace(state.model);

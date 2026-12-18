@@ -11,7 +11,7 @@ export function median(values) {
 
 // Use only equally sized, paired start grids. Each component has its own unit.
 export function raceRank(rows) {
-  if (!rows.length) throw Error('评估至少需要一场比赛');
+  if (!rows.length) throw Error('Evaluation requires at least one race');
   const times = rows.map(row => row.timeMs);
   return [rows.filter(row => !row.completed).length, rows.reduce((sum, row) => sum + row.collisions, 0),
     median(times), Math.max(...times)];
@@ -49,5 +49,5 @@ export function searchFitness(mode = 'weighted') {
     compareRanks: (a, b) => a - b,
   };
   if (mode === 'lexicographic') return { compareRaces, rank: worstFirstRank, compareRanks };
-  throw Error('KART_HIGHWAY_FITNESS 须为 weighted 或 lexicographic');
+  throw Error('KART_HIGHWAY_FITNESS must be weighted or lexicographic');
 }

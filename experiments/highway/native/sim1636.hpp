@@ -1,6 +1,6 @@
 #pragma once
 /**
- * Bit-exact C++20 float32 port of KartSim stock-1636 (光明骑士 迅) on village_R01.
+ * Bit-exact C++20 float32 port of KartSim stock-1636 (Light Knight Xun) on village_R01.
  *
  * ZERO physics approximations: every float32 rounding boundary, dot-product order (x, z, y),
  * 4x2ms substep pipeline, Möller-Trumbore ray test, p3553 SAT OBB-triangle query,
@@ -347,7 +347,7 @@ struct TrackData {
 };
 
 // =========================================================================
-// 1636 光明骑士 迅 Tuning Constants (loaded once, read-only)
+// 1636 Light Knight Xun Tuning Constants (loaded once, read-only)
 // =========================================================================
 struct Tuning1636 {
   float mass = 100.f;

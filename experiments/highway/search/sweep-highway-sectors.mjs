@@ -21,58 +21,58 @@ runUnderLock(dir, 'sweep.lock', 'KART_SECTOR_SWEEP_LOCK');
 const state = existsSync(file) ? readJson(file) : { processed: 0, races: 0, proposed: 0, slots: [] };
 const total = corners.length * 2;
 function publish() {
-  const phases = ['走线与前视', '制动与滑行', '漂移手法', '氮气与转向'];
+  const phases = ['Line and Lookahead', 'Braking and Coasting', 'Drift Technique', 'Nitro and Steering'];
   const lines = [
-    '# 城镇高速逐弯微调',
+    '# Village Highway Per-Corner Fine-tuning',
     '',
-    '已试 ' +
+    'Tested ' +
       state.processed +
-      ' 段次，累计实跑 ' +
+      ' Segment, Cumulative Actual Run ' +
       state.races +
-      ' 场，提交 ' +
+      ' Match, Submit ' +
       state.proposed +
-      ' 套候选。每圈 19 段，表中保留每一段最近一轮的记录。',
+      ' Candidate Sets. Each lap has 19 segments, table keeps the latest record for each segment.',
     '',
-    '| 圈 | 弯段 | 调整项目 | 两圈配对节时中位数（毫秒） | 本次结果 |',
+    '| Lap | Corner Segment | Adjustment Item | Median Lap Pair Split Time (ms) | Current Result |',
     '|---:|---|---|---:|---|',
   ];
   for (const trial of state.slots.filter(Boolean)) {
     const pick = trial.options.find((t) => t.id === trial.selected);
-    let result = '沿用原参数',
+    let result = 'Use Original Parameters',
       gain = '—';
     if (pick) {
       gain = String(median(pick.rows.map((r, i) => trial.baseline[i].timeMs - r.timeMs)));
       const duel = path.join(lab, 'verified', 'duels', pick.id + '.json');
       result = existsSync(duel)
         ? '[' +
-          (readJson(duel).promoted ? '复验采用' : '复验保留原跑法') +
+          (readJson(duel).promoted ? 'Verification Uses' : 'Re-verification keeps original run') +
           '](../verified/duels/' +
           pick.id +
           '.json)'
-        : '等待独立复验';
+        : 'Waiting for Independent Verification';
     }
     if (trial.wallAlternative) {
       const filename = trial.wallAlternative + '.json';
       if (existsSync(path.join(lab, 'verified', 'duels', filename)))
-        result += ' · [墙距修正复验](../verified/duels/' + filename + ')';
+        result += ' · [Wall Distance Correction Verification](../verified/duels/' + filename + ')';
     }
     if (trial.pedalAlternative) {
       const filename = trial.pedalAlternative + '.json';
       if (existsSync(path.join(lab, 'verified', 'duels', filename)))
-        result += ' · [放氮后油门复验](../verified/duels/' + filename + ')';
+        result += ' · [Nitro Release Throttle Verification](../verified/duels/' + filename + ')';
     }
     const linked = trial.options.some(t => t.following || t.transferKeys?.includes(trial.key + 1));
-    const nextName = linked ? '，联试' + corners[(trial.key + 1) % corners.length].name : '';
-    const otherLap = trial.options.some(t => t.fromLap) ? '（含另一圈同弯）' : '';
-    const donorBlock = trial.options.some(t => t.donorBlock) ? '（含搜索领先组合的连续弯段）' : '';
-    const topic = (trial.hotOnly ? '高速分支 · ' : '') + phases[trial.phase] + otherLap + nextName + donorBlock;
+    const nextName = linked ? ', Joint Test' + corners[(trial.key + 1) % corners.length].name : '';
+    const otherLap = trial.options.some(t => t.fromLap) ? '(Includes Same Corner of Another Lap)' : '';
+    const donorBlock = trial.options.some(t => t.donorBlock) ? '(Includes Consecutive Corners of Leading Search Combination)' : '';
+    const topic = (trial.hotOnly ? 'Highway Branch · ' : '') + phases[trial.phase] + otherLap + nextName + donorBlock;
     lines.push('| ' + [trial.lap, trial.name, topic, gain, result].join(' | ') + ' |');
   }
   const latest = state.slots.find(t => t?.key === (state.processed - 1) % total);
   if (latest?.caseFile)
-    lines.push('', '[本次参考组合的逐弯难起点和完整样本](' + latest.caseFile + ')');
-  lines.push('', '[逐场数据与候选参数](status.json) · [当前参考组合](../verified/进度.md)', '');
-  const report = path.join(dir, '进度.md');
+    lines.push('', '[Per-Corner Difficult Start Points and Full Samples of Current Reference Combination](' + latest.caseFile + ')');
+  lines.push('', '[Per-Match Data and Candidate Parameters](status.json) · [Current Reference Combination](../verified/progress.md)', '');
+  const report = path.join(dir, 'progress.md');
   writeFileSync(report + '.tmp', lines.join('\n'));
   renameSync(report + '.tmp', report);
 }
@@ -676,7 +676,7 @@ async function sector(verified) {
   }
   atomicJson(file, state);
   publish();
-  console.log(state.processed, record.lap, record.name, winner?.id ?? '保留');
+  console.log(state.processed, record.lap, record.name, winner?.id ?? 'Keep');
 }
 publish();
 do {

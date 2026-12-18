@@ -111,7 +111,7 @@ async function saveChampion(outPrefix, vehicleId, ticks, exactMs, seedExactMs, m
   })));
   fs.writeFileSync(`${outPrefix}.ksv`, verified.exportKsvBuffer({ playerName: `AI-1636-${sum.finishMs}` }));
   fs.writeFileSync(`${outPrefix}.json`, JSON.stringify({
-    rank: 0, vehicleId, vehicleName: '光明骑士 迅', physicsProfile: `stock-${vehicleId}`, source: 'scratch-beam-1636',
+    rank: 0, vehicleId, vehicleName: 'Light Knight Xun', physicsProfile: `stock-${vehicleId}`, source: 'scratch-beam-1636',
     summary: {
       ...sum,
       exactFinishMs: +exactMs.toFixed(3),

@@ -15,7 +15,7 @@ export async function loadTailLamps(definition, asset) {
     nodes.set(name, { object: mount(matrix), source: { children: [] } });
   const archive = { exactCanonicalCandidates: () => [{ bytes: async () => {
     const res = await fetch(asset(definition.texture));
-    if (!res.ok) throw Error('缺少尾灯拖影贴图');
+    if (!res.ok) throw Error('Missing taillight trail texture.');
     return new Uint8Array(await res.arrayBuffer());
   } }] };
   const effect = await KartTailLamps.load(archive, definition,

@@ -5,13 +5,13 @@ import '../apps/training-lab/src/bootstrap.mjs';
 
 const { createWr1636Session } = await import('../experiments/highway/core/wr1636-runtime.mjs');
 
-test('计时赛只接受 8 ms 和 16 ms 两种原生步长', async () => {
+test('Time attack accepts only 8 ms and 16 ms native step', async () => {
   await assert.rejects(createWr1636Session({ tickMs: 12 }), RangeError);
 });
 
-test('按原始步长推进按键，录像姿态和遥测仍按真实毫秒采样', async t => {
+test('Key presses advance at native step, recording pose and telemetry still sampled at real milliseconds', async t => {
   if (!existsSync(new URL('../KartSim/mirror/p3553/track_village_R01.rho', import.meta.url))) {
-    return t.skip('未安装城镇高速赛道资源');
+    return t.skip('Village Highway track resource not installed');
   }
   for (const tickMs of [8, 16]) {
     const s = await createWr1636Session({ recordReplay: true, ...(tickMs === 16 ? { tickMs } : {}) });

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 function section(source, start, end) {
   const a = source.indexOf(start);
   const b = source.indexOf(end, a + start.length);
-  if (a < 0 || b < 0) throw Error('当前 KartSim 版本缺少画面模块片段 ' + start);
+  if (a < 0 || b < 0) throw Error('Current KartSim version missing graphics module fragment ' + start);
   return source.slice(a, b);
 }
 

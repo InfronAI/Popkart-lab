@@ -16,7 +16,7 @@ const tf = requireLab('@tensorflow/tfjs');
 const trainingOffsets = [-0.8, -0.15, 0.15, 0.8];
 const validationOffsets = [-0.3, 0.3];
 const { values } = parseArgs({ options: { corners: { type: 'string' }, grip: { type: 'boolean' }, track: { type: 'string' } } });
-if (values.grip && !values.corners) throw Error('--grip 需要 --corners 指定标定结果');
+if (values.grip && !values.corners) throw Error('--grip requires --corners to specify calibration results');
 const calibration = values.corners ? JSON.parse(await readFile(values.corners, 'utf8')) : null;
 const config = validateConfig({ trackId: values.track ?? calibration?.signature?.trackId ?? 'village_R01',
   vehicleId: 373, laps: 2, seed: 42, guidance: 0, totalSteps: 8192 });
@@ -84,7 +84,7 @@ function fit(accumulated, latest) {
       return loss.dataSync()[0];
     });
   }
-  if (!Number.isFinite(lossSum)) throw Error('模仿学习损失不是有限数值');
+  if (!Number.isFinite(lossSum)) throw Error('Imitation learning loss is not a finite number');
   return lossSum / batchesPerRound;
 }
 
@@ -127,7 +127,7 @@ await mkdir(resultsDir, { recursive: true });
 const prefix = calibration ? (techniques ? 'corner' : teacherName) + '-imitation-' : 'imitation-';
 const output = await mkdtemp(path.join(resultsDir, prefix));
 const modelFile = path.join(output, 'model.json');
-console.log('模仿学习实验', output);
+console.log('Imitation Learning Experiment', output);
 const accumulated = [], rounds = [];
 let best = null, selectedRound;
 try {
@@ -137,7 +137,7 @@ try {
     const loss = fit(accumulated, latest);
     const validation = validate();
     rounds.push({ round: index + 1, teacherProbability, labels: latest.length, loss, validation });
-    console.log(`轮次 ${index + 1}，累计标签 ${accumulated.length}，验证完赛 ${validation.completed}/${validation.count}，中位用时 ${validation.medianMs ?? '—'} ms`);
+    console.log(`Round ${index + 1}, Cumulative Labels ${accumulated.length}, Validation Completion ${validation.completed}/${validation.count}, Median Time ${validation.medianMs ?? '—'} ms`);
     if (preferable(validation, best)) {
       best = validation;
       selectedRound = index + 1;

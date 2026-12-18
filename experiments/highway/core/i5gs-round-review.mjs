@@ -78,20 +78,20 @@ function nextFocus(rows,visits) {
     return [{event:i+1,sector:e.sector,station:e.station,start:e.start,end:e.end,durationMs:e.end-e.start,entryErrorM:error,
       continuousFraction:rounded(coverage),coveredStarts:data.filter(w=>w.activeMs>0).length,reachedStarts:data.length}];
   });
-  assert.ok(gaps.length,'当前回放没有到达可对照的示范区间');
+  assert.ok(gaps.length,'Current replay did not reach a comparable demonstration segment');
   // Prefer a longer missing manoeuvre. Alternate unresolved events instead of endlessly retrying the same one.
   const ranked=gaps.sort((a,b)=>(visits[a.event]??0)-(visits[b.event]??0) ||
     (1-b.continuousFraction)*b.durationMs-(1-a.continuousFraction)*a.durationMs);
   const w=ranked[0];
   const target=w.entryErrorM>7?'entry-line':'drift-sequence';
-  return {...w,target,hypothesis:target==='entry-line'?'先减小入弯路线误差，检验能否恢复示范起漂。':'在相同入弯线上对照起漂与松键时机，检验连续漂移和出弯效果。'};
+  return {...w,target,hypothesis:target==='entry-line'?'First reduce entry line error, check if demonstration drift initiation can be restored.':'Compare drift initiation and release timing on the same entry line, check continuous drift and exit effect.'};
 }
 
 export async function reviewRound({dir,round,parent,candidate,kept,comparison,record,otherCandidates=[]}) {
   const file=path.join(dir,'reference-reviews',round+'.json');
   const identity={format:1,reference:referenceHash,round,parent:planId(parent),candidate:planId(candidate),kept:planId(kept),comparison:planId(comparison)};
   const existing=readJson(file,null);
-  if(existing){assert.deepEqual(existing.identity,identity,'复盘与该轮结果或模型不一致');return existing;}
+  if(existing){assert.deepEqual(existing.identity,identity,'Replay inconsistent with current round results or model');return existing;}
   const measured={};
   for(const plan of [parent,candidate,kept,...otherCandidates]){
     const id=planId(plan);
@@ -113,12 +113,12 @@ export async function reviewRound({dir,round,parent,candidate,kept,comparison,re
   const visits={...prior?.visits};
   if(testedFocus)visits[testedFocus.event]=(visits[testedFocus.event]??0)+1;
   const next=nextFocus(measured[identity.kept].rows,visits);
-  const conclusion=round===0?'冻结父跑法的初始测量':identity.kept===identity.parent?'本轮保留父跑法':'本轮采用候选';
+  const conclusion=round===0?'Freeze initial measurements of parent run':identity.kept===identity.parent?'Parent run retained this round':'This round uses candidate';
   const summary=measured[identity.kept].summary;
   const analysis=[
-    conclusion+'。诊断起点的候选相对父跑法，两圈配对中位用时差 '+delta.pairedMedianMs+' 毫秒，碰撞差 '+delta.collisions+' 次，平均路线误差变化 '+delta.meanRouteErrorM+' 米。',
-    '保留跑法的平均路线误差 '+summary.meanRouteErrorM+' 米。各起点有可见漂移的示范区间数为 '+summary.drift.coveredPerRace.join('、')+'，全部区间共 '+summary.drift.observed+' 个。',
-    '下一轮验证第 '+next.event+' 个示范漂移（K'+next.sector+'）。入弯路线误差中位 '+next.entryErrorM+' 米，最长连续漂移占该区间通过时间的平均比例 '+rounded(next.continuousFraction*100)+'%。'+next.hypothesis
+    conclusion+'Candidate start diagnosis relative to parent run, two-lap pairing median time difference '+delta.pairedMedianMs+' ms, collision difference '+delta.collisions+' times, average route error change '+delta.meanRouteErrorM+' m.',
+    'retained run’s average route error '+summary.meanRouteErrorM+' m. Each start has visible drift demonstration sections: '+summary.drift.coveredPerRace.join(', ')+', total sections: '+summary.drift.observed+' .',
+    'Next round validates # '+next.event+' demonstration drift (K'+next.sector+'). Entry route error median '+next.entryErrorM+' m, average proportion of longest continuous drift to section passage time '+rounded(next.continuousFraction*100)+'%.'+next.hypothesis
   ];
   const review={identity,offsets,testedFocus,delta,measured,visits,next,analysis};
   atomicJson(file,review);

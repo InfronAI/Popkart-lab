@@ -13,7 +13,7 @@ function encodeTriples(attribute, transform) {
   for (let i = 0; i < attribute.count; i++) {
     transform(vector.fromBufferAttribute(attribute, i));
     for (const [j, component] of vector.toArray().entries()) {
-      if (!Number.isFinite(component)) throw Error('角色姿态数据无效');
+      if (!Number.isFinite(component)) throw Error('Character pose data invalid');
       bytes.writeInt16LE(Math.round(component * 10000), i * 6 + j * 2);
     }
   }
@@ -111,5 +111,5 @@ export async function buildRider({ archive, item, name, colors, pngPixels, asset
     temp = target + '.' + process.pid + '.tmp';
   await writeFile(temp, JSON.stringify({ id: item.itemId, name, textures, meshes, animations, native }));
   await rename(temp, target);
-  console.log(name, meshes.length + ' 组角色网格', totalFrames + ' 帧原始人物动作');
+  console.log(name, meshes.length + ' Group character meshes', totalFrames + ' Frame raw character actions');
 }

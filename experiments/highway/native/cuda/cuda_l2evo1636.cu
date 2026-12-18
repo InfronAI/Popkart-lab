@@ -1,6 +1,6 @@
 /**
  * cuda_l2evo1636.cu — 100% On-GPU HBM3/L2 Zero-CPU-Copy Full-Horizon & Surgical Evolutionary Engine
- * for stock-1636 (光明骑士 迅) on village_R01 (0-ULP IEEE-754 parity).
+ * for stock-1636 (Light Knight Xun) on village_R01 (0-ULP IEEE-754 parity).
  *
  * Eliminates 100% of CPU std::vector allocation and host->device candidate packing:
  *   - Kernel 1 (kernel_mutate_population): 32,768 thread-blocks copy parent elites from dElites

@@ -18,7 +18,7 @@ import { atomicJson, readJson } from '../../../apps/training-lab/src/storage.mjs
 import { hash, id, rider } from '../core/i5gs-demonstration.mjs';
 
 const [output, onsetPath] = process.argv.slice(2);
-assert.ok(output && onsetPath, '用法：audit-i5gs-launch-loadout 输出JSON 起步拟合JSON');
+assert.ok(output && onsetPath, 'Usage: audit-i5gs-launch-loadout outputJSON start_fit.json');
 const onset = readJson(onsetPath);
 assert.equal(onset.referenceHash, hash);
 const { recording } = decodeReplayFile(readFileSync(replayDir(id) + '/original.ksv'));
@@ -75,7 +75,7 @@ const { spec, source } = catalog.lookup(equipment.kart, recording.speed);
 const fields = ['mass', 'forwardAccel', 'startForwardAccelSpeed', 'startBoosterTimeSpeed', 'boostAccelFactor',
   'transAccelFactor', 'dragFactor', 'driftEscapeForce', 'normalBoosterTime'];
 const pick = row => Object.fromEntries(fields.map(key => [key, row[key]]));
-const mode = '国服';
+const mode = 'CN Server';
 const states = { stock: {} };
 const parts = ['engine', 'wheel', 'handle', 'booster'];
 for (const [i, slot] of parts.entries()) {

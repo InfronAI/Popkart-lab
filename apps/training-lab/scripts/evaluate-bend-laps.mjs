@@ -13,8 +13,8 @@ import { readJson, atomicJson } from '../src/storage.mjs';
 import { dataDirectory } from '../src/user-context.mjs';
 
 const [linkId, dragId, landingId, output, variant = 'approach', offsetList] = process.argv.slice(2);
-if (!output) throw Error('用法：evaluate-bend-laps.mjs <Link 实验> <拖漂实验> <落地飘实验> <输出 JSON> [approach|direct] [偏移米数，以逗号分隔]');
-if (!['approach', 'direct'].includes(variant)) throw Error('入弯方式应为 approach 或 direct');
+if (!output) throw Error('Usage: evaluate-bend-laps.mjs <Link Experiment> <Drift Experiment> <Landing Drift Experiment> <Output JSON> [approach|direct] [Offset meters, comma separated]');
+if (!['approach', 'direct'].includes(variant)) throw Error('Entry method should be approach or direct');
 function report(id, kind) {
   const saved = readJson(path.join(dataDirectory(), 'bend-training', id, 'report.json'));
   assert.equal(saved.id, id);
@@ -144,7 +144,7 @@ async function race(mode, offset) {
   const uses = r.stockEvents.uses.reduce((sum, [, before, after]) => sum + before - after, 0);
   const initial = r.frames[0].at(-1),
     remaining = v.timeAttackSpeedSlots().filter((slot) => slot >= 0).length;
-  assert.equal(initial + gains - uses, remaining, '氮气库存未对平');
+  assert.equal(initial + gains - uses, remaining, 'Nitro stock not leveled');
   if (r.result.completed) assert.equal(lapEnds.length, config.laps);
   return {
     mode,
@@ -171,7 +171,7 @@ try {
   const offsets = offsetList === undefined
     ? (variant === 'direct' ? [-0.65, 0, 0.65] : [-0.65, 0, 0.65, -1.15, 0.4, 1.15])
     : offsetList.split(',').map(value => value.trim() ? Number(value) : NaN);
-  if (!offsets.every(Number.isFinite)) throw Error('发车偏移应为有限的米数');
+  if (!offsets.every(Number.isFinite)) throw Error('Start offset should be finite meters');
   for (const offset of offsets)
     for (const mode of ['normal', 'single', 'repeat', 'drag', 'link']) {
       const row = await race(mode, offset);

@@ -4,7 +4,7 @@ import { DEFAULT_CONFIG } from '../src/config.mjs';
 import { Policy } from '../src/policy.mjs';
 
 const result = await catalog();
-for (const t of result.tracks) console.log(`${t.available ? 'PASS' : 'SKIP'} ${t.id}: ${t.available ? `${t.sections} 段 / ${t.triangles} 个碰撞三角形` : t.reason}`);
+for (const t of result.tracks) console.log(`${t.available ? 'PASS' : 'SKIP'} ${t.id}: ${t.available ? `${t.sections} sections / ${t.triangles} collision triangles` : t.reason}`);
 const config = { ...DEFAULT_CONFIG, rolloutSteps: 64, epochs: 1 };
 const env = await KartEnvironment.create(config);
 const policy = new Policy(config);
@@ -17,12 +17,12 @@ for (let i = 0; i < 64; i++) {
 const before = (await policy.serialize()).weights;
 const loss = policy.update(roll, policy.predict(obs, true).value);
 const checkpoint = await policy.serialize();
-assert.notDeepEqual(checkpoint.weights, before, 'PPO 必须实际更新参数');
+assert.notDeepEqual(checkpoint.weights, before, 'PPO must actually update parameters');
 const action = policy.predict(obs, true);
 policy.dispose();
 const restored = new Policy(config, checkpoint);
 await restored.restoreOptimizer(checkpoint);
-assert.deepEqual(restored.predict(obs, true), action, '模型导出 / 导入必须保持策略一致');
+assert.deepEqual(restored.predict(obs, true), action, 'Model export/import must maintain policy consistency');
 restored.dispose();
-console.log(`PASS PPO 更新、模型保存与恢复，loss=${loss.loss.toFixed(5)}`);
-console.log('本检查不代表模型已完成整场比赛。');
+console.log(`PASS PPO Update, Model Save and Restore, loss=${loss.loss.toFixed(5)}`);
+console.log('This check does not represent the model completing the entire race.');

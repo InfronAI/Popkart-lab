@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Reconvergent 8ms Segment Evolution + Full-Race Auto-Stitcher for stock 1636 光明骑士 迅.
+ * Reconvergent 8ms Segment Evolution + Full-Race Auto-Stitcher for stock 1636 Light Knight Xun.
  *
  * Unlike open-loop suffix ES (which diverges on 20s-70s suffixes), this optimizer:
  *  1. Optimizes tight 400-800 tick (3.2s-6.4s) segments at 400-700 evals/sec on 8 cores,
@@ -318,7 +318,7 @@ async function saveOutputs(outPrefix, vehicleId, ticks, meta) {
   fs.writeFileSync(`${outPrefix}.json`, JSON.stringify({
     rank: 0,
     vehicleId,
-    vehicleName: vehicleId === 1636 ? '光明骑士 迅' : String(vehicleId),
+    vehicleName: vehicleId === 1636 ? 'Light Knight Xun' : String(vehicleId),
     physicsProfile: `stock-${vehicleId}`,
     source: 'segment-es-1636',
     summary: {

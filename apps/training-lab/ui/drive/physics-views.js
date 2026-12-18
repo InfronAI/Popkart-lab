@@ -1,12 +1,12 @@
 const physicsViews = {
-  physics: { query: '', label: '复跑' },
-  'physics-start': { query: '?start=window', label: '复跑' },
-  'physics-tap': { query: '?start=window&tap=first-short', label: '补按油门', baseline: 'physics-start', priorLabel: '原按键复跑' },
-  'physics-shift': { query: '?start=window&tap=first-short&shift=early', label: '提前起漂', baseline: 'physics-tap', priorLabel: '仅补按油门' },
-  'physics-model': { query: '?start=window&tap=two-short&body=native&exit=early&vehicle=model', label: '车型参数', baseline: 'physics-exit', priorLabel: '通用参数' },
-  'physics-exit': { query: '?start=window&tap=two-short&body=native&exit=early', label: '提前收漂', baseline: 'physics-transform', priorLabel: '原时序 · 变形反馈' },
-  'physics-transform': { query: '?start=window&tap=two-short&body=native', label: '变形反馈', baseline: 'physics-two-short', priorLabel: '相同按键 · 旧物理' },
-  'physics-two-short': { query: '?start=window&tap=two-short', label: '两次小喷', baseline: 'physics-shift', priorLabel: '提前起漂' },
+  physics: { query: '', label: 'Replay' },
+  'physics-start': { query: '?start=window', label: 'Replay' },
+  'physics-tap': { query: '?start=window&tap=first-short', label: 'Throttle Re-press', baseline: 'physics-start', priorLabel: 'Original Key Replay' },
+  'physics-shift': { query: '?start=window&tap=first-short&shift=early', label: 'Early Drift Initiation', baseline: 'physics-tap', priorLabel: 'Throttle Re-press Only' },
+  'physics-model': { query: '?start=window&tap=two-short&body=native&exit=early&vehicle=model', label: 'Car Parameters', baseline: 'physics-exit', priorLabel: 'General Parameters' },
+  'physics-exit': { query: '?start=window&tap=two-short&body=native&exit=early', label: 'EARLY DRIFT RELEASE', baseline: 'physics-transform', priorLabel: 'Original Timing · Deformation Feedback' },
+  'physics-transform': { query: '?start=window&tap=two-short&body=native', label: 'Deformation Feedback', baseline: 'physics-two-short', priorLabel: 'Same Keys · Old Physics' },
+  'physics-two-short': { query: '?start=window&tap=two-short', label: 'Two Mini-Boosts', baseline: 'physics-shift', priorLabel: 'Early Drift Initiation' },
 };
 function physicalView(replay) {
   if (replay.signature?.vehiclePhysics) return physicsViews['physics-model'];

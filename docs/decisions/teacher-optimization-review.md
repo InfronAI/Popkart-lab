@@ -1,76 +1,76 @@
-# 教师提炼与计时优化复盘 · 2026-12-12
+# Teacher Refinement and Timing Optimization Replay · 2026-12-12
 
-**建议优先修正两圈验收，再把 1587 的逐弯搜索用于两件事。第一件是保留下一弯需要的车态和资源，第二件是为偏离中心线的车态生成真实可行的纠偏动作。** 1636 的极限计时可继续作为独立对照。两车的起步、动作周期、双喷和碰撞标准均不同，不能用跨车时间差衡量学习算法收益。
+**It is recommended to prioritize correcting the two-lap acceptance, and then use the per-turn search of 1587 for two things. The first is to preserve the car state and resources needed for the next turn, and the second is to generate realistic and feasible correction actions for car states that deviate from the center line.** The extreme timing of 1636 can continue to be used as an independent comparison. The start, action cycle, double boost, and collision standards of the two cars are different, and the learning algorithm's benefits cannot be measured by the inter-car time difference.
 
-本次重放已有产物，未重新训练或启动搜索。逐帧对照、分段与偏移明细、方法及输入 SHA-256 见 [1587 诊断](../../results/i5gs/teacher-v2/review-20261212/pet800.json) 和 [1636 诊断](../../results/i5gs/teacher-v2/review-20261212/stock-1636.json)。以本地文件为准，不推断在线榜位。
+This replay already has produced results; no retraining or search was initiated. Frame-by-frame comparison, split and offset details, methods, and input SHA-256 can be found in [1587 Diagnosis](../../results/i5gs/teacher-v2/review-20261212/pet800.json) and [1636 Diagnosis](../../results/i5gs/teacher-v2/review-20261212/stock-1636.json). Local files are authoritative; online leaderboard positions are not inferred.
 
-## 1. 历史进展能说明什么
+## 1. What Historical Progress Tells Us
 
-| 阶段 | 有数据支撑的进展 | 仍需区分的因素 |
+| Stage | Progress Supported by Data | Factors Still Needing Differentiation |
 | --- | --- | --- |
-| [1587 旧规则 → v2](i5gs-teacher-v2-reconstruction.md) | 同为 `pet800`，首弯 6368.0 → 6163.6 ms，库存 0 → 1。叠键、真实出口继承和多样性束搜索值得保留 | 严格双甩 6293.8 ms，侧滑相关性 0.745 → 0.920。最快与最像示范的候选可分别保留 |
-| 两圈接力 r1 → r2 → r3 | 103.810 → 100.929 → 99.395 s。前缀检查点降低计算成本，资源规划和局部评分改善跨段衔接 | 多项改动同期发生，缺同预算单因素对照，不能把全部提速归给某一条规则 |
-| 两车神经策略 | 1587 和 1636 都能在中心起点重现各自教师，证明可以学习高频键序 | 需要同起点开环对照和真正封存的测试集才能评估纠偏收益 |
-| [1636 原生计时](wr1636-teacher-reconstruction.md) | 宽束与全局变异曾多次停滞。跨段接力、调整小喷和充能时序后，已从 90.984 进至 90.936 s | 搜索收敛只约束已试过的动作、评分和预算，不能证明车型物理极限 |
+| [1587 Old Rules → v2](i5gs-teacher-v2-reconstruction.md) | Both `pet800`, first corner 6368.0 → 6163.6 ms, stock 0 → 1. Key stacking, real exit inheritance, and diversity beam search are worth retaining | Strict double drift 6293.8 ms, slide correlation 0.745 → 0.920. The fastest and most demonstration-like candidates can be retained separately |
+| Two-Lap Relay r1 → r2 → r3 | 103.810 → 100.929 → 99.395 s. Prefix checkpoints reduce computational cost; resource planning and local scoring improve inter-segment connection | Multiple changes occurred concurrently; lack of single-factor comparison with the same budget prevents attributing all speed gains to a single rule |
+| Two-Car Neural Policies | Both 1587 and 1636 can reproduce their respective teachers from a central start, proving high-frequency key sequences can be learned | Open-loop comparison from the same start and a truly sealed test set are needed to evaluate correction benefits |
+| [1636 Native Timing](wr1636-teacher-reconstruction.md) | Wide beam and global mutation had stalled multiple times. After inter-segment relay, adjusted mini-boost, and charge timing, it has progressed from 90.984 to 90.936 s | Search convergence only constrains tried actions, scores, and budgets; it does not prove the car's physical limits |
 
-## 2. 1587 的 4.449 秒丢在哪里
+## 2. Where 1587's 4.449 Seconds Were Lost
 
-使用 [整场原生按键](../../results/i5gs/teacher-v2/full-2laps-finish-pet800.json) 从发车连续复跑，速度档 7，16 ms，自动双喷，`pet800 (4755.56)`。保留 `stock (3955.56)` 对照与 `fitted / fittedGarage (5340)` 诊断边界。本次没有采用拟合参数。KSV 约 100 ms 采样，原车装备和输入没有被唯一反演。
+Using [Full Race Native Inputs](../../results/i5gs/teacher-v2/full-2laps-finish-pet800.json), replay from start continuously, speed tier 7, 16 ms, auto double boost, `pet800 (4755.56)`. Retain `stock (3955.56)` for comparison and `fitted / fittedGarage (5340)` for diagnostic boundaries. No fitting parameters were used this time. KSV sampled at approximately 100 ms; original car equipment and inputs were not uniquely inverted.
 
-逐帧比较 `createFastSim` 和 `createKeyboardDrive` 的 6213 帧，最大 XYZ 位置差 0.000000 m、水平速度向量差 0、碰撞数为 0，物理状态与库存逐帧一致。离散完赛 99.408 s。同门线插值 99.3951 s，对照 i5gs 94.9459 s，差 4.4492 s。按这条最终轨迹切分，两圈分别 50.4336 和 48.9614 s。独立第一圈存档与最终轨迹在第 3070 帧开始不同，不能直接相减计算净圈时。
+Frame-by-frame comparison of `createFastSim` and `createKeyboardDrive` at frame 6213 shows a maximum XYZ position difference of 0.000000 m, horizontal velocity vector difference of 0, and 0 collisions. Physical states and stock are consistent frame by frame. Discrete finish time is 99.408 s. Interpolated at the same gate line is 99.3951 s, compared to i5gs at 94.9459 s, a difference of 4.4492 s. Splitting by this final trajectory, the two laps are 50.4336 s and 48.9614 s respectively. The independent first lap save and the final trajectory begin to differ at frame 3070, so net lap time cannot be calculated by direct subtraction.
 
-**复跑与重建要分开验证。** 最终文件指向的父方案 `r3/lap2-7152-pet800.json` 已不在当前目录，根层同名分段与最终全程序列仅共享前 81 帧。[断点续跑逻辑](../../experiments/highway/search/reconstruct-i5gs-full-race.mjs#L113) 不检查父序列哈希。新实验应从最终按键截取真实前缀并按原物理重放，在独立输出目录记录父哈希和冻结帧数，避免误接旧分支。
+**Replay and rebuild must be validated separately.** The parent scheme `r3/lap2-7152-pet800.json` that the final file points to is no longer in the current directory. The same-named split at the root level and the final full program sequence only share the first 81 frames. [Breakpoint continuation logic](../../experiments/highway/search/reconstruct-i5gs-full-race.mjs#L113) does not check parent sequence hash. New experiments should take the real prefix from the final keypress capture and replay it with original physics, recording the parent hash and frozen frame count in a separate output directory to avoid mistakenly connecting to old branches.
 
-用相同的中心线门线切每圈，表中距离为圈内米，时间差为本段用时减参考用时。完整 24 段见诊断文件 `center.sections`。
+Use the same centerline gate line to cut each lap. Distances in the table are meters within the lap, and time differences are segment time minus reference time. Complete 24 segments are in diagnostic file `center.sections`.
 
-| 圈次和区间 | 损失 | 同一轨迹上的观测 | 首先比较什么 |
+| Lap and Interval | Loss | Observation on Same Trajectory | What to Compare First |
 | --- | ---: | --- | --- |
-| 第一圈 2090–2750 | +748 ms | 2090 m 实有 1 罐，槽 35%。31.168–32.432 s 无大氮，速度约 299 → 199 km/h。第二圈同段只慢 100 ms | 从桥前开始，把 1 罐与 2 罐分支都延续至下桥后。检查补气代价和出口速度 |
-| 第一圈 3050–3380 | +1039 ms | 水平路线约多 31 m，均速 215 对 241 km/h。41.200 s 后松油，双喷尚余 712 ms，随即两次小喷 | 比较保氮、主动切小喷、提前调整入弯三种方案，追踪至落地后，区分主动置换与误断 |
-| 第二圈 980–1725 | +760 ms | 1205–1400 m 路程更短，但均速仅 251 对 284 km/h，参考 EX 窗内无可用能量 | 上游保留 EX 的分支与现有提前释放分支配对 |
-| 第二圈 2750–终点 | +1089 ms | 85.584 s 有库存仍有 624 ms 大氮空档。最后 3380 m 至终点多走约 19 m | 环弯、发卡、落地和终点合并验收，终点无需为下一圈留资源 |
+| First Lap 2090–2750 | +748 ms | 2090 m actual 1 nitro, 35% in tank. 31.168–32.432 s no big nitro, speed approx. 299 → 199 km/h. Second lap same segment only 100 ms slower | Start before the bridge, extend both 1-nitro and 2-nitro branches past the next bridge. Check refueling cost and exit speed |
+| First Lap 3050–3380 | +1039 ms | Horizontal route approx. 31 m longer, average speed 215 vs. 241 km/h. After 41.200 s, release throttle, dual-boost still has 712 ms remaining, then two mini-boosts | Compare three schemes: nitro conservation, active mini-boost cut, and early corner entry adjustment. Track until landing, differentiate between active replacement and mistaken cut |
+| Second Lap 980–1725 | +760 ms | 1205–1400 m route is shorter, but average speed is only 251 vs. 284 km/h. No available energy within reference EX window | Pair upstream EX-retaining branches with existing early-release branches |
+| Second Lap 2750–Finish | +1089 ms | 85.584 s still has a 624 ms big nitro gap with stock. Last 3380 m to finish is approx. 19 m longer | Merge and accept hairpin, sharp corner, landing, and finish. No need to save resources for the next lap at the finish |
 
-四组共 3.636 s，占净差 81.7%。区间按事后观测挑选，**并非可直接回收的秒数**。首弯实际慢 343 ms，第二圈仍慢 1.967 s，继续只调发车收益有限。把模拟轨迹也重采样到 100 ms 后，水平路程 7143.2 对 7096.8 m，多约 46 m。按全程参考均速折算约 0.62 s，余差主要体现为均速不足。走线与速度耦合，这只是描述性分解。
+Four groups total 3.636 s, accounting for 81.7% of the net difference. Intervals are selected based on post-observation, **not directly recoverable seconds**. The first corner was actually 343 ms slower, and the second lap was still 1.967 s slower. Continuing to only adjust the start yield is limited. After resampling the simulated trajectory to 100 ms, the horizontal distance is 7143.2 vs. 7096.8 m, about 46 m longer. Calculated based on the full reference average speed, it's about 0.62 s. The remaining difference is mainly reflected as insufficient average speed. Line and speed are coupled; this is just a descriptive decomposition.
 
-### 优先改资源评分
+### Priority Resource Scoring
 
-- 31 次放氮，按现有空间投影的氮气交并比 96.05%，双加速仅 71.36%，漂移约 73.29%，有符号侧滑相关性 0.9094，位置 RMSE 4.74 m，最大偏差 19.85 m。总次数不能说明在同一个位置发力。
-- 用同样投影对比 KSV 的 `0x8000` 和模拟 EX 激活状态，参考 4 次、投影到 164 帧，模拟 11 次、318 帧，共同激活 **0 帧**。四个参考窗口开始时本车 EX 仅约 8.9%、2.7%、15.4%、4.7%，窗口内均不可用，门槛为 20%。窗口是示范观测，允许基于采样精度设置容差。此结果不证明照搬四次释放最快。
-- [评分器](../../experiments/highway/core/i5gs-teacher-solver.mjs#L1167) 有提前、缺失帧软罚，但另用累计次数判漏喷，错位早喷能抵掉后续漏喷计数。双加速对齐进入报告，未直接进入该评分。[束搜索去重](../../experiments/highway/search/reconstruct-i5gs-teacher.mjs#L279) 未区分 EX 余量、氮气剩时和车速。[阶段通过条件](../../experiments/highway/search/reconstruct-i5gs-full-race.mjs#L113) 仅检查过门、零碰撞和非空键序，桥前两罐是评分偏好。
-- **对照设计**。固定同一真实前缀、模拟步数和润色预算，交叉测试「原评分 / EX 一对一窗口匹配加双喷对齐」与「单出口 / 多出口延续一弯」。按库存、剩余喷时、EX、出口速度和侧滑保留少数不同候选，向后跑到资源兑现再选。报告下游累计用时、事件匹配、轨迹误差和偏移通过率。只在本门领先的候选不晋级。忠实复刻和自由计时分别排名。
+- 31 nitro releases, nitro intersection-union ratio projected onto existing space is 96.05%, dual-boost only 71.36%, drift approx. 73.29%, signed lateral slip correlation 0.9094, position RMSE 4.74 m, maximum deviation 19.85 m. Total count does not indicate force application at the same position.
+- Compare KSV's `0x8000` and simulated EX activation status using the same projection. Reference: 4 times, projected to 164 frames. Simulation: 11 times, 318 frames. Common activation: **0 frames**. At the start of the four reference windows, the car's EX was only approx. 8.9%, 2.7%, 15.4%, 4.7%, and unavailable within the windows. The threshold is 20%. Windows are demonstration observations, allowing tolerance based on sampling accuracy. This result does not prove that replicating four releases is the fastest.
+- [Scorer](../../experiments/highway/core/i5gs-teacher-solver.mjs#L1167) has soft penalties for early and missing frames, but uses cumulative count to judge missed boosts. Misplaced early boosts can offset subsequent missed boost counts. Dual-boost alignment enters the report, not directly into this score. [Beam search deduplication](../../experiments/highway/search/reconstruct-i5gs-teacher.mjs#L279) does not differentiate EX remaining duration, nitro remaining time, and car speed. [Stage completion condition](../../experiments/highway/search/reconstruct-i5gs-full-race.mjs#L113) only checks gate passage, zero collisions, and non-empty key sequences. Two nitros before the bridge are scoring preferences.
+- **Design Comparison**. With the same real prefix, simulation steps, and refinement budget fixed, cross-test "Original Scoring / EX One-to-One Window Matching with Dual-Boost Alignment" against "Single Exit / Multi-Exit Corner Continuation". Select a few different candidates based on stock, remaining boost time, EX, exit speed, and lateral slip, and run forward until resources are cashed out before selecting. Report downstream cumulative time, event matching, trajectory error, and offset pass rate. Candidates that only lead at this gate do not advance. Faithful replay and free time trial are ranked separately.
 
-## 3. 神经教师的实际边界
+## 3. Practical Boundaries of the Neural Teacher
 
-短段取原神经报告所列偏移，对同一硬化父序列重新测固定按键。短段网络列沿用存档，未用当前 71 维编码器加载旧 60/68 维模型。全程重新加载 [71 维模型](../../results/i5gs/teacher-v2/neural-full-2laps-pet800/model.json)，逐帧推理并与固定按键配对。
+Short segments use the offsets listed in the original neural report, and fixed button presses are re-measured on the same hardened parent sequence. The short segment network list uses the saved archive and does not load old 60/68-dimensional models using the current 71-dimensional encoder. The entire process reloads the [71-dimensional model](../../results/i5gs/teacher-v2/neural-full-2laps-pet800/model.json), infers frame-by-frame, and pairs it with fixed button presses.
 
-| 1587 零碰撞通过 | 固定按键 | 神经策略 | 解释 |
+| 1587 Zero Collision Pass | Fixed Keypress | Neural Policy | Explanation |
 | --- | ---: | ---: | --- |
-| [前两弯](../../results/i5gs/teacher-v2/neural-bend12-pet800/report.json) | 25/25 | 25/25 | 逐起点插值用时完全相同，选中的是第 0 轮 BC |
-| [前五弯](../../results/i5gs/teacher-v2/neural-bend12345-pet800/report.json) | 12/14 | 12/14 | 两者都在 −0.32 和 −0.20 m 失败。旧 12/16 使用另一组起点 |
-| 两圈中心 | 1/1 | 1/1 | 全部键码相同 |
-| [两圈原验证点](../../results/i5gs/teacher-v2/neural-full-2laps-pet800/report.json) | 0/4 | 0/4 | ±0.01、±0.03 m |
-| 两圈另加诊断点 | 0/20 | 0/20 | ±1、3、5、8、15、25、35、50、75、125 mm，仅覆盖该网格 |
+| [First Two Turns](../../results/i5gs/teacher-v2/neural-bend12-pet800/report.json) | 25/25 | 25/25 | Interpolated from start to finish, identical times, selected is round 0 BC |
+| [First Five Turns](../../results/i5gs/teacher-v2/neural-bend12345-pet800/report.json) | 12/14 | 12/14 | Both failed at -0.32 and -0.20 m. Old 12/16 used a different set of start points |
+| Two Laps Center | 1/1 | 1/1 | All keycodes identical |
+| [Two Laps Original Validation Points](../../results/i5gs/teacher-v2/neural-full-2laps-pet800/report.json) | 0/4 | 0/4 | ±0.01, ±0.03 m |
+| Two Laps Additional Diagnostic Points | 0/20 | 0/20 | ±1, 3, 5, 8, 15, 25, 35, 50, 75, 125 mm, only covers this grid |
 
-24 个非零偏移中，网络首次碰撞比开环早 12 次、相同 10 次、晚 2 次。8 次直到碰撞后才首次改变按键。6 次在 11.920–11.936 s 首撞，另 11 次在 18–21 s 首撞。**应先解决前几弯的失效，再扩大训练范围。**
+Of the 24 non-zero offsets, the network's first collision occurred 12 times earlier, 10 times the same, and 2 times later than open-loop. 8 times keypresses only changed after the collision. 6 times the first collision was at 11.920–11.936 s, and another 11 times at 18–21 s. **Failures in the initial turns should be addressed first before expanding the training scope.**
 
-1. **修两圈验收**。[硬化 worker](../../experiments/highway/core/i5gs-harden-worker.mjs#L28) 和 [开环复评](../../experiments/highway/search/harden-i5gs-teacher.mjs#L286) 漏传累计距离。同一两圈键序按六参数回调在第 3 帧、插值 35.45 ms 已判过门，带距离为第 6213 帧。全程神经推理和本次复跑带距离，成绩有效。先补起跑、第一圈过线均不得判两圈完赛的回归测试，最终还应核对官方完成状态。
-2. **重做评测分组**。[1587 训练器](../../experiments/training/train-i5gs-neural-teacher.mjs#L434) 和 [1636 训练器](../../experiments/training/train-wr1636-neural-teacher.mjs#L473) 用 holdout 选轮次，前者也用于早停。将其标为验证集，另封存偏移、弯中短转向脉冲和动作延迟测试。配对报告通过率、首次失效位置及成功样本用时，训练重复多个种子。
-3. **先验证纠偏老师**。全程 BC 初始数据只有 6213 帧，最终 6336 帧。[当前 DAgger](../../experiments/training/train-i5gs-neural-teacher.mjs#L446) 在 1.5 m 内遇到分歧就取最近轨迹键码。即使学生和教师按同一键一起撞墙，也没有纠偏标签。建议在首次分叉前从真实前缀做短时分支试跑，只有经过下一弯仍安全且保有资源的动作才作为标签。先比较固定键、现有网络、局部重规划和蒸馏策略；重规划没有救回样本前，增加网络参数或 PPO 预算缺乏依据。
+1. **Fix Two-Lap Acceptance**. [Hardened worker](../../experiments/highway/core/i5gs-harden-worker.mjs#L28) and [Open-loop Re-evaluation](../../experiments/highway/search/harden-i5gs-teacher.mjs#L286) failed to transmit cumulative distance. The same two-lap key sequence, when recalled with six parameters, passed the gate at frame 3, interpolated at 35.45 ms, with distance recorded at frame 6213. Full neural inference and this re-run with distance are valid. First, implement regression tests for starting and crossing the finish line of the first lap that do not count as two-lap completions, and finally verify the official completion status.
+2. **Redo Evaluation Grouping**. [1587 Trainer](../../experiments/training/train-i5gs-neural-teacher.mjs#L434) and [1636 Trainer](../../experiments/training/train-wr1636-neural-teacher.mjs#L473) use holdout for round selection; the former is also used for early stopping. Mark these as validation sets, and archive offsets, short steering pulses during turns, and action delay tests separately. Pair pass rates, first failure positions, and successful sample times, repeating training with multiple seeds.
+3. **Validate Correction Teacher First**. The BC initial data for the entire run only has 6213 frames, with the final being 6336 frames. [Current DAgger](../../experiments/training/train-i5gs-neural-teacher.mjs#L446) selects the nearest trajectory keycode when a divergence within 1.5 m is encountered. Even if the student and teacher hit a wall with the same keypress, there is no correction label. It is recommended to perform short branch test runs from real prefixes before the first divergence, and only use actions as labels if they remain safe and resource-rich after the next turn. First, compare fixed keys, the current network, local replanning, and distillation strategies; without replanning recovering samples, there is no basis for increasing network parameters or PPO budget.
 
-## 4. 1636 计时支线的收益和限制
+## 4. Benefits and Limitations of the 1636 Timing Branch
 
-| 已有输入 | 第一圈 | 第二圈 | 两圈 | 观察 |
+| Input | Lap 1 | Lap 2 | Two Laps | Observation |
 | --- | ---: | ---: | ---: | --- |
-| 原始 WR00 | 46.176 | 44.808 | 90.984 | 原始输入与宏观搜索 v1 同整步成绩 |
-| CUDA v3 | 46.168 | 44.800 | 90.968 | 定向接力 |
-| Metal v5 | 46.160 | 44.800 | 90.960 | 调整氮气与小喷时序 |
-| [CUDA v6](../../results/wr-1636/record-1636-cuda-v6.json) | 46.160 | 44.792 | 90.952 | 相对 v5 在第二圈约 4502 m 累计领先 7.8 ms |
-| [CUDA v7](../../results/wr-1636/record-1636-cuda-v7.json) | 46.152 | 44.792 | 90.944 | 相对 v6 在第一圈约 730 m 累计领先 7.3 ms |
-| [CUDA v8](../../results/wr-1636/record-1636-cuda-v8.json) | 46.144 | 44.792 | **90.936** | 相对 v7 在 980 m 快 8.3 ms，2750 m 反慢 4.8 ms，最终快 8 ms |
+| Original WR00 | 46.176 | 44.808 | 90.984 | Original input with macro search v1 for same step performance |
+| CUDA v3 | 46.168 | 44.800 | 90.968 | Directed relay |
+| Metal v5 | 46.160 | 44.800 | 90.960 | Adjusted nitro and mini-boost timing |
+| [CUDA v6](../../results/wr-1636/record-1636-cuda-v6.json) | 46.160 | 44.792 | 90.952 | Approximately 7.8 ms cumulative lead in the second lap at 4502 m compared to v5 |
+| [CUDA v7](../../results/wr-1636/record-1636-cuda-v7.json) | 46.152 | 44.792 | 90.944 | Approximately 7.3 ms cumulative lead in the first lap at 730 m compared to v6 |
+| [CUDA v8](../../results/wr-1636/record-1636-cuda-v8.json) | 46.144 | 44.792 | **90.936** | 8.3 ms faster at 980 m, 4.8 ms slower at 2750 m, and 8 ms faster overall compared to v7 |
 
-表内单位为秒，途中差按 Node 进度插值，只描述轨迹差。v6–v8 缺少完整运行参数，不能据文件名断定各次提速的具体算子。v8 保留 4 次 EX，0 硬撞、4 次微擦、0 自动复位。相同释放次数下仍有增益，短期可继续优先测试局部时序置换和真实后段回接，下一门暂时落后也应保留少数资源占优分支。
+Units in the table are seconds; intermediate differences are interpolated by Node progress and only describe trajectory differences. v6–v8 lack complete running parameters, so the specific operators for each speed increase cannot be determined from filenames. v8 retains 4 EX, 0 hard collisions, 4 minor scrapes, and 0 automatic resets. Gains are still present with the same release count; in the short term, priority can continue to be given to testing local timing permutations and real rear-end connections, and branches with a minority of resource advantage should be retained even if temporarily behind the next gate.
 
-- **值得先测的窗口**。v8 第一圈在约 1389 m 打开小喷窗后切入小喷。第二圈对应位置约 5165 m、tick 7775 出现约 0.5 s 窗口却仍在普通氮气中。该步附近有 1 罐、充能计数 2。额外补氮会改变第 4 次用氮触发充能的位置。把 tick 7743、8142、8530 的放氮计划联合对比，跟踪至第二圈低速 EX 和终点，验证能否补偿库存、充能覆盖和贴墙代价。此项尚无提速结论。
-- **EX 要按实际生效时间估值**。[物理代码](../../KartSim/client/src/driving/continuous-motion.ts#L180) 逐子步按缓存速度比较阈值。v8 第 2、4 次 EX 各约 704 ms，按 8 ms 采样，激活后低于 200 km/h 仅约 40、32 ms。不可把整段计为 2.58 倍。建议比较不同释放相位下的低速覆盖与出口速度，防止为触发倍率而过度减速。
-- **压缩动作前先测无损往返**。[原始 v8](../../results/wr-1636/record-1636-cuda-v8.trajectory.json) 的 11367 步在 C++ 与 Node 逐帧 XYZ、速度差均为 0。用[现有五头编解码](../../experiments/highway/core/wr1636-runtime.mjs#L86)直接往返，WR01 仍精确，v8 在零基 tick 1013 首次位置分歧，最终未完赛。原输入先松右、松漂移、再按左，产生两次 drift-stop；重编码后先按左再松漂移，产生 drift-start 和 drift-stop。应增加同帧有序边沿或特殊组合动作，先通过无网络往返，再训练。[已保存模型](../../results/wr-1636/neural-wr1636/report.json) 的教师是 WR01，中心 91.296 s，偏移 0/10。
-- **统一计时来源**。[导出脚本](../../experiments/highway/native/export-scene-1636.mjs#L62) 的 wr00_ticks.bin 来自宏观搜索 v1。其 C++ 插值 90983.611 ms，v8 为 90935.210 ms。[发布器](../../experiments/highway/native/verify-and-save-1636.mjs#L65) 读取 [summary](../../experiments/highway/core/wr1636-runtime.mjs#L652) 没有的 endPos，缺失值按 0 处理，并沿用输入的 exactFinishMs。本次改在诊断中直接读车体逐帧比较，并用同源二进制独立重算插值。未来发布应对缺失字段报错，记录种子、父文件哈希、算子、评估步数和实际费用。
+- **Windows Worth Testing First**. v8 first lap mini-boost window opens around 1389 m, then enters mini-boost. Second lap, corresponding position around 5165 m, tick 7775, shows a ~0.5 s window but still in normal nitro. Near this step, there's 1 nitro can, charge count 2. Extra nitro refill will change the position of the 4th nitro trigger for charging. Jointly compare the nitro release plans at ticks 7743, 8142, 8530, track to low-speed EX and finish line on the second lap, verify if stock, charge coverage, and wall-hugging cost can be compensated. No speed-up conclusion yet for this item.
+- **Estimate EX based on actual activation time**. [Physics code](../../KartSim/client/src/driving/continuous-motion.ts#L180) compares cache speed thresholds step-by-step. v8's 2nd and 4th EX activations are approx. 704 ms each, sampled at 8 ms intervals; after activation, speed below 200 km/h lasts only approx. 40 and 32 ms respectively. Do not count the entire segment as 2.58x. Recommend comparing low-speed coverage and exit speed at different release phases to prevent excessive deceleration for multiplier triggers.
+- **Test Lossless Round Trip Before Compressing Actions**. [Original v8](../../results/wr-1636/record-1636-cuda-v8.trajectory.json)'s 11367 steps have 0 XYZ and speed difference frame-by-frame in C++ and Node. Using [Existing Five-Head Encoder/Decoder](../../experiments/highway/core/wr1636-runtime.mjs#L86) for direct round trip, WR01 is still precise, v8 has its first position divergence at zero-based tick 1013, and ultimately did not finish. Original input released right, released drift, then pressed left, producing two drift-stops; after re-encoding, pressed left then released drift, producing a drift-start and drift-stop. Should add same-frame ordered edges or special combined actions, first pass through networkless round trip, then train. [Saved Model](../../results/wr-1636/neural-wr1636/report.json)'s teacher is WR01, center 91.296 s, offset 0/10.
+- **Unify timing source**. [Export script](../../experiments/highway/native/export-scene-1636.mjs#L62)'s wr00_ticks.bin is from macro search v1. Its C++ interpolation is 90983.611 ms, v8 is 90935.210 ms. [Publisher](../../experiments/highway/native/verify-and-save-1636.mjs#L65) reads endPos not present in [summary](../../experiments/highway/core/wr1636-runtime.mjs#L652), missing values treated as 0, and uses exactFinishMs from input. This time, direct reading from the vehicle frame-by-frame comparison in diagnostics and re-calculating interpolation with the same source binary. Future releases should report errors for missing fields, record seed, parent file hash, operator, evaluation steps, and actual cost.

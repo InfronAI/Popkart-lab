@@ -15,7 +15,7 @@ const benchmarkPlan = benchmark.elites?.[0] ?? benchmark;
 const collisionCase = source.paired.find((p) =>
   p.selected.sectors.some((s) => s.contacts && s.key === corners.length + 10),
 );
-assert.ok(collisionCase, '本试验需要一次第二圈下桥长右弯碰撞');
+assert.ok(collisionCase, 'This trial requires a second lap downhill right turn collision');
 const train = [...new Set([...source.train, collisionCase.offset])];
 const test = mode === 'rollback'
   ? [-1.88, -1.61, -1.34, -1.01, -0.76, -0.52, -0.31, 0.04, 0.28, 0.57, 0.93, 1.16, 1.36, 1.64, 1.86]
@@ -27,19 +27,19 @@ const bridge = corners.length + 10;
 const upstream = bridge - 1;
 const entry = parent.plan[upstream], turn = parent.plan[bridge];
 const actions = [
-  ['原组合', bridge, {}],
-  ['桥面小右弯改抓地', upstream, { technique: 'grip' }],
-  ['桥面小右弯缩短起漂', upstream, { hold: 96 }],
-  ['桥面小右弯提前松油', upstream, { coastBand: 4 }],
-  ['桥面小右弯收窄走线', upstream, { line: entry.line - 2 }],
-  ['长右弯收窄走线', bridge, { line: turn.line - 2 }],
-  ['长右弯放宽走线', bridge, { line: turn.line + 2 }],
-  ['长右弯调整进弯横移 -2', bridge, { entryLine: turn.entryLine - 2 }],
-  ['长右弯调整进弯横移 +2', bridge, { entryLine: turn.entryLine + 2 }],
-  ['长右弯缩短前视', bridge, { look: turn.look * 0.85 }],
-  ['长右弯降低弯速', bridge, { grip: 0.85 * turn.grip }],
-  ['长右弯提早制动', bridge, { brake: 0.8 * turn.brake }],
-  ['长右弯关闭 EX', bridge, { ex: false }],
+  ['original combination', bridge, {}],
+  ['Bridge small right turn grip adjustment', upstream, { technique: 'grip' }],
+  ['Bridge small right turn drift initiation shortening', upstream, { hold: 96 }],
+  ['Bridge small right turn throttle release early', upstream, { coastBand: 4 }],
+  ['Bridge small right turn line narrowing', upstream, { line: entry.line - 2 }],
+  ['Long right turn line narrowing', bridge, { line: turn.line - 2 }],
+  ['Long right turn line widening', bridge, { line: turn.line + 2 }],
+  ['Long right turn entry horizontal shift adjustment -2', bridge, { entryLine: turn.entryLine - 2 }],
+  ['Long right turn entry horizontal shift adjustment +2', bridge, { entryLine: turn.entryLine + 2 }],
+  ['Long right turn forward view shortening', bridge, { look: turn.look * 0.85 }],
+  ['Long right turn cornering speed reduction', bridge, { grip: 0.85 * turn.grip }],
+  ['Long right turn braking early', bridge, { brake: 0.8 * turn.brake }],
+  ['Long right turn EX off', bridge, { ex: false }],
 ];
 if (mode === 'approach') {
   actions.splice(1);
@@ -47,15 +47,15 @@ if (mode === 'approach') {
     const gene = parent.plan[key];
     const name = corners[key % corners.length].name;
     for (const delta of [-4, -2, 2, 4]) {
-      actions.push([name + '横移 ' + delta, key, { line: gene.line + delta }]);
-      actions.push([name + '入弯横移 ' + delta, key, { entryLine: gene.entryLine + delta }]);
+      actions.push([name + 'horizontal shift ' + delta, key, { line: gene.line + delta }]);
+      actions.push([name + 'entry horizontal shift ' + delta, key, { entryLine: gene.entryLine + delta }]);
     }
     for (const factor of [0.7, 0.85, 1.15]) {
-      actions.push([name + '前视 ×' + factor, key, { look: gene.look * factor }]);
-      actions.push([name + '制动 ×' + factor, key, { brake: gene.brake * factor }]);
+      actions.push([name + 'forward view ×' + factor, key, { look: gene.look * factor }]);
+      actions.push([name + 'braking ×' + factor, key, { brake: gene.brake * factor }]);
     }
-    actions.push([name + '抓地', key, { technique: 'grip' }]);
-    actions.push([name + '关 EX', key, { ex: false }]);
+    actions.push([name + 'grip', key, { technique: 'grip' }]);
+    actions.push([name + 'off EX', key, { ex: false }]);
   }
 }
 // Remove transferred sectors before the point of contact, preserving all later upgrades.
@@ -68,10 +68,10 @@ if (mode === 'rollback') {
     i <= bridge && JSON.stringify(g) !== JSON.stringify(donor.plan[i]) ? [i] : [],
   );
   for (const key of changed) {
-    const name = '恢复第' + (1 + Math.floor(key / corners.length)) + '圈' + corners[key % corners.length].name;
+    const name = 'restore generation' + (1 + Math.floor(key / corners.length)) + ', side-by-side review' + corners[key % corners.length].name;
     actions.push([name, key, donor.plan[key]]);
   }
-  actions.push(['恢复所有上游移植弯段', changed, donor.plan]);
+  actions.push(['restore all upstream ported corners', changed, donor.plan]);
 }
 const median = (v) => {
   const a = v.toSorted((x, y) => x - y);
@@ -86,7 +86,7 @@ for (const [name, key, edit] of actions) {
   const plan = parent.plan.map((g, i) => {
     if (Array.isArray(key)) return key.includes(i) ? edit[i] : g;
     if (i !== key) return g;
-    return mode === 'rollback' && name !== '原组合' ? edit : { ...g, ...edit };
+    return mode === 'rollback' && name !== 'original combination' ? edit : { ...g, ...edit };
   });
   if (mode && trials.length) {
     const probe = brief(await raceHighway(plan, collisionCase.offset));

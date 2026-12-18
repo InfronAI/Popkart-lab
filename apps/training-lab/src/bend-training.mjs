@@ -135,7 +135,7 @@ const compact = (r) => ({
 });
 export async function trainBend(onProgress = () => {}, { seed = 42, id = randomUUID() } = {}) {
   if (!Number.isSafeInteger(seed) || seed < 0 || seed > 2147483647)
-    throw Error('种子必须为 0 到 2147483647 的整数');
+    throw Error('Seed must be an integer from 0 to 2147483647');
   const line = surveyPath(),
     referenceHash = createHash('sha256').update(JSON.stringify(line)).digest('hex');
   const out = path.join(dataDirectory(), 'bend-training', id);
@@ -149,7 +149,7 @@ export async function trainBend(onProgress = () => {}, { seed = 42, id = randomU
   const fixed = (actions) => (phase) => ({ action: actions[phase] });
   for (const entry of [...training, ...testing]) {
     const base = await runCorner(line, entry, fixed([0]));
-    if (!base.exit) throw Error('普通转向对照未通过，无法计算配对用时');
+    if (!base.exit) throw Error('Normal steering control failed, cannot calculate paired time');
     normal.set(key(entry), base);
   }
   // Compare all legal onset/duration pairs against ordinary steering on training entries only.
@@ -250,7 +250,7 @@ export async function trainBend(onProgress = () => {}, { seed = 42, id = randomU
               );
             }
             if (JSON.stringify(r.gate) !== JSON.stringify(normal.get(key(entry)).gate))
-              throw Error('对照入口不一致');
+              throw Error('Control entry inconsistent');
             rows.push({ ...compact(r), actions: r.decisions.map((d) => d.action) });
           }
         } finally {

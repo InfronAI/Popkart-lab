@@ -601,7 +601,7 @@ async function saveVerifiedRecord(outPrefix, packedActions, meta) {
     id,
     rank: 0,
     vehicleId: WR1636_VEHICLE_ID,
-    vehicleName: '光明骑士 迅',
+    vehicleName: 'Light Knight Xun',
     trackId: 'village_R01',
     physicsProfile: 'stock-1636',
     tickMs: WR1636_TICK_MS,
@@ -621,7 +621,7 @@ async function saveVerifiedRecord(outPrefix, packedActions, meta) {
   fs.writeFileSync(`${outPrefix}.json`, JSON.stringify(record));
   fs.writeFileSync(`${outPrefix}.replay.json`, JSON.stringify(sRec.buildWebReplayJson({
     id,
-    label: `1636 破纪录冲刺 (${formatTime(sum.finishMs)})`,
+    label: `1636 Record Sprint (${formatTime(sum.finishMs)})`,
     kind: 'wr1636-record',
     parityEndPosDiffM: +parityDiffM.toFixed(6),
     deltaVsWr1Ms: sum.finishMs - 91296,

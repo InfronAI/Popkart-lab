@@ -11,7 +11,7 @@ import { runTrackBenchmark } from './track-benchmark.mjs';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { teacher: { type: 'string' }, candidate: { type: 'string', multiple: true } } });
 const [sourceFile, transferFile, firstDir, specialistFile, ...extra] = positionals;
-if (!firstDir || extra.length) throw Error('用法：node bin/lab.mjs compare-tracks [--teacher 标定.json] [--candidate 另一双赛道目录] <原模型.json> <跨赛道原权重.json> <双赛道训练目录> [单赛道模型.json]');
+if (!firstDir || extra.length) throw Error('Usage: node bin/lab.mjs compare-tracks [--teacher calibration.json] [--candidate other_dual_track_dir] <original_model.json> <cross_track_original_weights.json> <Dual-track training directory> [single_track_model.json]');
 const offsets = [-1.36, -1.08, -0.84, -0.59, -0.36, -0.11, 0.11, 0.36, 0.59, 0.84, 1.08, 1.36];
 const [sourceBytes, transferBytes] = await Promise.all([readFile(sourceFile), readFile(transferFile)]);
 const source = JSON.parse(sourceBytes), transfer = JSON.parse(transferBytes);
@@ -56,7 +56,7 @@ if (specialistFile) {
   assert.equal(specialist.config.guidance, 0);
 }
 if (values.teacher) teacherFromCalibration(readJson(values.teacher), transfer.signature);
-assert.deepEqual(adaptedHome.policy, adaptedAway.policy, '两端必须使用同一驾驶网络');
+assert.deepEqual(adaptedHome.policy, adaptedAway.policy, 'Same driving network must be used at both ends');
 const weightsSHA256 = digest(JSON.stringify(adaptedHome.policy.weights));
 for (const m of [adaptedHome, adaptedAway]) {
   assert.equal(m.trackAdaptation.weightsSHA256, weightsSHA256);
@@ -67,10 +67,10 @@ for (const m of [adaptedHome, adaptedAway]) {
 const root = resultsDirectory;
 await mkdir(root, { recursive: true });
 const dir = await mkdtemp(path.join(root, 'track-comparison-'));
-console.log('双赛道独立评估', dir);
+console.log('Dual-track independent evaluation', dir);
 const tracks = [];
 for (const [track, files] of [[home, [sourceFile, adaptedHomeFile]], [away, [transferFile, adaptedAwayFile, specialistFile].filter(Boolean)]]) {
-  const models = files.map((file, i) => ({ file, name: ['迁移前权重', '双赛道模型', '单赛道模型'][i] }));
+  const models = files.map((file, i) => ({ file, name: ['Pre-migration weights', 'Dual-track model', 'Single-track model'][i] }));
   tracks.push(await runTrackBenchmark(dir, track, offsets, models, track === away ? values.teacher : undefined));
 }
 atomicJson(path.join(dir, 'summary.json'), { offsets, candidates, selected, weightsSHA256, tracks });

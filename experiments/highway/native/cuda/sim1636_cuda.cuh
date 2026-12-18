@@ -13,7 +13,7 @@ __device__ __forceinline__ int32_t min(int32_t a, int32_t b) { return a < b ? a 
 __device__ __forceinline__ int32_t max(int32_t a, int32_t b) { return a > b ? a : b; }
 
 // =========================================================================
-// Bit-Exact Metal 4 GPU Port of KartSim stock-1636 (光明骑士 迅) on village_R01
+// Bit-Exact Metal 4 GPU Port of KartSim stock-1636 (Light Knight Xun) on village_R01
 // Runs on Apple Silicon 16-Core Metal GPU (2,048 FP32 ALUs, Unified Memory!).
 // =========================================================================
 

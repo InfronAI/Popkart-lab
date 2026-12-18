@@ -1,6 +1,6 @@
 /**
  * cuda_spatial_cl1636.cu — 100% In-Kernel Pure-CUDA Spatial (tau(s)-Indexed) Closed-Loop
- * Policy, Racing-Line Spline & Topology Evolution Engine for stock-1636 (光明骑士 迅).
+ * Policy, Racing-Line Spline & Topology Evolution Engine for stock-1636 (Light Knight Xun).
  *
  * Solves the open-loop t-indexed phase-shift barrier:
  *   1. Projects each kart onto the dense 11,278-node 3D teacher polyline (O(1) local segment

@@ -18,23 +18,23 @@ export const DEFAULT_CONFIG = Object.freeze({
 export const TRACK_IDS = ['village_R01', 'desert_R01', 'ice_R01', 'forest_R02',
   'village_R02', 'beach_R01', 'village_R06', 'factory_R01'];
 export const VEHICLES = [
-  { id: 373, name: '练习基准车 · 373', grade: 5 },
-  { id: 1, name: '基础车 · 1', grade: 5 },
-  { id: 1587, name: '车型 · 1587', grade: 9 },
-  { id: 1574, name: '车型 · 1574', grade: 9 },
-  { id: 1636, name: '光明骑士 迅 · 1636', grade: 9 },
-  { id: 1449, name: '低音炮 V1 · 1449', grade: 8 },
+  { id: 373, name: 'Practice Benchmark Car · 373', grade: 5 },
+  { id: 1, name: 'Basic Car · 1', grade: 5 },
+  { id: 1587, name: 'Model · 1587', grade: 9 },
+  { id: 1574, name: 'Model · 1574', grade: 9 },
+  { id: 1636, name: 'Light Knight Xun · 1636', grade: 9 },
+  { id: 1449, name: 'Subwoofer V1 · 1449', grade: 8 },
 ];
 
 export function validateConfig(input, tracks = TRACK_IDS) {
   const c = { ...DEFAULT_CONFIG };
   for (const key of Object.keys(c)) if (input[key] !== undefined) c[key] = input[key];
-  if (!tracks.includes(c.trackId)) throw new Error('请选择列表中的赛道');
-  if (!VEHICLES.some(v => v.id === c.vehicleId)) throw new Error('不支持的车型');
+  if (!tracks.includes(c.trackId)) throw new Error('Please select track from list');
+  if (!VEHICLES.some(v => v.id === c.vehicleId)) throw new Error('Unsupported model');
   if (typeof c.exceedPolicy !== 'boolean' || (c.exceedPolicy && ![1587, 1574, 1636, 1449].includes(c.vehicleId)))
-    throw new Error('EX 策略仅支持迅系与 V1 车型（1587 / 1574 / 1636 / 1449）');
-  if (typeof c.referenceId !== 'string' || (c.referenceId && !/^[a-f0-9]{24}$/.test(c.referenceId))) throw new Error('无效的学习录像编号');
-  if (c.exceedFadeSteps && (!c.exceedPolicy || !c.referenceId)) throw new Error('渐退 EX 提示需要 EX 车型和学习录像');
+    throw new Error('EX strategy only supports Xun and V1 models (1587 / 1574 / 1636 / 1449)');
+  if (typeof c.referenceId !== 'string' || (c.referenceId && !/^[a-f0-9]{24}$/.test(c.referenceId))) throw new Error('Invalid learning replay ID');
+  if (c.exceedFadeSteps && (!c.exceedPolicy || !c.referenceId)) throw new Error('EX hint requires EX model and learning replay');
   const limits = {
     exceedFadeSteps: [0, 10000000, true],
     laps: [1, 5, true], seed: [0, 2147483647, true], totalSteps: [64, 10000000, true],
@@ -47,7 +47,7 @@ export function validateConfig(input, tracks = TRACK_IDS) {
   };
   for (const [key, [min, max, integer]] of Object.entries(limits)) {
     if (typeof c[key] !== 'number' || !Number.isFinite(c[key]) || c[key] < min || c[key] > max || (integer && !Number.isInteger(c[key])))
-      throw new Error(`${key} 必须是 ${min}–${max} 之间的${integer ? '整数' : '数值'}`);
+      throw new Error(`${key} must be ${integer ? 'an integer' : 'a number'} between ${min} and ${max}`);
   }
   return c;
 }

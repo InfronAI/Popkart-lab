@@ -8,7 +8,7 @@ import { TimeAttackLifecycle } from '../../../KartSim/client/src/timeattack/life
 import { routeTimeAttackRaceCommand } from '../../../KartSim/client/src/timeattack/driving-input-bridge.ts';
 
 const output = process.argv[2];
-assert.ok(output, '用法：audit-i5gs-teacher 输出JSON');
+assert.ok(output, 'Usage: audit-i5gs-teacher outputJSON');
 const startMs = laps[0].startMs;
 const endMs = drifts[0].end + 100;
 const target = frames.filter(frame => frame[0] >= startMs && frame[0] <= endMs);

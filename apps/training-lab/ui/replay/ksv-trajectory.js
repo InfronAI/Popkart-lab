@@ -2,15 +2,15 @@
 export function trajectoryRun(dataset, player) {
   const poses = [];
   for (const frame of player.frames) {
-    if (frame.length < 9 || !frame.every(Number.isFinite)) throw Error('录像包含无效姿态');
+    if (frame.length < 9 || !frame.every(Number.isFinite)) throw Error('Recording Contains Invalid Pose');
     const previous = poses.at(-1);
-    if (previous && frame[0] < previous[0]) throw Error('录像时间戳顺序异常');
+    if (previous && frame[0] < previous[0]) throw Error('Recording Timestamp Order Abnormal');
     if (previous && frame[0] === previous[0]) poses.pop(); // Last zero-time stamp replaces the old origin sentinel.
     const pose = [...frame];
     if (!Math.hypot(...pose.slice(4, 8))) pose.splice(4, 4, ...(poses.at(-1)?.slice(4, 8) ?? [1, 0, 0, 0]));
     poses.push(pose);
   }
-  if (!poses.length) throw Error('这位车手没有可播放的轨迹');
+  if (!poses.length) throw Error('This Racer Has No Playable Trajectory');
   if (poses[0][0] > 0) poses.unshift([0, ...poses[0].slice(1)]);
   const frames = poses.map(([t, x, z, y], i) => {
     const previous = poses[Math.max(0, i - 1)];

@@ -9,7 +9,7 @@ import { atomicJson, readJson, taskDir } from '../../../apps/training-lab/src/st
 import { corners } from '../core/highway-driving.mjs';
 
 const [input, output, option] = process.argv.slice(2);
-assert.ok(input && output && [undefined, '--replay'].includes(option), '用法：evaluate-ksv-corners 方案.json 结果目录 [--replay]');
+assert.ok(input && output && [undefined, '--replay'].includes(option), 'Usage: evaluate-ksv-corners scheme.json results_dir [--replay]');
 const spec = readJson(input);
 const { root, base, variants, offsets } = spec;
 assert.ok(offsets.length && offsets.every(Number.isFinite) && new Set(offsets).size === offsets.length);
@@ -36,7 +36,7 @@ function load(id) {
   let parent = id;
   let kind = checkpointKind(id);
   for (;;) {
-    assert.ok(!visited.has(parent), '模型来源链出现循环');
+    assert.ok(!visited.has(parent), 'Model source chain has a cycle');
     visited.add(parent);
     const task = readJson(path.join(taskDir(parent), 'task.json'));
     assert.equal(task.config.referenceId, rootModel.config.referenceId);
@@ -64,7 +64,7 @@ function load(id) {
         return source && source.taskId === parent &&
           createHash('sha256').update(JSON.stringify(source.policy.weights)).digest('hex') === provenance.initialWeights;
       });
-      assert.ok(kind, '对比学习的初始权重与父模型检查点不一致');
+      assert.ok(kind, 'Initial weights for contrastive learning do not match parent model checkpoint');
       continue;
     }
     assert.equal(task.initialPolicy, 'parent');
@@ -76,7 +76,7 @@ function load(id) {
   assert.equal(model.taskId, id);
   assertCompatible(model, env.signature);
   fingerprints[id] = createHash('sha256').update(JSON.stringify([model.config, model.policy])).digest('hex');
-  if (spec.fingerprints) assert.equal(fingerprints[id], spec.fingerprints[id], '冻结的模型内容发生变化');
+  if (spec.fingerprints) assert.equal(fingerprints[id], spec.fingerprints[id], 'Frozen model content has changed');
   const policy = new Policy(model.config, model.policy);
   models.set(id, policy);
   return policy;
@@ -94,7 +94,7 @@ try {
       assert.ok(maxEntryKmh === undefined || Number.isFinite(maxEntryKmh));
       assert.ok((minEntryKmh ?? -Infinity) < (maxEntryKmh ?? Infinity));
       for (let key = from; key <= to; key++) {
-        assert.ok(!changed.has(key), '同一弯段只能指定一个模型');
+        assert.ok(!changed.has(key), 'Only one model can be specified per turn segment');
         changed.add(key);
         sectors[key] = model;
         if (minEntryKmh !== undefined || maxEntryKmh !== undefined)

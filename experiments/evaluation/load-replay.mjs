@@ -6,7 +6,7 @@ import { atomicJson, readJson } from '../../apps/training-lab/src/storage.mjs';
 import { request, waitForTask } from '../shared/lab-client.mjs';
 
 const [directory, name, ...extra] = process.argv.slice(2);
-if (!directory || extra.length) throw Error('用法：node bin/lab.mjs load-replay <实验目录> [面板任务名]');
+if (!directory || extra.length) throw Error('Usage: node bin/lab.mjs load-replay <Experiment directory> [panel_task_name]');
 const dir = path.resolve(directory);
 const receiptFile = path.join(dir, 'lab-task.json');
 const previous = readJson(receiptFile, null);
@@ -15,11 +15,11 @@ const sourceSHA256 = createHash('sha256').update(bytes).digest('hex');
 const checkpoint = JSON.parse(bytes);
 const center = readJson(path.join(dir, 'evaluation/replay-2.json'));
 const expectedKsv = await readFile(path.join(dir, 'evaluation/replay-2.ksv'));
-assert.equal(center.controls.startOffset, 0, '需要中央起点的独立评估录像');
+assert.equal(center.controls.startOffset, 0, 'Independent evaluation recording with central start required');
 assert.deepEqual(center.signature, checkpoint.signature);
 
 const state = await (await request('state')).json();
-assert.equal(state.online, false, '需要本地训练台');
+assert.equal(state.online, false, 'Local training stand required');
 let task = state.tasks.find(t => t.id === previous?.id && previous.sourceSHA256 === sourceSHA256 &&
   (!name || t.name === name) && t.steps === 0 &&
   (t.status === 'paused' || t.pendingEvaluation?.checkpoint === 'latest'));
@@ -36,8 +36,8 @@ if (task.status === 'paused' && task.lastRun?.checkpoint !== 'latest') {
 }
 await waitForTask(task.id, t => t.status === 'paused' && t.lastRun?.checkpoint === 'latest');
 const actual = await (await request(route + '/replay')).json();
-for (const key of Object.keys(center)) assert.deepEqual(actual[key], center[key], `试跑字段 ${key} 与独立评估不一致`);
+for (const key of Object.keys(center)) assert.deepEqual(actual[key], center[key], `Trial field ${key} Inconsistent with independent evaluation`);
 const ksv = await request(`${route}/ksv?version=${actual.artifactId}`);
-assert.deepEqual(Buffer.from(await ksv.arrayBuffer()), expectedKsv, '面板 KSV 与独立评估不一致');
+assert.deepEqual(Buffer.from(await ksv.arrayBuffer()), expectedKsv, 'Panel KSV inconsistent with independent evaluation');
 atomicJson(receiptFile, { id: task.id, name: task.name, sourceSHA256, artifactId: actual.artifactId });
-console.log(`${task.name} · ${task.id} · 中央起点 ${actual.result.timeMs} ms · 碰撞 ${actual.result.collisions} · 回放已核对`);
+console.log(`${task.name} · ${task.id} · Central start ${actual.result.timeMs} ms · Collision ${actual.result.collisions} · Replay verified`);

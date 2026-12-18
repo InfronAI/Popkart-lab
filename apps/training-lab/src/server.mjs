@@ -42,9 +42,9 @@ export async function createLabServer(options = {}) {
   }
   if (!auth.online) ensureUser();
   function checkQuota(creating = true) {
-    if (creating && auth.online && ownTasks().length >= 50) throw Object.assign(new Error("每个账号最多保存 50 个任务"), { status: 429 });
+    if (creating && auth.online && ownTasks().length >= 50) throw Object.assign(new Error("Each account can save up to 50 tasks."), { status: 429 });
     if (auth.online && ownTasks().filter(t => activeStates.has(t.status) || t.status === "queued").length >= 2)
-      throw Object.assign(new Error("每个账号同时最多运行或排队 2 个任务，请先暂停已有任务"), { status: 429 });
+      throw Object.assign(new Error("Each account can run or queue up to 2 tasks simultaneously; please pause existing tasks first."), { status: 429 });
   }
   let closing = false;
   const bend = bendService(() => !closing && workers.size + bend.size < MAX_WORKERS, pump);
@@ -74,7 +74,7 @@ export async function createLabServer(options = {}) {
     while (workers.size + bend.size < MAX_WORKERS) {
       const task = [...tasks.values()].find(t => t.status === 'queued'); if (!task) break;
       withUser(task.owner, () => {
-      patch(task, { status: 'loading', message: '正在加载赛道、车辆和训练模型' });
+      patch(task, { status: 'loading', message: 'Loading track, vehicle, and training model.' });
       const own = path.join(taskDir(task.id), 'latest.json');
       const checkpointFile = task.pendingEvaluation ? path.join(taskDir(task.id), `${task.pendingEvaluation.checkpoint}.json`) : existsSync(own) ? own : task.parentId
         ? path.join(taskDir(task.parentId), task.parentCheckpoint === 'best' ? 'best.json' : 'latest.json') : null;
@@ -102,16 +102,16 @@ export async function createLabServer(options = {}) {
         workers.delete(task.id);
         // Publish paused/completed only after the old worker releases its slot.
         // A resume request may arrive immediately after the browser sees paused.
-        patch(task, { ...(terminalPatch || { status: 'failed', message: `训练进程意外退出（${code}），最近检查点已保留` }), pendingEvaluation: null });
+        patch(task, { ...(terminalPatch || { status: 'failed', message: `Training process exited unexpectedly (${code}), last checkpoint saved.` }), pendingEvaluation: null });
         pump();
       });
       });
     }
   }
-  function getTask(id) { const task = tasks.get(id); if (!task || task.owner !== currentUser()) throw Object.assign(new Error('任务不存在'), { status: 404 }); return task; }
+  function getTask(id) { const task = tasks.get(id); if (!task || task.owner !== currentUser()) throw Object.assign(new Error('Task does not exist.'), { status: 404 }); return task; }
   function makeTask(config, name, parent = {}) {
     const task = { id: `${Date.now().toString(36)}-${randomUUID().slice(0, 8)}`, name: String(name || `${resources.tracks.find(t => t.id === config.trackId)?.name} · PPO`).slice(0, 100),
-      config, initialPolicy: parent.parentId ? 'parent' : 'seeded', ...parent, status: 'queued', message: '等待训练槽位', createdAt: new Date().toISOString(),
+      config, initialPolicy: parent.parentId ? 'parent' : 'seeded', ...parent, status: 'queued', message: 'Waiting for training slot.', createdAt: new Date().toISOString(),
       steps: 0, iteration: 0, episodes: 0, bestMs: null, evaluation: null, history: [], trainedMs: 0 };
     tasks.set(task.id, assignOwner(task)); persist(task); return task;
   }
@@ -126,10 +126,10 @@ export async function createLabServer(options = {}) {
       if (req.method === 'GET' && route === '/api/health') return json(res, { ok: true, online: auth.online });
       if (req.method === 'POST' && route === '/api/session' && auth.online) return json(res, await auth.exchange(req, res));
       if (servePublicFile(req, res, route)) return;
-      if (!route.startsWith('/api/')) return json(res, { error: '没有这个地址' }, 404);
+      if (!route.startsWith('/api/')) return json(res, { error: 'Address not found' }, 404);
       const user = await auth.identify(req);
       await withUser(user.owner, async () => { ensureUser(); await handleRequest(req, res, user); });
-    } catch (e) { if (!res.headersSent) json(res, { error: e.code === 'ENOENT' ? '文件不存在' : e.message }, e.code === 'ENOENT' ? 404 : e.status || 400); else res.end(); }
+    } catch (e) { if (!res.headersSent) json(res, { error: e.code === 'ENOENT' ? 'File does not exist.' : e.message }, e.code === 'ENOENT' ? 404 : e.status || 400); else res.end(); }
   });
   async function handleRequest(req, res, user) {
       const url = new URL(req.url, 'http://localhost'), route = url.pathname;
@@ -172,10 +172,10 @@ export async function createLabServer(options = {}) {
         let size = 0;
         for await (const chunk of req) {
           size += chunk.length;
-          if (size > 160 * 1024 * 1024) throw Object.assign(new Error('视频体积超过 160 MB 上限'), { status: 413 });
+          if (size > 160 * 1024 * 1024) throw Object.assign(new Error('Video size exceeds 160 MB limit.'), { status: 413 });
           chunks.push(chunk);
         }
-        if (!size) throw Object.assign(new Error('未收到视频数据'), { status: 400 });
+        if (!size) throw Object.assign(new Error('No video data received.'), { status: 400 });
         const ext = String(req.headers['content-type'] || '').includes('mp4') ? 'mp4' : 'webm';
         const dir = await mkdtemp(path.join(tmpdir(), 'kart-mp4-'));
         const src = path.join(dir, `input.${ext}`), dst = path.join(dir, 'output.mp4');
@@ -209,24 +209,24 @@ export async function createLabServer(options = {}) {
       if (req.method === 'GET' && route === '/api/settings') return json(res, publicSettings());
       if (req.method === 'POST' && route === '/api/settings') return json(res, saveSettings(await body(req)));
       if (req.method === 'POST' && route === '/api/settings/test') {
-        await body(req); return json(res, await callModel([{ role: 'user', content: '请只回复：连接成功。' }]));
+        await body(req); return json(res, await callModel([{ role: 'user', content: 'Please reply only: Connection successful.' }]));
       }
       if (req.method === 'POST' && (route === '/api/tasks' || route === '/api/tasks/preview')) {
         const preview = route.endsWith('/preview');
         if (!preview) checkQuota();
         const input = await body(req), config = validateConfig(input.config || {});
         const track = resources.tracks.find(t => t.id === config.trackId);
-        if (!track?.available) throw new Error(track?.reason || '赛道不可训练');
+        if (!track?.available) throw new Error(track?.reason || 'Track is not trainable.');
         // Validate the reference before queueing, so a wrong map/rider fails in the form.
         if (config.referenceId && !preview) await KartEnvironment.create(config);
         const parent = {};
         if (input.parentId) {
           const source = getTask(input.parentId);
-          if (!!source.config.exceedPolicy !== config.exceedPolicy) throw new Error('继承任务必须使用相同的 EX 动作设置');
-          if (!!source.config.exceedFadeSteps !== !!config.exceedFadeSteps) throw new Error('继承任务必须使用相同的 EX 提示模式');
-          for (const key of ['trackId', 'vehicleId', 'laps', 'referenceId', 'referencePlayer']) if (source.config[key] !== config[key]) throw new Error(`继承任务必须保持 ${key} 一致`);
+          if (!!source.config.exceedPolicy !== config.exceedPolicy) throw new Error('Inherited tasks must use the same EX action settings.');
+          if (!!source.config.exceedFadeSteps !== !!config.exceedFadeSteps) throw new Error('Inherited tasks must use the same EX hint mode.');
+          for (const key of ['trackId', 'vehicleId', 'laps', 'referenceId', 'referencePlayer']) if (source.config[key] !== config[key]) throw new Error(`Inherited tasks must remain ${key} consistent.`);
           parent.parentId = source.id; parent.parentCheckpoint = input.parentCheckpoint === 'best' ? 'best' : 'latest';
-          if (!existsSync(path.join(taskDir(source.id), `${parent.parentCheckpoint}.json`))) throw new Error('来源任务尚未保存这个检查点');
+          if (!existsSync(path.join(taskDir(source.id), `${parent.parentCheckpoint}.json`))) throw new Error('Source task has not saved this checkpoint.');
         }
         if (preview) {
           const [{ createRecordedEnvironment }, { Policy, assertCompatible }] = await Promise.all([
@@ -260,7 +260,7 @@ export async function createLabServer(options = {}) {
         const policy = new Policy(config, checkpoint.policy); policy.dispose();
         // External optimizer state is not trusted. Imported weights begin a new local experiment.
         delete checkpoint.policy.optimizer;
-        const task = makeTask(config, input.name || '导入模型', { initialPolicy: 'imported', importedTraining: importedTraining(checkpoint) }); task.status = 'paused'; task.signature = env.signature; task.message = '模型已导入，点击继续训练或新建继承任务';
+        const task = makeTask(config, input.name || 'Import Model.', { initialPolicy: 'imported', importedTraining: importedTraining(checkpoint) }); task.status = 'paused'; task.signature = env.signature; task.message = 'Model imported; click to continue training or create a new inherited task.';
         checkpoint.taskId = task.id; checkpoint.progress = { steps: 0, iteration: 0, episodes: 0, bestMs: null, history: [], evaluation: null, trainedMs: 0 };
         atomicJson(path.join(taskDir(task.id), 'latest.json'), checkpoint); persist(task); broadcast(task);
         return json(res, publicTask(task), 201);
@@ -278,32 +278,32 @@ export async function createLabServer(options = {}) {
         }
         if (req.method === 'POST' && action === 'evaluate') {
           const input = await body(req);
-          if (workers.has(task.id) || task.status === 'queued') throw new Error('请先暂停当前任务，再运行模型试跑');
+          if (workers.has(task.id) || task.status === 'queued') throw new Error('Please pause current task before running model trial.');
           checkQuota(false);
           const checkpoint = input.kind === 'best' ? 'best' : 'latest';
-          if (!existsSync(path.join(taskDir(task.id), `${checkpoint}.json`))) return json(res, { error: '尚无这个模型，请先完成一轮训练' }, 404);
+          if (!existsSync(path.join(taskDir(task.id), `${checkpoint}.json`))) return json(res, { error: 'No such model yet; please complete one training round first.' }, 404);
           patch(task, { pendingEvaluation: { checkpoint, ...(input.realtime === true && { realtime: true }), returnStatus: task.status === 'completed' ? 'completed' : 'paused' },
-            status: 'queued', message: '等待模型试跑；不会更新权重或增加训练步数' });
+            status: 'queued', message: 'Waiting for model trial; weights will not be updated or training steps increased.' });
           pump(); return json(res, publicTask(task));
         }
         if (req.method === 'POST' && action === 'control') {
           const input = await body(req), worker = workers.get(task.id);
           if (['pause', 'stop'].includes(input.action)) {
             if (worker && activeStates.has(task.status)) {
-              patch(task, { status: input.action === 'pause' ? 'pausing' : 'stopping', message: '正在保存检查点…' });
+              patch(task, { status: input.action === 'pause' ? 'pausing' : 'stopping', message: 'Saving checkpoint...' });
               worker.postMessage({ type: input.action });
-            } else if (task.status === 'queued') patch(task, { status: input.action === 'pause' ? 'paused' : 'stopped', message: '已从训练队列移出' });
-            else throw new Error('这个任务当前没有运行');
+            } else if (task.status === 'queued') patch(task, { status: input.action === 'pause' ? 'paused' : 'stopped', message: 'Removed from training queue.' });
+            else throw new Error('This task is not currently running.');
           } else if (input.action === 'resume') {
             checkQuota(false);
-            if (worker || task.status === 'queued') throw new Error('任务已经在运行或排队');
+            if (worker || task.status === 'queued') throw new Error('Task is already running or queued.');
             if (task.steps >= task.config.totalSteps) task.config = validateConfig({ ...task.config, totalSteps: task.config.totalSteps + (input.extraSteps || 50000) });
-            patch(task, { status: 'queued', pendingEvaluation: null, message: '等待训练槽位' }); pump();
-          } else throw new Error('不支持的任务操作');
+            patch(task, { status: 'queued', pendingEvaluation: null, message: 'Waiting for training slot.' }); pump();
+          } else throw new Error('Unsupported task operation.');
           return json(res, publicTask(task));
         }
       }
-      return json(res, { error: '没有这个地址' }, 404);
+      return json(res, { error: 'Address not found' }, 404);
   }
   async function shutdown() {
     if (closing) return; closing = true;
@@ -319,11 +319,11 @@ export async function createLabServer(options = {}) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  console.log('正在检查 KartSim 资源…');
+  console.log('Checking KartSim resources...');
   try {
     const app = await createLabServer(); const port = Number(process.env.PORT || 8790);
-    app.server.on('error', error => { console.error(error.code === 'EADDRINUSE' ? `端口 ${port} 已被占用。可设置 PORT=8791 后再启动。` : error.message); process.exitCode = 1; });
-    app.server.listen(port, '127.0.0.1', () => console.log(`Kart AI Lab 已启动：http://127.0.0.1:${port}\n按 Ctrl+C 保存并暂停所有训练。`));
+    app.server.on('error', error => { console.error(error.code === 'EADDRINUSE' ? `Port ${port} is already in use. You can set PORT=8791 and then start.` : error.message); process.exitCode = 1; });
+    app.server.listen(port, '127.0.0.1', () => console.log(`Kart AI Lab started: http://127.0.0.1:${port}\nPress Ctrl+C to save and pause all training.`));
     process.once('SIGINT', () => app.shutdown()); process.once('SIGTERM', () => app.shutdown());
-  } catch (e) { console.error(`无法启动：${e.message}\n请确认旁边的 KartSim 目录和 client/node_modules 已安装。`); process.exitCode = 1; }
+  } catch (e) { console.error(`Cannot start:${e.message}\nPlease confirm KartSim directory and client/node_modules are installed.`); process.exitCode = 1; }
 }

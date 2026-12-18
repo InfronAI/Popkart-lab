@@ -6,53 +6,53 @@ import { guideHash, guideSource, lapEnds, laps, sections } from './race-sections
 const clock = row => time(row * tickMs, 3);
 const num = n => String(n).padStart(2, '0');
 const range = part => `${clock(part.start)} – ${clock(part.end)}`;
-const eventNames = { gain: '补到一罐', nitro: '开氮', short: '小喷', dual: '双加速', ex: 'EX',
-  graze: '充能轻擦', drift: '起漂', grip: '收漂', jump: '起飞', land: '落地' };
-const keys = { 1: '↑', 2: '↓', 4: '←', 8: '→', 16: 'Shift', 32: 'Ctrl', 64: '空格' };
+const eventNames = { gain: 'Replenish one nitro', nitro: 'Use nitro', short: 'Mini-boost', dual: 'Double boost', ex: 'EX',
+  graze: 'Charge and light graze', drift: 'Drift initiation', grip: 'Drift end', jump: 'Takeoff', land: 'Landing' };
+const keys = { 1: '↑', 2: '↓', 4: '←', 8: '→', 16: 'Shift', 32: 'Ctrl', 64: 'Space' };
 const file = ext => './api/experiment-file?' + new URLSearchParams({file: `${resultDir}/${guideSource}.${ext}`});
 const video = (p, t) => `https://www.bilibili.com/video/BV1cQCQzrEGd/?p=${p}&t=${t}`;
 const videoLink = (p, t, text) => `<a class="rg-link" href="${video(p,t)}" target="_blank" rel="noopener noreferrer">${text} ↗</a>`;
-const lapName = n => n ? '第二圈' : '第一圈';
+const lapName = n => n ? 'Second lap' : 'First lap';
 const other = part => laps[1 - part.lap][part.index];
-const labels = new Map([[0, '起步'], [lapEnds[0] - 1, '首圈过线'], [lapEnds[0], '次圈开始'], [lapEnds[1] - 1, '冲线']]);
+const labels = new Map([[0, 'Start'], [lapEnds[0] - 1, 'First lap finish line'], [lapEnds[0], 'Next lap start'], [lapEnds[1] - 1, 'Finish line']]);
 
 function playerNote(part) {
   const lap = part.lap, i = part.index;
-  if (!lap && i < 2) return [2, 5, 'P2 中左车在比赛 2.000 秒领先右车 23 ms，4.000 秒领先 87 ms。注意两台车起步时的横移和回正位置。'];
-  if (!lap && i === 4) return [2, 11, 'P2 中左车在比赛 8.992 秒已领先右车 169 ms。P1 画面在比赛约 7.5 秒有两罐，本页到 9.112 秒才满两罐。'];
-  if (!lap && i === 5) return [1, 13, 'P1 在播放器 14.17 秒左右从两罐降为一罐，16.03 秒又有两罐。本地在这里同一步用掉两罐，可比较分开用氮的上坡出速。'];
+  if (!lap && i < 2) return [2, 5, 'P2 left car leads right car by 23 ms at 2.000 seconds into the race, 87 ms at 4.000 seconds. Note the lateral movement and correction positions of both cars at the start.'];
+  if (!lap && i === 4) return [2, 11, 'P2 left car leads right car by 169 ms at 8.992 seconds into the race. P1 screen has two nitros around 7.5 seconds into the race, this page reaches two nitros at 9.112 seconds.'];
+  if (!lap && i === 5) return [1, 13, 'P1 drops from two nitros to one around 14.17 seconds in the player, then back to two at 16.03 seconds. Locally using two nitros at the same point here allows comparison of uphill speed with separate nitro usage.'];
   if (i === 22 || i === 23) return [1, lap ? 88 : 44, lap
-    ? 'P1 在 1:29.8 沿粉色台阶走，1:31.3 已回主路。把第一跳靠左、下阶角度和末弯补气一起验证。'
-    : 'P1 在 0:45.3 沿左侧人行道行驶，0:46.8 切回主路。首圈还需比较过线库存和下一弯用时。'];
-  if (lap && i === 24) return [2, 90, 'P2 的左车在 1:30 时领先 238 ms，1:33 缩到 137 ms，完赛扩大至 304 ms。应跟踪下阶后的方向和冲线速度。'];
-  if (lap && i === 25) return [1, 92, '玩家距终点约一秒时还有一罐，车速约 282 km/h，约 0.2 秒后用掉。本页示范距终点约一秒时为 267 km/h，最后一罐已经用出。两者按剩余时间粗对齐。'];
+    ? 'P1 follows the pink steps at 1:29.8, returning to the main road by 1:31.3. Verify the first jump angle, descent angle, and corner boost together.'
+    : 'P1 drives along the left sidewalk at 0:45.3, returning to the main road at 0:46.8. First lap still needs comparison of finish line stock and next corner time.'];
+  if (lap && i === 24) return [2, 90, 'P2’s left car leads by 238 ms at 1:30, shrinks to 137 ms at 1:33, and expands to 304 ms at finish. Direction after descent and finish speed should be tracked.'];
+  if (lap && i === 25) return [1, 92, 'Player has one nitro about one second from the finish line at approx. 282 km/h, used about 0.2 seconds later. This page’s demonstration is at approx. 267 km/h about one second from the finish line, with the last nitro already used. Align them roughly by remaining time.'];
   return null;
 }
 
 // P1 is aligned approximately by its on-screen finish, not by our input clock.
 function stockChart() {
   const rows = [
-    ['玩家画面', 91633, 93133, 94000],
-    ['本页示范', (11041 + 1) * tickMs, (11104 + 1) * tickMs, lapEnds[1] * tickMs],
+    ['Player’s screen', 91633, 93133, 94000],
+    ['This page’s demonstration', (11041 + 1) * tickMs, (11104 + 1) * tickMs, lapEnds[1] * tickMs],
   ];
   return `<figure class="rg-stock-chart">
-    <figcaption>冲线前 3 秒 · 最后一罐在手的时间</figcaption>
+    <figcaption>3 seconds before finish line · Time with last nitro in hand</figcaption>
     ${rows.map(([label,start,end,finish]) => `<div><span>${label}</span>
       <div><i style="left:${(3000 + start - finish) / 30}%;width:${(end - start) / 30}%"></i></div>
-      <b>${((end-start)/1000).toFixed(2)} 秒</b></div>`).join('')}
-    <div><span></span><div><small>−3 秒</small><small>−2 秒</small><small>−1 秒</small><small>过线</small></div></div>
+      <b>${((end-start)/1000).toFixed(2)} s</b></div>`).join('')}
+    <div><span></span><div><small>-3 seconds</small><small>-2 sec</small><small>-1 sec</small><small>Lap Complete</small></div></div>
   </figure>`;
 }
 
 function layout() {
   return `<header class="rg-head">
-    <div><h1 id="race-guide-title">分段跑法</h1>
-    <p>城镇高速公路 · 光明骑士 迅　<a class="rg-link" href="#race-guide-rival">玩家对照 ↓</a>　<a class="rg-link" href="#search-map">搜索技术图谱 ↗</a></p></div>
-    <div class="rg-best"><div>示范用时<b>${clock(lapEnds.at(-1))}</b></div><div>分段<b>${sections.length}</b></div><div>跟练提示<b>${sections.reduce((count, part) => count + part.cues.length, 0)} <small>条</small></b></div></div>
+    <div><h1 id="race-guide-title">Race Guide</h1>
+    <p>Village Highway · Light Knight Xun  <a class="rg-link" href="#race-guide-rival">Player Compare ↓</a>  <a class="rg-link" href="#search-map">Search Tech Tree ↗</a></p></div>
+    <div class="rg-best"><div>Demo Time<b>${clock(lapEnds.at(-1))}</b></div><div>Split<b>${sections.length}</b></div><div>Practice Hint<b>${sections.reduce((count, part) => count + part.cues.length, 0)} <small>Records</small></b></div></div>
   </header>
   <div class="rg-trace">${laps.map((lap,n) => `<section>
-    <div><button data-lap="${n}" title="切到${lapName(n)}的相同路段">${lapName(n)} <b>${clock(lapEnds[n]-lap[0].start)}</b></button><small>车速 0–340 km/h · ${lap.length} 段</small></div>
-    <div class="rg-chart" aria-label="${lapName(n)}的车速走势，选择分段">
+    <div><button data-lap="${n}" title="Switch to${lapName(n)}same section of">${lapName(n)} <b>${clock(lapEnds[n]-lap[0].start)}</b></button><small>Speed 0–340 km/h · ${lap.length} Segment</small></div>
+    <div class="rg-chart" aria-label="${lapName(n)}speed trend, select section">
       <svg aria-hidden="true" viewBox="0 0 1000 75" preserveAspectRatio="none"></svg>
       ${lap.map(p => `<button data-part="${p.number}" style="flex:${p.end-p.start}" title="${p.title} · ${range(p)}" aria-label="${lapName(n)} ${p.title}"></button>`).join('')}
       <i hidden></i>
@@ -60,32 +60,32 @@ function layout() {
   </div>
   <div class="rg-grid">
     <aside class="rg-directory rg-card">
-      <div class="rg-aside-head"><strong>路段目录</strong><small id="rg-count"></small></div>
+      <div class="rg-aside-head"><strong>Section List</strong><small id="rg-count"></small></div>
       <div id="rg-list"></div>
     </aside>
     <div class="rg-center">
       <section class="rg-card rg-film">
-        <div class="rg-heading"><button data-move="-1" aria-label="上一段">‹</button>
-          <h2 id="rg-name"></h2><select id="rg-picker" aria-label="选择路段">${laps.map((list,n)=>`<optgroup label="${lapName(n)}">${list.map(p=>`<option value="${p.number}">${num(p.number)}　${p.title}</option>`).join('')}</optgroup>`).join('')}</select>
-          <button data-move="1" aria-label="下一段">›</button><button id="rg-view">俯视路线</button></div>
+        <div class="rg-heading"><button data-move="-1" aria-label="Previous Section">‹</button>
+          <h2 id="rg-name"></h2><select id="rg-picker" aria-label="SELECT SECTION">${laps.map((list,n)=>`<optgroup label="${lapName(n)}">${list.map(p=>`<option value="${p.number}">${num(p.number)}  ${p.title}</option>`).join('')}</optgroup>`).join('')}</select>
+          <button data-move="1" aria-label="Next Section">›</button><button id="rg-view">Top-down Route</button></div>
         <div class="rg-screen">
-          <canvas id="rg-canvas" aria-label="当前赛道回放"></canvas>
-          <div id="rg-overhead"><svg viewBox="50 -1340 880 1240" role="img" aria-label="整圈线路和当前路段">
+          <canvas id="rg-canvas" aria-label="Current Track Replay"></canvas>
+          <div id="rg-overhead"><svg viewBox="50 -1340 880 1240" role="img" aria-label="Full Lap Route and Current Section">
             <path id="rg-route"/><path id="rg-path"/><circle id="rg-pin" r="20"/></svg>
-            <span id="rg-status" role="status">正在读取本地回放…</span></div>
+            <span id="rg-status" role="status">Loading local replay…</span></div>
         </div>
         <div class="rg-controls">
-          <div class="rg-scrub"><span id="rg-in"></span><input type="range" id="rg-seek" aria-label="段内逐步定位" step="1"><span id="rg-out"></span></div>
-          <div class="rg-buttons"><button id="rg-play">▶ 播放</button><button data-step="-1" aria-label="后退 8 毫秒">−8 ms</button>
-            <button data-step="1" aria-label="前进 8 毫秒">+8 ms</button>
-            <select id="rg-rate" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5" selected>0.5×</option><option value="1">1×</option></select>
-            <label><input type="checkbox" id="rg-all"> 连播</label></div>
+          <div class="rg-scrub"><span id="rg-in"></span><input type="range" id="rg-seek" aria-label="Section Step Positioning" step="1"><span id="rg-out"></span></div>
+          <div class="rg-buttons"><button id="rg-play">▶ Play</button><button data-step="-1" aria-label="Rewind 8 ms">−8 ms</button>
+            <button data-step="1" aria-label="Forward 8 ms">+8 ms</button>
+            <select id="rg-rate" aria-label="Playback Speed"><option value=".25">0.25×</option><option value=".5" selected>0.5×</option><option value="1">1×</option></select>
+            <label><input type="checkbox" id="rg-all"> Continuous Play</label></div>
         </div>
       </section>
       <section id="rg-current" class="rg-card">
-        <div class="rg-readouts"><div>本段已跑<b id="rg-elapsed"></b></div><div>比赛计时<b id="rg-clock"></b></div><div>车速 km/h<b id="rg-speed"></b></div><div>侧滑角<b id="rg-slip"></b></div><div>氮气<b id="rg-stock"></b></div></div>
-        <div class="rg-row"><small>按键顺序</small><span id="rg-edges"></span></div>
-        <div class="rg-row"><small>按住的键</small><span id="rg-held"></span><strong id="rg-state"></strong></div>
+        <div class="rg-readouts"><div>Section Run<b id="rg-elapsed"></b></div><div>Race Timer<b id="rg-clock"></b></div><div>Speed km/h<b id="rg-speed"></b></div><div>Slide Angle<b id="rg-slip"></b></div><div>Nitro<b id="rg-stock"></b></div></div>
+        <div class="rg-row"><small>Key Sequence</small><span id="rg-edges"></span></div>
+        <div class="rg-row"><small>Held Key</small><span id="rg-held"></span><strong id="rg-state"></strong></div>
       </section>
     </div>
     <article class="rg-card rg-notes">
@@ -93,36 +93,36 @@ function layout() {
       <div id="rg-events"></div>
     </article>
   </div>
-  <details class="rg-card rg-info" id="rg-rival"><summary>玩家对照　<span>疾影迅 · 两圈左侧人行道</span></summary>
-    <p>whoiszero_ 的 ${videoLink(1,98,'P1 结算')} 显示 1:29.96。${videoLink(2,96,'P2 正式计时')} 左车 45.584 + 44.400 = 1:29.984，右车 45.808 + 44.480 = 1:30.288。左车比本页两圈分别少用 48 和 160 ms。车型、重放和计时条件未统一，不能把差值直接算成可移植的收益。</p>
-    <p>${videoLink(2,5,'起步至首弯')} 左车在比赛 8.992 秒时已领先右车 169 ms。${videoLink(1,44,'首圈两跳')} 和 ${videoLink(1,88,'次圈两跳')} 都能看到左线。${videoLink(2,90,'末段对照')} 中领先幅度先缩小再扩大。录像只能判断可见走线，无法确认四轮触地时刻或还原同一步内的按键。</p>
+  <details class="rg-card rg-info" id="rg-rival"><summary>Player Compare  <span>Shadow Xun · Two Laps Left Sidewalk</span></summary>
+    <p>whoiszero_’s ${videoLink(1,98,'P1 Finish')} Display 1:29.96.${videoLink(2,96,'P2 Official Time')} Left Car 45.584 + 44.400 = 1:29.984, Right Car 45.808 + 44.480 = 1:30.288. Left Car used 48 and 160 ms less per lap than this page. Car model, replay, and timing conditions were not unified, so the difference cannot be directly calculated as transferable gain.</p>
+    <p>${videoLink(2,5,'Start to First Turn')} Left Car led Right Car by 169 ms at 8.992 seconds into the race.${videoLink(1,44,'First Lap Two Jumps')} and ${videoLink(1,88,'Second Lap Two Jumps')} can be seen on the left line.${videoLink(2,90,'End Section Compare')} Lead margin first shrinks then expands. Replays can only determine visible lines, not confirm four-wheel touchdown moments or recreate same-frame inputs.</p>
     ${stockChart()}
-    <p>${videoLink(1,91,'P1 下阶后')} 视频 91.633 秒出现一罐，93.133 秒清空，过线约在 94 秒。按过线倒推，玩家早约半秒拿到一罐，晚约半秒用出。图中玩家一行按 30 fps 的库存图标估读。持有时间长约 1 秒，不能把这段差值直接算成节省的用时。</p>
-    <p>${videoLink(1,92,'用掉最后一罐之前')} 玩家表速已约 282 km/h。此前用 65i1 做对照，保持原来的转向，只推迟开氮和双加速。48 次试跑中 37 次硬撞，11 次完赛都比原来慢。</p>
-    <p>此前从同一坡前位置试跑，两跳都走灰色主路用了 1:30.224。第二跳才上左台阶，沿台阶走到头用了 1:30.352，中途下台阶用了 1:30.488。两跳都走左边最快 1:30.424。练习时，两跳都瞄准灰色主路。 <a class="rg-link" href="./api/experiment-file?file=${resultDir}/v59-heading-search.json" download>末坡与接喷对照 ↓</a></p>
-    <p><button class="rg-link" data-part="49">定位次圈第一跳 →</button>　　 <button class="rg-link" data-part="52">定位末罐 →</button>　　 <a class="rg-link" href="./api/experiment-file?file=${resultDir}/v59-windows-final-nitro.json" download>对照数据 ↓</a>　　 <a class="rg-link" href="./api/experiment-file?file=${resultDir}/v59-windows-whoiszero-hud.json" download>库存估读 ↓</a></p>
+    <p>${videoLink(1,91,'P1 After Next Stage')} Video shows one nitro at 91.633 sec, depleted at 93.133 sec, crossing the line around 94 sec. Counting back from crossing the line, player got one nitro about half a second earlier and used it about half a second later. Player line in the graph is estimated from stock icons at 30 fps. Holding time is about 1 sec, this difference cannot be directly calculated as saved time.</p>
+    <p>${videoLink(1,92,'Before Using Last Nitro')} Player speed was already about 282 km/h. Previously, using 65i1 for comparison, maintaining original steering, only delaying nitro and double boost. Out of 48 test runs, 37 hard crashed, 11 finished slower than before.</p>
+    <p>Previously tested from the same slope front position, both jumps on the gray main road took 1:30.224. Second jump onto the left steps, following the steps to the end took 1:30.352, descending the steps mid-way took 1:30.488. Fastest on the left for both jumps was 1:30.424. During practice, aim for the gray main road for both jumps. <a class="rg-link" href="./api/experiment-file?file=${resultDir}/v59-heading-search.json" download>End Slope and Boost Compare ↓</a></p>
+    <p><button class="rg-link" data-part="49">Position Second Lap First Jump →</button>     <button class="rg-link" data-part="52">Position Last Nitro →</button>     <a class="rg-link" href="./api/experiment-file?file=${resultDir}/v59-windows-final-nitro.json" download>Compare Data ↓</a>     <a class="rg-link" href="./api/experiment-file?file=${resultDir}/v59-windows-whoiszero-hud.json" download>Stock Estimate ↓</a></p>
   </details>
-  <details class="rg-card rg-info"><summary>数据来源与读法　<span>980a1 · 原厂 1636 · 8 ms</span></summary>
-    <p>本页逐段解读 980a1 的两圈连续实跑。各段未单独求出理论最优。原厂 stock（3955.56），速度档 7，0 m 起步，手动双加速，无空气墙。两次复跑终点差 0.000000 m，6 次充能轻擦，0 硬撞，0 复位。</p>
-    <p>当前比赛计时 <b id="rg-tick"></b>。每隔 8 ms 更新一次车速和按键。轨迹姿态按 16 ms 记录，画面在两帧间插值。车速取水平分量，侧滑角带方向，漂移标记取自模拟器状态。轻点按键时，按下和松开可能发生在同一次更新里。</p>
-    <p>油门 ↑　刹车 ↓　转向 ← →　漂移 Shift　氮气 Ctrl　EX 空格。全程实际触发 83 次小喷，消耗 31 罐，21 次进入双加速，4 次 EX。小喷按物理状态计数。蓝色对照框引用本地实验，操作原因中未做对照的部分是对当前跑法的解释。</p>
-    <p>${[['json','复跑摘要'],['trajectory.json','完整按键'],['guide.json','逐步车态'],['replay.json','回放数据']].map(([ext,name])=>`<a class="rg-link" href="${file(ext)}" download>${name} ↓</a>`).join('　　 ')}</p>
+  <details class="rg-card rg-info"><summary>Data Source and Reading  <span>980a1 · stock 1636 · 8 ms</span></summary>
+    <p>This page interprets 980a1’s two consecutive real laps section by section. Theoretical optimum was not calculated for each section. stock (3955.56), speed tier 7, 0 m start, manual double boost, no air wall. Two replays ended with 0.000000 m difference, 6 charges with light contact, 0 hard crashes, 0 resets.</p>
+    <p>Current Race Timer <b id="rg-tick"></b>Speed and keys update every 8 ms. Trajectory pose recorded at 16 ms, frames interpolated. Speed is horizontal component, slide angle includes direction, drift marker from simulator state. For light taps, press and release may occur in the same update.</p>
+    <p>Throttle ↑ Brake ↓ Steer ← → Drift Shift Nitro Ctrl EX Space. Total 83 mini-boosts triggered, 31 nitro cans consumed, 21 dual-boosts entered, 4 EX. Mini-boosts counted by physical state. Blue reference box cites local experiment; parts not referenced in operational reasons explain current run.</p>
+    <p>${[['json','Replay Summary'],['trajectory.json','Full Keybinds'],['guide.json','Step-by-step Car State'],['replay.json','Replay Data']].map(([ext,name])=>`<a class="rg-link" href="${file(ext)}" download>${name} ↓</a>`).join('     ')}</p>
   </details>`;
 }
 
 function sectionNote(p, samples) {
   const external = playerNote(p);
   const a = samples?.[p.start - 1], b = samples?.[p.end - 1];
-  return `<div class="rg-note-head"><span>${lapName(p.lap)} · 第 ${num(p.index+1)} 段</span><button class="rg-link" data-part="${other(p).number}">看${lapName(1-p.lap)}同段 ⇄</button></div>
-    <h2>${p.title}</h2><p class="rg-span">${range(p)}　·　${((p.end-p.start)*tickMs/1000).toFixed(3)} 秒</p>
-    ${b ? `<div class="rg-transition"><span>速度 <b>${Math.round((a?.[2]??0)/10)} → ${Math.round(b[2]/10)}</b> km/h</span>
-      <span>氮气 <b>${a?.[5]??0} → ${b[5]}</b> 罐</span></div>` : ''}
-    <h3>怎么跑 <small>点一句看对应画面</small></h3>
+  return `<div class="rg-note-head"><span>${lapName(p.lap)} · Round ${num(p.index+1)} Segment</span><button class="rg-link" data-part="${other(p).number}">View${lapName(1-p.lap)}Same Segment ⇄</button></div>
+    <h2>${p.title}</h2><p class="rg-span">${range(p)}  ·  ${((p.end-p.start)*tickMs/1000).toFixed(3)} s</p>
+    ${b ? `<div class="rg-transition"><span>Speed <b>${Math.round((a?.[2]??0)/10)} → ${Math.round(b[2]/10)}</b> km/h</span>
+      <span>Nitro <b>${a?.[5]??0} → ${b[5]}</b> Tank</span></div>` : ''}
+    <h3>How to Run <small>Click to View Corresponding Footage</small></h3>
     <ol class="rg-cues">${p.cues.map(([t, text]) =>
-      `<li><button class="rg-jump" data-row="${t}" title="回看 ${clock(t + 1)}">${text}</button></li>`).join('')}</ol>
-    <h3>为什么这样跑</h3><p>${p.why}</p>
-    ${p.proof ? `<div class="rg-proof"><b>复跑对照</b>${p.proof}</div>` : ''}
-    ${external ? `<div class="rg-external"><b>录像观察 · 待验证</b>${external[2]} ${videoLink(external[0],external[1],'看原片')}</div>` : ''}`;
+      `<li><button class="rg-jump" data-row="${t}" title="first arrival at the same progress mark ${clock(t + 1)}">${text}</button></li>`).join('')}</ol>
+    <h3>Why Run This Way</h3><p>${p.why}</p>
+    ${p.proof ? `<div class="rg-proof"><b>Replay Comparison</b>${p.proof}</div>` : ''}
+    ${external ? `<div class="rg-external"><b>Recording Observation · Pending Verification</b>${external[2]} ${videoLink(external[0],external[1],'View Original Footage')}</div>` : ''}`;
 }
 
 function markers(p, events) {
@@ -137,7 +137,7 @@ function markers(p, events) {
     const extra = type === 'graze' ? ` −${value} km/h` : value > 1 ? ' ×' + value : '';
     add(t, eventNames[type] + extra);
   }
-  return [...frames].sort(([a],[b]) => a - b).map(([t, names]) => [t, names.join(' · ') || '段首']);
+  return [...frames].sort(([a],[b]) => a - b).map(([t, names]) => [t, names.join(' · ') || 'Segment Start']);
 }
 
 function locationFor(hash) {
@@ -192,7 +192,7 @@ function init(root) {
     const map = overhead || !view?.is3D();
     screen.classList.toggle('rg-map', map);
     get('overhead').hidden = !map;
-    get('view').textContent = overhead ? '跟车视角' : '俯视路线';
+    get('view').textContent = overhead ? 'Chase Camera' : 'Top-down Route';
     get('view').disabled = !view?.is3D();
   }
 
@@ -212,7 +212,7 @@ function init(root) {
   function pause(save = true) {
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
-    play.textContent = '▶ 播放';
+    play.textContent = '▶ Play';
     if (save) publish();
   }
 
@@ -228,22 +228,22 @@ function init(root) {
   function show(t) {
     row = t;
     seek.value = t;
-    seek.setAttribute('aria-valuetext', `比赛计时 ${absolute(t)}`);
+    seek.setAttribute('aria-valuetext', `Race Timer ${absolute(t)}`);
     const lap = active.lap, start = laps[lap][0].start;
     charts[lap].querySelector('i').style.left = ((t+1-start)/(lapEnds[lap]-start)*100) + '%';
     get('tick').textContent = absolute(t);
     const sample = data?.samples[t];
     if (sample) {
       const [, , kmh, slip, , stock, mask, mode, flags] = sample;
-      get('elapsed').textContent = ((t + 1 - active.start) * tickMs / 1000).toFixed(2) + ' 秒';
+      get('elapsed').textContent = ((t + 1 - active.start) * tickMs / 1000).toFixed(2) + ' s';
       get('clock').textContent = absolute(t);
       get('speed').textContent = (kmh / 10).toFixed(1);
       get('slip').textContent = (slip / 10).toFixed(1) + '°';
-      get('stock').textContent = stock + ' 罐';
-      get('edges').textContent = data.changes[t]?.map(key => keys[Math.abs(key)] + (key > 0 ? '按' : '松')).join(' › ') || '保持不变';
-      get('held').textContent = Object.entries(keys).filter(([bit]) => bit & mask).map(([,k])=>k).join(' + ') || '全部松开';
-      get('state').textContent = [flags & 2 ? '腾空' : '接地', flags & 1 && '漂移', flags & 8 && '充能',
-        flags & 4 && 'EX', ({2:'小喷', 3:'氮气', 10:'双加速'})[mode]].filter(Boolean).join(' · ');
+      get('stock').textContent = stock + ' Tank';
+      get('edges').textContent = data.changes[t]?.map(key => keys[Math.abs(key)] + (key > 0 ? 'Press' : 'Release')).join(' › ') || 'Maintain';
+      get('held').textContent = Object.entries(keys).filter(([bit]) => bit & mask).map(([,k])=>k).join(' + ') || 'Release all';
+      get('state').textContent = [flags & 2 ? 'Airborne' : 'Grounded', flags & 1 && 'Drift', flags & 8 && 'Charging',
+        flags & 4 && 'EX', ({2:'Mini-boost', 3:'Nitro', 10:'Double boost'})[mode]].filter(Boolean).join(' · ');
     }
     highlight(frameButtons, t);
     highlight(cueButtons, t);
@@ -282,7 +282,7 @@ function init(root) {
     if (data) {
       get('path').setAttribute('d', route(p.start, p.end, 2));
       const frames = markers(p, data.events);
-      get('events').innerHTML = `<h3>关键帧 <small>点击定位 · 比赛计时</small></h3><div>${frames.map(([t,name]) =>
+      get('events').innerHTML = `<h3>Keyframe <small>Click to Locate · Race Timer</small></h3><div>${frames.map(([t,name]) =>
         `<button data-row="${t}"><span>${name}</span><small>${absolute(t)}</small></button>`).join('')}</div>`;
       frameButtons = all('#rg-events button');
     }
@@ -311,7 +311,7 @@ function init(root) {
     if (row === active.end - 1) show(active.start);
     elapsed = row * tickMs;
     lastTime = performance.now();
-    play.textContent = 'Ⅱ 暂停';
+    play.textContent = 'II Pause';
     raf = requestAnimationFrame(advance);
   };
   seek.oninput = () => { pause(false); show(Number(seek.value)); publish(); };
@@ -343,12 +343,12 @@ function init(root) {
   async function load() {
     if (pending || (data && run)) return;
     pending = true;
-    get('status').textContent = '正在读取本地回放…';
+    get('status').textContent = 'Loading local replay…';
     try {
       if (!data) {
         const obs = await read('guide.json');
         if (obs.sourceSHA256 !== guideHash || obs.samples.length !== lapEnds[1] || obs.summary.finishMs !== lapEnds[1]*tickMs)
-          throw new Error('980a1 逐步数据与注解不匹配');
+          throw new Error('980a1 Step-by-step data mismatch with annotations');
         data = obs;
         charts.forEach((chart,n)=>drawTrace(chart, laps[n], data.samples));
         get('route').setAttribute('d', route(0, lapEnds[0], 8));
@@ -359,21 +359,21 @@ function init(root) {
       const replay = await read('replay.json');
       if (replay.signature.vehicleId !== 1636 || replay.signature.trackId !== 'village_R01' ||
           replay.result.timeMs !== data.summary.finishMs || replay.signature.tickMs !== tickMs)
-        throw new Error('980a1 回放与车态档案不匹配');
+        throw new Error('980a1 Replay mismatch with car state archive');
       if (!root.isConnected) return;
-      view = createRaceView(get('canvas'), () => { get('status').textContent = '三维视图不可用 · 显示实跑轨迹'; draw(); },
+      view = createRaceView(get('canvas'), () => { get('status').textContent = '3D View Unavailable · Displaying Actual Run Trajectory'; draw(); },
         null, { redraw: draw, liveKeyMask: () => data.samples[row][6], fallbackPaint: () => {} });
       run = replay;
       draw();
-      get('status').textContent = '实跑路线 · 正在加载三维场景';
+      get('status').textContent = 'Actual Run Route · Loading 3D Scene';
       if (!root.hidden) await view.ready();
       draw();
-      if (view.is3D()) get('status').textContent = '绿色为本段 · 白点为当前位置';
+      if (view.is3D()) get('status').textContent = 'Green is this segment · White dot is current position';
     } catch (e) {
-      console.warn('分段跑法数据加载失败', e);
-      get('status').textContent = data ? '三维回放未加载，显示实跑轨迹。' : '本地车态未加载，仍可查看分段注解。';
+      console.warn('Segmented Run Data Load Failed', e);
+      get('status').textContent = data ? '3D Replay not loaded, displaying actual run trajectory.' : 'Local car state not loaded, segment annotations still viewable.';
       const retry = document.createElement('button');
-      retry.textContent = '重试';
+      retry.textContent = 'Retry';
       retry.onclick = load;
       get('status').append(retry);
     } finally { pending = false; }

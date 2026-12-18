@@ -20,16 +20,16 @@ export function createTaskArtifactHandler() {
     const kind = url.searchParams.get('kind') === 'best' ? 'best' : 'latest';
     if (action === 'exceedcollisions') {
       const report = readJson(path.join(taskDir(task.id), 'exceed-collisions.json'), null);
-      if (report?.taskId !== task.id) return json(res, { error: '此任务暂无 EX 碰撞对照' }, 404);
+      if (report?.taskId !== task.id) return json(res, { error: 'No EX collision comparison for this task' }, 404);
       return json(res, report);
     }
     if (action === 'driftstudy') {
       const study = readJson(path.join(taskDir(task.id), 'drift-study.json'), null);
-      return study?.taskId === task.id ? json(res, study) : json(res, { error: '此任务暂无漂移引导对照实验' }, 404);
+      return study?.taskId === task.id ? json(res, study) : json(res, { error: 'No drift guidance comparison experiment for this task.' }, 404);
     }
     if (['studyreplay','collisionreplay'].includes(action)) {
       const hash = url.searchParams.get('trace');
-      if (!hash || !/^[0-9a-f]{64}$/.test(hash)) return json(res, { error: '实验回放编号无效' }, 400);
+      if (!hash || !/^[0-9a-f]{64}$/.test(hash)) return json(res, { error: 'Invalid replay ID.' }, 400);
       const collision = action === 'collisionreplay';
       const study = readJson(path.join(taskDir(task.id), collision ? 'exceed-collisions.json' : 'drift-study.json'), null);
       const listed = study?.taskId === task.id && (collision ? (study.episodes.some(e => e.trace === hash) ||
@@ -37,13 +37,13 @@ export function createTaskArtifactHandler() {
         study.checkpoints.some(entry => entry.arms.some(arm => arm.episodes.some(episode => episode.trace?.hash === hash)) ||
           entry.cueWindow?.pairs.some(pair => pair.off.trace === hash)));
       const file = path.join(taskDir(task.id), 'study-replays', hash + '.json.gz');
-      if (!listed || !existsSync(file)) return json(res, { error: '这份对照报告没有对应回放' }, 404);
+      if (!listed || !existsSync(file)) return json(res, { error: 'No corresponding replay for this comparison report.' }, 404);
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Encoding': 'gzip' });
       createReadStream(file).on('error', () => res.destroy()).pipe(res); return;
     }
     if (action === 'actions') {
       const file = replayFile(task.id, kind);
-      if (!existsSync(file)) return json(res, { error: '尚无按键记录，请先训练或运行模型试跑' }, 404);
+      if (!existsSync(file)) return json(res, { error: 'No keypress records yet, please train or run model trial first.' }, 404);
       const replay = readJson(file);
       let document;
       try { document = controlDocument(replay, { taskId: task.id, replayKind: kind }); }
@@ -57,10 +57,10 @@ export function createTaskArtifactHandler() {
     }
     if (action === 'trajectory') {
       const file = replayFile(task.id, kind);
-      if (!existsSync(file)) return json(res, { error: '尚无可导出的轨迹记录，请先完成一轮训练或评估' }, 404);
+      if (!existsSync(file)) return json(res, { error: 'No exportable trajectory records yet, please complete one round of training or evaluation first.' }, 404);
       const source = readFileSync(file), version = createHash('sha256').update(source).digest('hex');
       if (url.searchParams.has('version') && url.searchParams.get('version') !== version)
-        return json(res, { error: '这局记录已被新的试跑替换，请重新打开任务结果再导出轨迹。' }, 409);
+        return json(res, { error: 'This run record has been replaced by a new trial, please reopen task results to export trajectory.' }, 409);
       const replay = JSON.parse(source);
       let doc;
       try {
@@ -75,10 +75,10 @@ export function createTaskArtifactHandler() {
     }
     if (action === 'ksv') {
       const file = replayFile(task.id, kind);
-      if (!existsSync(file)) return json(res, { error: '尚无可导出的实际轨迹，请先完成一轮训练或评估' }, 404);
+      if (!existsSync(file)) return json(res, { error: 'No exportable actual trajectory yet, please complete one round of training or evaluation first.' }, 404);
       const source = readFileSync(file), version = createHash('sha256').update(source).digest('hex');
       if (url.searchParams.has('version') && url.searchParams.get('version') !== version)
-        return json(res, { error: '这局记录已被新的试跑替换，请重新打开任务结果再导出录像。当前按键 JSON / CSV 仍对应页面里的这局。' }, 409);
+        return json(res, { error: 'This run record has been replaced by a new trial, please reopen task results to export video. Current keypress JSON / CSV still corresponds to this run on the page.' }, 409);
       const replay = JSON.parse(source);
       const bytes = exportSimulationKsv(replay);
       const filename = buildExportFilename(replay, '.ksv', `${task.id}-${kind}`);
@@ -89,7 +89,7 @@ export function createTaskArtifactHandler() {
     if (['model', 'replay', 'log'].includes(action)) {
       const name = action === 'model' ? `${kind}.json` : action === 'replay' ? path.basename(replayFile(task.id, kind)) : 'episodes.jsonl';
       const file = path.join(taskDir(task.id), name);
-      if (!existsSync(file)) return json(res, { error: kind === 'best' ? '尚无完整完赛的最佳记录' : '尚未生成文件，请等待一轮训练或评估' }, 404);
+      if (!existsSync(file)) return json(res, { error: kind === 'best' ? 'No complete best finish record.' : 'File not generated yet, please wait for one round of training or evaluation.' }, 404);
       res.setHeader('Content-Type', action === 'log' ? 'application/x-ndjson' : 'application/json');
       if (action !== 'replay' || url.searchParams.get('download')) res.setHeader('Content-Disposition', `attachment; filename="${task.id}-${name}"`);
       if (action === 'replay') {
@@ -155,6 +155,6 @@ export function createTaskArtifactHandler() {
       }
       createReadStream(file).on('error', () => res.destroy()).pipe(res); return;
     }
-    return json(res, { error: '没有这个地址' }, 404);
+    return json(res, { error: 'Address not found' }, 404);
   };
 }

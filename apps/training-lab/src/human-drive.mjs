@@ -16,9 +16,9 @@ import { TimeAttackLifecycle } from '../../../KartSim/client/src/timeattack/life
 import { KartBodyAnimation, readKartSequence } from '../../../KartSim/client/src/generated/vehicle.js?race-air';
 import { updateGhostVisualAnimation } from '../../../KartSim/client/src/timeattack/ghost-visual-motion.ts';
 
-const keyNames = ['油门', '刹车', '左转', '右转', '漂移', '氮气', 'EX 加速'];
+const keyNames = ['Throttle', 'Brake', 'Turn Left', 'Turn Right', 'Drift', 'Nitro', 'EX ACCELERATION'];
 const actions = Array.from({ length: 128 }, (_, id) => ({
-  id, name: keyNames.filter((_, i) => id & (1 << i)).join(' + ') || '滑行',
+  id, name: keyNames.filter((_, i) => id & (1 << i)).join(' + ') || 'Coast',
   forward: id & 1, reverse: (id >> 1) & 1, steer: ((id >> 3) & 1) - ((id >> 2) & 1),
   drift: !!(id & 16), boost: !!(id & 32), ...(id & 64 ? { exceed: true } : {}),
 }));
@@ -63,7 +63,7 @@ export async function createKeyboardDrive(config, { startBoosterWindow = false, 
   const env = await createRecordedEnvironment(config);
   const assets = inputVersion >= 4 ? driveAssets(config.vehicleId) : null;
   if (inputVersion >= 5) {
-    if (!assets.physics) throw Error('车型资源缺少物理参数，请重新运行 prepare-telemetry.mjs');
+    if (!assets.physics) throw Error('Car resource missing physics parameters, please rerun prepare-telemetry.mjs.');
     const { dimensions, visual } = assets.physics;
     // These two extents are read directly by tyre forces, wheel probes and wall contacts.
     // The remaining shape fields are runtime-backed getters on the native vehicle.
@@ -241,13 +241,13 @@ export function createHumanDrives(resources) {
     atomicJson(file(dir, 'run.json'), run);
     const saved = { ...meta, status: 'saved', timeMs: s.env.elapsed, completed: run.result.completed };
     try {
-      if (onlineUser() && replayList().length >= 30) throw Error('录像学习库已满');
+      if (onlineUser() && replayList().length >= 30) throw Error('Video learning library full.');
       const { recording, zCeiling } = decodeReplayFile(exportSimulationKsv(run));
-      recording.players[0].playerName = '真人示范';
-      recording.recordTitle = '网页试玩 · 真人示范';
+      recording.players[0].playerName = 'Human demo';
+      recording.recordTitle = 'Web Trial · Human Demo.';
       recording.description = 'Human drive ' + meta.id;
       const bytes = encodeKsvFile(recording, zCeiling, replayCompression);
-      const artifact = importReplay(bytes, '试玩示范-' + meta.config.trackId + '-' + meta.id.slice(0, 8) + '.ksv');
+      const artifact = importReplay(bytes, 'Trial Demo-' + meta.config.trackId + '-' + meta.id.slice(0, 8) + '.ksv');
       if (run.controls.exceedAttempts)
         atomicJson(file(replayDir(artifact.id), 'exceed-input.json'), humanExceedCues(run.controls.exceedAttempts));
       saved.referenceId = artifact.id;
@@ -262,7 +262,7 @@ export function createHumanDrives(resources) {
     if (route === '/api/drives' && method === 'POST') {
       const config = validateConfig({ trackId: input.trackId, vehicleId: input.vehicleId, laps: input.laps,
         maxEpisodeSeconds: 600 }, resources.tracks.filter(t => t.available).map(t => t.id));
-      if (onlineUser() && list().length >= 30) throw makeError('试玩录像已达账号上限', 429);
+      if (onlineUser() && list().length >= 30) throw makeError('Trial video reached account limit.', 429);
       const meta = { id: randomUUID(), config, inputVersion: currentInputVersion, ...(input.startBoosterWindow === true && { startBoosterWindow: true }), createdAt: new Date().toISOString(), status: 'recording' };
       const dir = file(root(), meta.id);
       atomicJson(metaFile(dir), meta);
@@ -271,7 +271,7 @@ export function createHumanDrives(resources) {
       return { meta, ticks: 0, run: s.snapshot(false) };
     }
     const match = /^\/api\/drives\/([a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12})(?:\/(input|finish|keys))?$/.exec(route);
-    if (!match) throw makeError('没有这个试玩地址', 404);
+    if (!match) throw makeError('No such trial address.', 404);
     const dir = file(root(), match[1]), action = match[2];
     async function execute() {
       const meta = readJson(metaFile(dir));
@@ -297,16 +297,16 @@ export function createHumanDrives(resources) {
           k.length >= 2 && k.length <= 256 && k.every(isMask));
         if (!Number.isSafeInteger(from) || from < 0 || !Array.isArray(keys) || keys.length > 32 ||
           !keys.length || keys.some(k => !isTick(k)))
-          throw makeError('无效的按键序列', 400);
+          throw makeError('Invalid keypress sequence.', 400);
         if (from > s.keys.length || keys.some((k, i) => from + i < s.keys.length && JSON.stringify(s.keys[from + i]) !== JSON.stringify(k)))
-          throw makeError('按键进度冲突，请重新打开这次试玩', 409);
+          throw makeError('Keypress progress conflict, please reopen this trial.', 409);
         const start = s.keys.length;
         try {
           for (const mask of keys.slice(start - from)) { if (s.env.done) break; s.tick(mask); }
           if (s.keys.length > start) appendFileSync(keyFile(dir), encodeTicks(s.keys.slice(start)));
         } catch (e) { cache.delete(dir); throw e; }
       } else if (!(method === 'GET' && !action) && !(method === 'POST' && action === 'finish')) {
-        throw makeError('没有这个试玩操作', 404);
+        throw makeError('No such trial operation.', 404);
       }
       if (s.env.done || action === 'finish') return { meta: save(dir, meta, s), ticks: s.keys.length };
       return { meta, ticks: s.keys.length, run: s.snapshot(false) };

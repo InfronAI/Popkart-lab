@@ -44,14 +44,14 @@ try {
       taskId: task.id, savedAt: new Date().toISOString(), signature: env.signature, config: c,
       progress: stats(), policy: await policy.serialize() });
   }
-  async function emit(status = 'running', message = '正在采集驾驶经验') {
+  async function emit(status = 'running', message = 'Collecting driving experience') {
     elapsedTick(); send({ type: 'progress', patch: { ...stats(), status, message,
       stepsPerSecond: steps / Math.max(trainedMs / 1000, 1), signature: env.signature },
       live: { ...env.replay(false), frames: env.frames.slice(-300), route: undefined } });
     lastEmit = Date.now(); await yieldLoop();
   }
   if (c.exceedFadeSteps && !checkpoint) {
-    await emit('running', '正在从示范路段采集释放样本，训练 EX 动作输出');
+    await emit('running', 'Collecting release samples from demonstration segments, training EX action output');
     exceedImitation = await initializeExceed(policy, c);
     await save();
   }
@@ -88,12 +88,12 @@ try {
         meanValue: rollout.reduce((s, r) => s + r.value, 0) / rollout.length, reward: rollout.reduce((s, r) => s + r.reward, 0) / rollout.length,
         bestMs, completionRate: evaluation?.completionRate ?? null, medianMs: evaluation?.medianMs ?? null });
       if (history.length > 2000) history = history.filter((_, i) => i % 2 === 0 || i > history.length - 500);
-      await save(); await emit('running', 'PPO 参数已更新，检查点已保存');
+      await save(); await emit('running', 'PPO parameters updated, checkpoint saved');
     }
     if (!command && (iteration % c.evaluationEvery === 0 || steps >= c.totalSteps)) {
       const results = [], evalEnv = await createRecordedEnvironment(c);
       let fastestReplay = null;
-      await emit('evaluating', `正在整场评估：共 ${c.evaluationEpisodes} 局`);
+      await emit('evaluating', `Evaluating entire race: Total ${c.evaluationEpisodes} races`);
       for (let n = 0; n < c.evaluationEpisodes && !command; n++) {
         const offset = c.evaluationEpisodes === 1 ? 0 : (n / (c.evaluationEpisodes - 1) - 0.5) * 0.8;
         let obs = evalEnv.reset(offset);
@@ -101,7 +101,7 @@ try {
           obs = evalEnv.drive(policy, obs, true, steps, iteration).transition.observation;
           if (evalEnv.steps % 32 === 0) await yieldLoop();
           if (Date.now() - lastEmit > 1000) {
-            elapsedTick(); send({ type: 'progress', patch: { ...stats(), status: 'evaluating', message: `整场评估 ${n + 1}/${c.evaluationEpisodes}` },
+            elapsedTick(); send({ type: 'progress', patch: { ...stats(), status: 'evaluating', message: `Full race evaluation ${n + 1}/${c.evaluationEpisodes}` },
               live: { ...evalEnv.replay(false), route: undefined, frames: evalEnv.frames.slice(-300) } }); lastEmit = Date.now();
           }
         }
@@ -119,7 +119,7 @@ try {
       }
       // Interrupted evaluation never updates the leaderboard from a partial batch.
       if (!command && results.length === c.evaluationEpisodes) {
-        evaluation = { ...summarizeEvaluation(results), atSteps: steps, episodes: results, startOffsets: '固定 -0.4m 至 +0.4m；确定性策略' };
+        evaluation = { ...summarizeEvaluation(results), atSteps: steps, episodes: results, startOffsets: 'Fixed -0.4m to +0.4m; deterministic policy' };
         const improved = fastestReplay && (bestMs === null || fastestReplay.result.timeMs < bestMs);
         if (improved) bestMs = fastestReplay.result.timeMs;
         Object.assign(history.at(-1), { bestMs, completionRate: evaluation.completionRate,
@@ -136,7 +136,7 @@ try {
   atomicJson(path.join(dir, 'live-replay.json'), recorded(env, 'training'));
   await save();
   const status = command === 'pause' ? 'paused' : command === 'stop' ? 'stopped' : 'completed';
-  send({ type: 'done', patch: { ...stats(), status, message: status === 'completed' ? '训练预算已完成' : '检查点已保存，可继续训练' } });
+  send({ type: 'done', patch: { ...stats(), status, message: status === 'completed' ? 'Training budget completed' : 'Checkpoint saved, can continue training' } });
 } catch (e) {
   send({ type: 'error', message: e.message });
 } finally {

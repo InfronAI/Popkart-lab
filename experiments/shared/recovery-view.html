@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en-US">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>城镇高速 · 纠偏回放</title>
+<title>Village Highway · Correction Replay</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f7f5;color:#1c292c;font:16px/1.55 Inter,"PingFang SC",sans-serif}
 main{max-width:1060px;margin:auto;padding:38px 24px}h1{font-size:clamp(26px,4vw,40px);line-height:1.2;margin:0}
@@ -21,14 +21,14 @@ input[type=range]{min-width:110px;flex:1;accent-color:#176e5e}output,dd{font-var
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
 <main>
-  <header><div><h1>城镇高速 · 纠偏回放</h1><p>同一模型、同一起点，两条走线按比赛时钟同步。</p></div>
-    <label class="toolbar">模型<select id="model"></select></label></header>
-  <section aria-label="受扰与正常驾驶对照">
-    <div class="legend"><span class="keys"><span class="key">正常驾驶</span><span class="key actual">受扰驾驶</span></span><span id="scenario"></span></div>
-    <canvas id="plot" aria-label="相同时间下的两车位置和行驶轨迹"></canvas>
-    <div class="controls"><button id="play">播放</button><input id="timeline" type="range" step="16" aria-label="比赛时间"><output id="clock"></output></div>
-    <dl class="metrics"><div><dt>驾驶阶段</dt><dd id="phase"></dd></div><div><dt>受扰 / 正常车速</dt><dd id="speed"></dd></div>
-      <div><dt>模型选择</dt><dd id="intended"></dd></div><div><dt>实际按键</dt><dd id="applied"></dd></div></dl>
+  <header><div><h1>Village Highway · Correction Replay</h1><p>Same model, same start point, two lines synchronized by race clock.</p></div>
+    <label class="toolbar">Model<select id="model"></select></label></header>
+  <section aria-label="Perturbed vs normal driving comparison">
+    <div class="legend"><span class="keys"><span class="key">normal driving</span><span class="key actual">perturbed driving</span></span><span id="scenario"></span></div>
+    <canvas id="plot" aria-label="Car positions and trajectories at the same time"></canvas>
+    <div class="controls"><button id="play">Play</button><input id="timeline" type="range" step="16" aria-label="RACE TIME"><output id="clock"></output></div>
+    <dl class="metrics"><div><dt>driving phase</dt><dd id="phase"></dd></div><div><dt>perturbed / normal speed</dt><dd id="speed"></dd></div>
+      <div><dt>model selection</dt><dd id="intended"></dd></div><div><dt>actual input</dt><dd id="applied"></dd></div></dl>
   </section>
   <p id="details"></p>
 </main>
@@ -58,7 +58,7 @@ function pause() {
   cancelAnimationFrame(animation);
   playing = false;
   last = null;
-  play.textContent = '播放';
+  play.textContent = 'Play';
 }
 
 function select() {
@@ -70,14 +70,14 @@ function select() {
   timeline.max = clip.to;
   const all = clip.nominal.concat(clip.disturbed), xs = all.map(p => p[1]), zs = all.map(p => p[2]);
   bounds = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
-  const direction = e.direction < 0 ? '左' : '右';
-  byId('scenario').textContent = '第一圈 ' + e.distance.toLocaleString() + ' 米 · 强制向' + direction + ' ' + (e.release - e.start) + ' ms';
-  const delay = e.deltaMs === null ? '未取得配对完赛用时' :
-    '本局比正常驾驶' + (e.deltaMs >= 0 ? '慢 ' : '快 ') + (Math.abs(e.deltaMs) / 1000).toFixed(3) + ' 秒';
-  const recovery = e.confirmed === null ? '本局未确认回到原走线与速度。' :
-    '交还控制后 ' + ((e.confirmed - e.release) / 1000).toFixed(3) + ' 秒确认恢复。';
-  byId('details').textContent = '起点偏移 ' + e.offset + ' 米。' + delay + '。' + recovery +
-    ' 恢复判定要求同进度位置差在 1.5 米内、车速差在 10 km/h 内，并持续 0.512 秒。';
+  const direction = e.direction < 0 ? 'Left' : 'Right';
+  byId('scenario').textContent = 'First lap ' + e.distance.toLocaleString() + ' meters · forced direction' + direction + ' ' + (e.release - e.start) + ' ms';
+  const delay = e.deltaMs === null ? 'Pairing completion time not obtained' :
+    'This race is slower than normal driving' + (e.deltaMs >= 0 ? 'slower ' : 'Fast ') + (Math.abs(e.deltaMs) / 1000).toFixed(3) + ' s';
+  const recovery = e.confirmed === null ? 'This race has not confirmed return to original line and speed.' :
+    'after control handover ' + ((e.confirmed - e.release) / 1000).toFixed(3) + ' seconds confirmed recovery.';
+  byId('details').textContent = 'Start offset ' + e.offset + ' m.' + delay + '.' + recovery +
+    ' Recovery judgment requires position difference within 1.5 meters, speed difference within 10 km/h, and sustained for 0.512 seconds.';
   render();
 }
 
@@ -127,7 +127,7 @@ function draw(nominal, disturbed) {
   ctx.font = '13px sans-serif';
   for (const hit of clip.event.contacts.filter(c => c.timeMs <= time)) {
     const [x, y] = xy([0, hit.x, hit.z]);
-    ctx.fillText('× 碰撞', x + 5, y - 6);
+    ctx.fillText('× collision', x + 5, y - 6);
   }
 }
 
@@ -137,10 +137,10 @@ function render() {
   const row = clip.samples.find(([start, end]) => start <= time && time < end);
   const override = e.inputs.find(p => row && p.timeMs === row[0]);
   const nominal = sample(clip.nominal, time), disturbed = sample(clip.disturbed, time);
-  let phase = '正常驾驶';
-  if (time >= e.start) phase = '强制转向';
-  if (time >= e.release) phase = '模型接管';
-  if (e.confirmed !== null && time >= e.confirmed) phase = '已恢复';
+  let phase = 'normal driving';
+  if (time >= e.start) phase = 'forced steering';
+  if (time >= e.release) phase = 'model takeover';
+  if (e.confirmed !== null && time >= e.confirmed) phase = 'recovered';
   byId('phase').textContent = phase;
   byId('applied').textContent = row ? clip.names[row[2]] : '—';
   byId('intended').textContent = override ? clip.names[override.predicted] : byId('applied').textContent;
@@ -164,7 +164,7 @@ play.onclick = () => {
   if (time >= clip.to) time = clip.from;
   playing = true;
   last = null;
-  play.textContent = '暂停';
+  play.textContent = 'PAUSE';
   animation = requestAnimationFrame(tick);
 };
 timeline.oninput = () => {

@@ -17,8 +17,8 @@ export function createRaceView(canvas, notify = () => {}, blurButton = null, { g
   const keyHud=document.createElement('div');
   keyHud.className='scene-key-hud'; keyHud.hidden=true; keyHud.setAttribute('role','img');
   const caption=document.createElement('span');
-  const labels=['↑','↓','←','→','Shift','Ctrl','空格 EX'];
-  const actions=['油门','刹车','左转','右转','漂移','氮气','EX 加速'];
+  const labels=['↑','↓','←','→','Shift','Ctrl','Space EX'];
+  const actions=['Throttle','Brake','Turn Left','Turn Right','Drift','Nitro','EX ACCELERATION'];
   const keys=labels.map((label,i)=>{const key=document.createElement('kbd');key.textContent=label;key.title=actions[i];return key;});
   keyHud.append(caption,...keys);
   let lastKeys;
@@ -26,14 +26,14 @@ export function createRaceView(canvas, notify = () => {}, blurButton = null, { g
     const manual=liveKeyMask?.();
     const mask=manual ?? keyMaskAt(run,time);
     const showEx=Boolean((mask&64)||run?.signature?.action==='kart-ex-15-v1'||Number.isFinite(run?.controls?.exceedThresholdPct));
-    const label=manual!=null?'当前按键':run?.controls?.source==='video-hud'?'估读按键':run?.controls?.samples?.length?'当前按键':'采样按键';
+    const label=manual!=null?'Current input':run?.controls?.source==='video-hud'?'Estimated Keypress':run?.controls?.samples?.length?'Current input':'Sampled Keypress';
     keyHud.hidden=!car || mask==null;
     if(keyHud.hidden)return;
     const signature=mask+'/'+showEx+'/'+label;
     if(signature===lastKeys)return;
     lastKeys=signature; caption.textContent=label;keys[6].hidden=!showEx;
     keys.forEach((key,i)=>key.classList.toggle('held',Boolean(mask&(1<<i))));
-    keyHud.setAttribute('aria-label',label+' · '+(actions.filter((_,i)=>mask&(1<<i)).join(' + ')||'全部松开'));
+    keyHud.setAttribute('aria-label',label+' · '+(actions.filter((_,i)=>mask&(1<<i)).join(' + ')||'Release all'));
   }
   canvas.after(graphics, instruments.layer, hud.layer, keyHud);
   let videoContext, videoOverlay;
@@ -64,7 +64,7 @@ export function createRaceView(canvas, notify = () => {}, blurButton = null, { g
     showBlur = localStorage.getItem('kart-boost-blur') === 'on';
     function updateBlurButton() {
       blurButton.setAttribute('aria-pressed', String(showBlur));
-      blurButton.textContent = '氮气动感模糊' + (showBlur ? '开' : '关');
+      blurButton.textContent = 'NITRO MOTION BLUR' + (showBlur ? 'On' : 'Off');
     }
     updateBlurButton();
     blurButton.onclick = () => {
@@ -200,7 +200,7 @@ export function createRaceView(canvas, notify = () => {}, blurButton = null, { g
             }
           })
           .catch(() => {
-            if (token === generation) notify('三维视图暂不可用，已显示赛道全图');
+            if (token === generation) notify('3D View Unavailable, Full Track View Shown');
           });
       }
     }

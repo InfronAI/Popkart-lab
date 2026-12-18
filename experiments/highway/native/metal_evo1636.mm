@@ -1,6 +1,6 @@
 /**
  * metal_evo1636.mm — 4,096-Thread Apple M1 Pro Metal GPU 8ms Macro-Evolution
- * & Crash-Walking WR01/WR03 Corner Transplant Engine for stock-1636 (光明骑士 迅).
+ * & Crash-Walking WR01/WR03 Corner Transplant Engine for stock-1636 (Light Knight Xun).
  *
  * ZERO 32ms quantization loss: operates directly on native 8ms edge streams!
  * Uses bit-exact (0.000000m) Metal GPU kernel `eval_window_batch` at ~10,000+ full races/s.

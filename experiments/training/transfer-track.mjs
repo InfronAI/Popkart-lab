@@ -12,12 +12,12 @@ import { countBoostActivations } from '../shared/cornering.mjs';
 import { evaluateModel } from '../evaluation/evaluate-model.mjs';
 
 const [file, trackId, ...extra] = process.argv.slice(2);
-if (!file || !trackId || extra.length) throw Error('用法：node bin/lab.mjs transfer-track <零引导模型.json> <目标赛道>');
+if (!file || !trackId || extra.length) throw Error('Usage: node bin/lab.mjs transfer-track <Zero Guidance Model.json> <Target Track>');
 const bytes = await readFile(file), model = JSON.parse(bytes);
 const sourceConfig = validateConfig(model.config);
-assert.equal(sourceConfig.guidance, 0, '跨赛道基线需要零引导模型');
-assert.equal(sourceConfig.referenceId, '', '绑定参考录像的策略使用了原赛道的路线观测');
-assert.notEqual(trackId, sourceConfig.trackId, '请选择另一条赛道');
+assert.equal(sourceConfig.guidance, 0, 'Cross-track baseline requires zero guidance model');
+assert.equal(sourceConfig.referenceId, '', 'Policy bound to reference replay used original track’s route observation');
+assert.notEqual(trackId, sourceConfig.trackId, 'Please select another track');
 const config = validateConfig({ ...sourceConfig, trackId });
 const source = await KartEnvironment.create(sourceConfig);
 assertCompatible(model, source.signature);
@@ -34,5 +34,5 @@ await mkdir(root, { recursive: true });
 const dir = await mkdtemp(path.join(root, 'transfer-' + trackId + '-'));
 atomicJson(path.join(dir, 'model.json'), { format: model.format, savedAt: new Date().toISOString(),
   signature: target.signature, config, policy, trackTransfer });
-console.log('原权重跨赛道评估', dir);
+console.log('Original Weight Cross-Track Evaluation', dir);
 await evaluateModel(dir, target, countBoostActivations(target.vehicle));

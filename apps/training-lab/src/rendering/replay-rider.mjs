@@ -8,7 +8,7 @@ export async function loadReplayRider(spec, reverse, url) {
   const files = new Map();
   function bytes(name) {
     if (!files.has(name)) files.set(name, fetch(url(name)).then(async response => {
-      if (!response.ok) throw Error('缺少原始车手资源 ' + name);
+      if (!response.ok) throw Error('Missing original driver resources. ' + name);
       return new Uint8Array(await response.arrayBuffer());
     }));
     return files.get(name);

@@ -1,35 +1,35 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+<html lang="en-US"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
 <title>KART AI LAB</title><link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"><script type="module" src="./bend-training.js"></script></head>
-<body class="study-page"><header><a class="brand" href="./"><img src="./favicon.svg" width="32" height="32" alt=""> KART AI LAB</a><a href="./#new-training">返回训练台</a></header>
-<main><h1>城镇高速 · 弯道技巧训练</h1><p>疾影按网页版试玩的 16 毫秒物理步执行按键。可练习急弯单漂、缓弯转向、连续起漂、Link 双喷、松键拖漂，以及终点前下坡的落地飘。</p>
-<form id="start-form" class="actions"><label>训练项目 <select id="exercise"><option value="bend-training">弯道与连续起漂</option><option value="link">首弯 Link 双喷</option><option value="drag">首弯拖漂</option><option value="landing">终点前落地飘</option></select></label><label id="drag-base-label" hidden>入弯模型 <select id="drag-base"></select></label><label id="seed-label">训练种子 <input id="seed" type="number" value="42" min="0" max="2147483647" required></label><button type="submit" id="start" class="button primary">开始对照训练</button><a class="button" href="./drive.html?track=village_R01&amp;vehicle=1587">试玩并录示范</a></form>
-<p id="status" role="status">正在读取实验记录…</p><div id="result" hidden>
-<div class="actions"><label>实验记录 <select id="history"></select></label><label>弯道 <select id="section"></select></label><label>评估时点 <select id="iteration"></select></label></div>
-<div id="bend-results"><h2>留出入口评估</h2><p id="provenance"></p>
-<div class="study-table"><table><thead><tr><th>策略</th><th>无碰撞通过</th><th>选择普通转向</th><th>单漂并小喷通过</th><th>通过用时中位数</th><th>比普通转向节省的中位数</th><th>中央入口</th></tr></thead><tbody id="overview"></tbody></table></div>
-<h2>同一入口的分段用时</h2><p>从入弯直道计时到弯后同一出口线，取首次过线的物理步。表中偏移为准备起步时的目标横移。展开单元格可查看策略决策、碰撞、小喷和出口速度。</p>
-<div class="study-table"><table><thead><tr><th>实际入口速度</th><th>目标偏移</th><th>普通转向</th><th>从零 PPO</th><th>示范预训练 + PPO</th></tr></thead><tbody id="entries"></tbody></table></div>
-<section id="repeat-results" hidden><h2>首弯连续起漂专项</h2>
-<p id="repeat-method"></p><p id="repeat-example" hidden><a class="button small" id="double-replay">回看一次无碰撞双小喷 ↗</a></p>
-<div class="study-table"><table><thead><tr><th>策略</th><th>无碰撞通过</th><th>通过且两次起漂</th><th>通过且两次小喷</th><th>比首漂对照节省</th><th>集气变化差</th><th>中央入口</th></tr></thead><tbody id="repeat-overview"></tbody></table></div>
-<details><summary>比较每个入口的起漂、用时与集气</summary>
-<p>同入口比较。集气变化按入库罐数加上气槽余量的变化折算，100 个百分点为一罐。汇总的时间和集气差取双方均通过的入口中位数。</p>
-<div class="study-table"><table><thead><tr><th>实际入口速度 / 目标偏移</th><th>首漂对照</th><th>技巧优先</th><th>用时优先</th></tr></thead><tbody id="repeat-entries"></tbody></table></div></details></section>
-<details><summary>训练过程与模型参数</summary><p id="protocol"></p><p>入弯时策略选择普通转向或起漂位置，到达起漂位置时再根据车态选择持键时长。两组共用路线跟踪和小喷补油逻辑。</p>
-<div class="study-table"><table><thead><tr><th>轮次</th><th>训练目标</th><th>从零组单漂小喷 / 训练局数</th><th>示范组单漂小喷 / 训练局数</th><th>从零组损失</th><th>示范组损失</th></tr></thead><tbody id="loss"></tbody></table></div>
-<a class="button small" id="artifact" download="first-bend-models.json">下载报告与两阶段权重</a></details></div>
-<section id="link-results" hidden><h2>首弯 Link 双喷</h2><p id="link-method"></p>
-<p>以右弯为例，第二次松开漂移键后先向左反打，再补两次油。每次小喷都要在补油时消耗物理引擎的小喷窗口。<a href="https://news.17173.com/z/popkart/content/2006-12-31/20061231153533879.shtml">端游指法参考</a> · <a id="link-origin">入弯模型</a></p>
-<div class="study-table"><table><thead><tr><th>策略</th><th>无碰撞通过</th><th>通过且双喷</th><th>通过且 Link 成功</th><th>成功双喷间隔中位数</th><th>比单漂节省</th><th>中央入口</th></tr></thead><tbody id="link-overview"></tbody></table></div>
-<h2>逐入口核对</h2><p>展开用时可查看第二次起漂、反打和引擎确认的小喷时刻。节省用时取双方均通过入口的配对中位数。</p>
-<div class="study-table"><table><thead><tr><th>入弯速度 / 偏移</th><th>原单漂</th><th>先补油再反打</th><th>Link 优先</th><th>用时优先</th></tr></thead><tbody id="link-rows"></tbody></table></div><a id="link-download" class="button small" download="link-policy.json">下载报告与模型</a></section>
-<section id="drag-results" hidden><h2>首弯松键拖漂</h2><p id="drag-method"></p><p><a id="drag-origin">查看入弯模型与训练录像</a></p>
-<div class="study-table"><table><thead><tr><th>策略</th><th>无碰撞通过</th><th>调整松键后转向</th><th>侧滑延长</th><th>集气变化差</th><th>比单漂节省</th><th>中央入口</th></tr></thead><tbody id="drag-overview"></tbody></table></div>
-<h2>九个留出入口</h2><p>侧滑从松开 Shift 起，每 16 毫秒检查一次。车轮接地、车辆向前且同向侧滑角达到 10° 时连续计时。汇总差值取双方均通过入口的中位数。</p>
-<div class="study-table"><table><thead><tr><th>入弯速度 / 偏移</th><th>原单漂</th><th>拖漂优先</th><th>集气优先</th><th>用时优先</th></tr></thead><tbody id="drag-rows"></tbody></table></div><a class="button small" id="drag-download" download="drag-policy.json">下载报告与模型</a></section>
-<section id="landing-results" hidden><h2>终点前第二个下坡 · 落地飘</h2><p id="landing-method"></p>
-<div class="study-table"><table><thead><tr><th>策略</th><th>无碰撞通过</th><th>通过且落地起漂</th><th>比普通转向节省的中位数</th><th>中央入口</th></tr></thead><tbody id="landing-overview"></tbody></table></div>
-<h2>同一坡顶入口的分段用时</h2><p>从车轮离地计时至右弯后过线。展开用时可查看按键时刻、接地漂移和出口速度。负值表示在着地前按键。</p>
-<div class="study-table"><table><thead><tr><th>离地速度 / 目标偏移</th><th>腾空时长（普通转向）</th><th>普通转向</th><th>空中预按</th><th>着地即按</th><th>学习策略</th></tr></thead><tbody id="landing-rows"></tbody></table></div>
-<a class="button small" id="landing-download" download="landing-policy.json">下载实测报告与模型</a></section></div></main></body></html>
+<body class="study-page"><header><a class="brand" href="./"><img src="./favicon.svg" width="32" height="32" alt=""> KART AI LAB</a><a href="./#new-training">Back to dashboard</a></header>
+<main><h1>Village Highway · Corner practice</h1><p>Shadow Xun executes inputs with 16ms physics step from web trial. Practice sharp turn drift, gentle turn steer, continuous drift initiation, Link double boost, release drift, and landing drift before finish line downhill.</p>
+<form id="start-form" class="actions"><label>Training Items <select id="exercise"><option value="bend-training">Corners and Continuous Drift Initiation</option><option value="link">First Corner Link Double Boost</option><option value="drag">First Corner Release Drift</option><option value="landing">Landing Drift Before Finish</option></select></label><label id="drag-base-label" hidden>Entry Model <select id="drag-base"></select></label><label id="seed-label">Training Seed <input id="seed" type="number" value="42" min="0" max="2147483647" required></label><button type="submit" id="start" class="button primary">Start Comparison Training</button><a class="button" href="./drive.html?track=village_R01&amp;vehicle=1587">Trial and Record Demo</a></form>
+<p id="status" role="status">Reading Experiment Log…</p><div id="result" hidden>
+<div class="actions"><label>Experiment Log <select id="history"></select></label><label>Corners <select id="section"></select></label><label>Evaluation Point <select id="iteration"></select></label></div>
+<div id="bend-results"><h2>Leave Entry/Exit for Evaluation</h2><p id="provenance"></p>
+<div class="study-table"><table><thead><tr><th>Strategy</th><th>Pass Without Collision</th><th>Select Normal Steering</th><th>Pass with Single Drift and Mini-Boost</th><th>Median Time to Pass</th><th>Median Savings Over Normal Steering</th><th>Center Entry</th></tr></thead><tbody id="overview"></tbody></table></div>
+<h2>Split Time for Same Entry</h2><p>From straight to corner entry, timed to same exit line after corner, first crossing physical frame. Offset in table is target lateral shift at start. Expand cells to view strategy decisions, collisions, mini-boosts, and exit speeds.</p>
+<div class="study-table"><table><thead><tr><th>Actual Entry Speed</th><th>Target Offset</th><th>Normal Steering</th><th>Zero-Shot PPO</th><th>Demo Pre-training + PPO</th></tr></thead><tbody id="entries"></tbody></table></div>
+<section id="repeat-results" hidden><h2>First Corner Continuous Drift Specialization</h2>
+<p id="repeat-method"></p><p id="repeat-example" hidden><a class="button small" id="double-replay">Replay Collision-Free Double Mini-Boost ↗</a></p>
+<div class="study-table"><table><thead><tr><th>Strategy</th><th>Pass Without Collision</th><th>Pass and Two Drift Initiations</th><th>Pass and Two Mini-Boosts</th><th>Savings Over First Drift Baseline</th><th>Nitro Gain Difference</th><th>Center Entry</th></tr></thead><tbody id="repeat-overview"></tbody></table></div>
+<details><summary>Compare Drift Initiation, Time, and Nitro Gain for Each Entry</summary>
+<p>Compare same entry. Nitro gain difference is converted from tank count plus remaining nitro bar, 100 percentage points equals one tank. Median time and nitro gain difference for summarized data are for entries both passed.</p>
+<div class="study-table"><table><thead><tr><th>Actual Entry Speed / Target Offset</th><th>First Drift Baseline</th><th>Technique Priority</th><th>Time Priority</th></tr></thead><tbody id="repeat-entries"></tbody></table></div></details></section>
+<details><summary>Training Process and Model Parameters</summary><p id="protocol"></p><p>At corner entry, select normal steering or drift initiation position. Upon reaching drift initiation position, select key hold duration based on car state. Both groups share route tracking and mini-boost refueling logic.</p>
+<div class="study-table"><table><thead><tr><th>Round</th><th>Training Objective</th><th>Zero-Shot Group Single Drift Mini-Boost / Training Games</th><th>Demo Group Single Drift Mini-Boost / Training Games</th><th>Zero-Shot Group Loss</th><th>Demo Group Loss</th></tr></thead><tbody id="loss"></tbody></table></div>
+<a class="button small" id="artifact" download="first-bend-models.json">Download Report and Two-Stage Weights</a></details></div>
+<section id="link-results" hidden><h2>First Corner Link Double Boost</h2><p id="link-method"></p>
+<p>Using right turn as example, after releasing drift key second time, counter-steer left, then refuel twice. Each mini-boost consumes the physics engine’s mini-boost window during refueling.<a href="https://news.17173.com/z/popkart/content/2006-12-31/20061231153533879.shtml">PC Controls Reference</a> · <a id="link-origin">Entry Model</a></p>
+<div class="study-table"><table><thead><tr><th>Strategy</th><th>Pass Without Collision</th><th>Pass and Double Boost</th><th>Pass and Link Success</th><th>Median Double Boost Interval</th><th>Savings Over Single Drift</th><th>Center Entry</th></tr></thead><tbody id="link-overview"></tbody></table></div>
+<h2>Verify Per Entry</h2><p>Expand time to view second drift initiation, counter-steer, and engine confirmation mini-boost moments. Savings are median for paired entries both passed.</p>
+<div class="study-table"><table><thead><tr><th>Entry Speed / Offset</th><th>Stock Single Drift</th><th>Refuel then Counter-Steer</th><th>Link Priority</th><th>Time Priority</th></tr></thead><tbody id="link-rows"></tbody></table></div><a id="link-download" class="button small" download="link-policy.json">Download Report and Model</a></section>
+<section id="drag-results" hidden><h2>First Corner Release Drift</h2><p id="drag-method"></p><p><a id="drag-origin">View Entry Model and Training Replay</a></p>
+<div class="study-table"><table><thead><tr><th>Strategy</th><th>Pass Without Collision</th><th>Adjust Post-Release Steering</th><th>Slide Extension</th><th>Nitro Gain Difference</th><th>Savings Over Single Drift</th><th>Center Entry</th></tr></thead><tbody id="drag-overview"></tbody></table></div>
+<h2>Nine Leave Entry/Exit Points</h2><p>Slide starts on Shift release, checked every 16 ms. Timed continuously when wheels grounded, vehicle moving forward, and same-direction slide angle reaches 10°. Median of common entry points for difference.</p>
+<div class="study-table"><table><thead><tr><th>Entry Speed / Offset</th><th>Stock Single Drift</th><th>Drift priority</th><th>Nitro charge priority</th><th>Time Priority</th></tr></thead><tbody id="drag-rows"></tbody></table></div><a class="button small" id="drag-download" download="drag-policy.json">Download Report and Model</a></section>
+<section id="landing-results" hidden><h2>Second downhill before finish · Landing drift</h2><p id="landing-method"></p>
+<div class="study-table"><table><thead><tr><th>Strategy</th><th>Pass Without Collision</th><th>Entry and landing drift initiation</th><th>Median Savings Over Normal Steering</th><th>Center Entry</th></tr></thead><tbody id="landing-overview"></tbody></table></div>
+<h2>Split time for same uphill entry</h2><p>Timed from wheel lift to crossing line after right turn. Expansion time shows button press, grounded drift, and exit speed. Negative values indicate button press before landing.</p>
+<div class="study-table"><table><thead><tr><th>Air speed / Target offset</th><th>Air time (normal steer)</th><th>Normal Steering</th><th>Air pre-press</th><th>Press on landing</th><th>Learning strategy</th></tr></thead><tbody id="landing-rows"></tbody></table></div>
+<a class="button small" id="landing-download" download="landing-policy.json">Download test reports and models</a></section></div></main></body></html>

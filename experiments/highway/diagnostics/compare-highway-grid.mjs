@@ -8,9 +8,9 @@ import { raceHighway, corners } from '../core/highway-driving.mjs';
 
 const [dir, ...args] = process.argv.slice(2);
 const seed = args[0] === '--seed' ? args[1] : undefined;
-if (args[0] === '--seed') assert.ok(seed, '请指定抽样种子');
+if (args[0] === '--seed') assert.ok(seed, 'Please specify sampling seed');
 const files = seed ? args.slice(2) : args;
-assert.ok(files.length >= 2, '请提供输出目录及至少两个冻结组合');
+assert.ok(files.length >= 2, 'Please provide output directory and at least two frozen combinations');
 const groups = {
   regression: [0.54, -0.26, 1.89, -0.133, 1.037, 0.87],
   fresh: seed

@@ -24,17 +24,17 @@ export function refBodyYaw([, , , , w, x, y, z]) {
 export const PHYSICS_PROFILES = {
   stock: {
     name: 'stock',
-    description: '1587 裸车原生物理（与 simulator.mjs 默认一致）',
+    description: '1587 stock physics (simulator.mjs defaults)',
     patch: () => ({}),
   },
   pet800: {
     name: 'pet800',
-    description: '1587 + 官方飞宠 +800 起步推力（KSV equ11/equ12 候选，4755.56）',
+    description: '1587 + official pet +800 start thrust (KSV equ11/equ12 candidate, 4755.56)',
     patch: () => ({ startForwardAccelSpeed: 4755.5556640625 }),
   },
   pet800Garage: {
     name: 'pet800Garage',
-    description: '1587 + 官方飞宠 +800 + 满级迅部件与厂改/技能（极速/脱出力配装）',
+    description: '1587 + official pet +800 + max level Xun parts & factory mods/skills (speed/escape build)',
     patch: () => {
       const { spec } = bundledVehicleSpecCatalog().lookup(rider.kart, 7);
       const build = {
@@ -45,7 +45,7 @@ export const PHYSICS_PROFILES = {
         progression: { kind: 'xun', level: 5, skills: [{ id: 3, points: 5 }, { id: 7, points: 5 }, { id: 8, points: 5 }] },
         factory: { active: true, abilities: [703, 903, 103] },
       };
-      const tuned = finalizeGarageSpec(tuneGarageSpec(spec, 9, build, 7), '国服', 7);
+      const tuned = finalizeGarageSpec(tuneGarageSpec(spec, 9, build, 7), 'CN Server', 7);
       return {
         forwardAccel: tuned.forwardAccel,
         dragFactor: tuned.dragFactor,
@@ -59,12 +59,12 @@ export const PHYSICS_PROFILES = {
   },
   fitted: {
     name: 'fitted',
-    description: '1587 起步推力拟合诊断值（5340.0，用于分离起步物理差与控制差）',
+    description: '1587 start thrust fit diagnosis value (5340.0, for separating start physics diff & control diff)',
     patch: () => ({ startForwardAccelSpeed: 5340.0 }),
   },
   fittedGarage: {
     name: 'fittedGarage',
-    description: '1587 起步拟合 5340 + 满级迅部件与厂改/技能（物理上限诊断）',
+    description: '1587 start fit 5340 + max level Xun parts & factory mods/skills (physics limit diagnosis)',
     patch: () => ({ ...PHYSICS_PROFILES.pet800Garage.patch(), startForwardAccelSpeed: 5340.0 }),
   },
 };

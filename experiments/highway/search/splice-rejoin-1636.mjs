@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 10-Core Surgical Sector Graft, Exact-State Rejoin & Direct Full-Race Optimizer for stock-1636 光明骑士 迅.
+ * 10-Core Surgical Sector Graft, Exact-State Rejoin & Direct Full-Race Optimizer for stock-1636 Light Knight Xun.
  *
  * Directly banks real full-race exactFinishMs gains by:
  *  1. Grafting pure-grip (drift-deleted) & All-11-WR / cross-lap mirror macro lines into [sA -> sB].
@@ -210,7 +210,7 @@ async function saveChampion(outPrefix, vehicleId, ticks, exactMs, seedExactMs, m
   })));
   fs.writeFileSync(`${outPrefix}.ksv`, verified.exportKsvBuffer({ playerName: `AI-1636-${sum.finishMs}` }));
   fs.writeFileSync(`${outPrefix}.json`, JSON.stringify({
-    rank: 0, vehicleId, vehicleName: '光明骑士 迅', physicsProfile: `stock-${vehicleId}`, source: 'splice-rejoin-1636',
+    rank: 0, vehicleId, vehicleName: 'Light Knight Xun', physicsProfile: `stock-${vehicleId}`, source: 'splice-rejoin-1636',
     summary: {
       ...sum,
       exactFinishMs: +exactMs.toFixed(3),

@@ -8,7 +8,7 @@ export async function replayDrift(definition, asset) {
     if (!name) return [];
     return [{ virtualPath: path, bytes: async () => {
       const response = await fetch(asset(name));
-      if (!response.ok) throw Error('缺少漂移纹理 ' + path);
+      if (!response.ok) throw Error('Missing drift texture. ' + path);
       return new Uint8Array(await response.arrayBuffer());
     } }];
   } };

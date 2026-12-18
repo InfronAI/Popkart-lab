@@ -6,25 +6,25 @@ import { linkControl } from '../../../apps/training-lab/src/link-training.mjs';
 // Distance along the closed village_R01 centreline in metres. Tight linked bends
 // have separate entries so a late exit can affect the next entry in the same race.
 export const corners = [
-  [0, 290, '起点直道与首个右弯'],
-  [405, 646, '左回头弯'],
-  [730, 805, '右回头弯'],
-  [980, 1140, '坡后左弯'],
-  [1205, 1280, '坡后右弯'],
-  [1400, 1560, '上桥右弯'],
-  [1725, 1800, '桥头左折'],
-  [1815, 1830, '桥头右折'],
-  [1950, 2250, '长坡右折'],
-  [2290, 2390, '桥面小右弯'],
-  [2400, 2530, '下桥长右弯'],
-  [2620, 2710, '高架右折'],
-  [2750, 2830, '高架左弯'],
-  [2875, 2920, '环弯入口'],
-  [2990, 3050, '环弯出口'],
-  [3155, 3200, '下坡前左回头'],
-  [3300, 3570, '落地右弯'],
-  [3600, 3660, '终点前右折'],
-  [3675, 3700, '终点前左折'],
+  [0, 290, 'Start straight and first right turn'],
+  [405, 646, 'Left hairpin'],
+  [730, 805, 'Right hairpin'],
+  [980, 1140, 'Post-slope left turn'],
+  [1205, 1280, 'Post-slope right turn'],
+  [1400, 1560, 'On-bridge right turn'],
+  [1725, 1800, 'Bridgehead left kink'],
+  [1815, 1830, 'Bridgehead right kink'],
+  [1950, 2250, 'Long slope right kink'],
+  [2290, 2390, 'On-bridge slight right turn'],
+  [2400, 2530, 'Off-bridge long right turn'],
+  [2620, 2710, 'Overpass right kink'],
+  [2750, 2830, 'Overpass left turn'],
+  [2875, 2920, 'Ring entrance'],
+  [2990, 3050, 'Ring exit'],
+  [3155, 3200, 'Pre-descent left hairpin'],
+  [3300, 3570, 'Landing right turn'],
+  [3600, 3660, 'Pre-finish right kink'],
+  [3675, 3700, 'Pre-finish left kink'],
 ].map(([start, apex, name]) => ({ start, apex, name }));
 export const baseSetup = {
   look: 0.5,
@@ -89,7 +89,7 @@ const mirror = (mask) => (mask & ~12) | ((mask & 4) << 1) | ((mask & 8) >> 1);
 
 export async function raceHighway(plan, offset, record = false) {
   if (![corners.length, 2 * corners.length].includes(plan.length))
-    throw Error('跑法须覆盖一圈或两圈的全部弯段');
+    throw Error('Run must cover all corner sections for one or two laps');
   const drive = await createKeyboardDrive(config, {
     inputVersion: 5,
     startBoosterWindow: true,

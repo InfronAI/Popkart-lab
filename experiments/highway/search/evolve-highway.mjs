@@ -14,7 +14,7 @@ import { raceHighway, corners } from '../core/highway-driving.mjs';
 const directory = path.resolve(process.argv[2] ?? 'results/highway-evolution/live');
 const rounds = process.argv[3] === 'continuous' ? Infinity : Number(process.argv[3] ?? 1);
 if (rounds !== Infinity && (!Number.isSafeInteger(rounds) || rounds <= 0))
-  throw Error('轮数应为正整数或 continuous');
+  throw Error('Rounds must be positive integer or continuous');
 // Keep one writer per experiment, including across abrupt worker exits.
 runUnderLock(directory, 'search.lock', 'KART_HIGHWAY_LOCK_DIRECTORY');
 const file = path.join(directory, 'search.json');
@@ -44,7 +44,7 @@ function brief(row) {
 const state = existsSync(file)
   ? JSON.parse(readFileSync(file, 'utf8'))
   : { version, generation: 0, evaluations: 0, elites: [], history: [], training, holdout, corners };
-if (state.fitness && state.fitness !== fitness) throw Error('评分协议与检查点不符，请使用独立实验目录');
+if (state.fitness && state.fitness !== fitness) throw Error('Scoring protocol mismatch with checkpoint, use independent experiment directory');
 state.fitness = fitness;
 if (!state.generation && inheritance) {
   const previous = JSON.parse(readFileSync(inheritance, 'utf8'));
@@ -55,7 +55,7 @@ if (!state.generation && inheritance) {
 }
 if (state.version !== version) {
   const upgrades = JSON.parse(readFileSync(new URL('./highway-checkpoint-upgrades.json', import.meta.url)));
-  if (upgrades[state.version] !== version) throw Error('评估实现有改动，请使用新的实验目录');
+  if (upgrades[state.version] !== version) throw Error('Evaluation implementation changed, use new experiment directory');
   // Verify the saved candidates on every selection grid before resuming under the new controller.
   for (const elite of state.elites) {
     assert.equal(id(elite.plan), elite.id);
@@ -154,31 +154,31 @@ async function generation() {
   const checks = state.validation.rows;
   const clock = (ms) => (ms / 1000).toFixed(3);
   const rows = checks.map(
-    (r) => '| ' + r.offset + ' | ' + (r.completed ? clock(r.timeMs) : '未完赛') + ' | ' + r.collisions + ' |',
+    (r) => '| ' + r.offset + ' | ' + (r.completed ? clock(r.timeMs) : 'Not finished') + ' | ' + r.collisions + ' |',
   );
   const progress = [
-    '# 城镇高速持续搜索',
+    '# Village Highway Continuous Search',
     '',
-    '检查点 ' + number + '，本实验累计实跑 ' + state.evaluations + ' 场。更新时间 ' + state.updatedAt + '。',
+    'Checkpoint ' + number + ', this experiment accumulated actual runs ' + state.evaluations + ' races. Update Time ' + state.updatedAt + '.',
     '',
-    '当前入选跑法 `' +
+    'Current Selected Run `' +
       best.id +
-      '`，首次入选于第 ' +
+      '`, first selected in Gen ' +
       state.validation.generation +
-      ' 代。中央起点两圈 ' +
+      ' Center Start Two Laps ' +
       clock(best.sample.timeMs) +
-      ' 秒，碰撞 ' +
+      ' sec, Collisions ' +
       best.sample.collisions +
-      ' 次。',
+      ' times.',
     '',
-    '| 常规复验起点（米） | 两圈用时（秒） | 碰撞 |',
+    '| Regular Re-test Start (m) | Two-Lap Time (sec) | Collisions |',
     '|---:|---:|---:|',
     ...rows,
     '',
-    '每圈 19 个弯段独立搜索。按两圈实际成绩选模，常规复验只用于报告。[完整参数和逐弯记录](search.json)',
+    '19 corner segments per lap searched independently. Select model by two-lap actual performance, regular re-test only for reporting. [Full Parameters and Per-Corner Record](search.json)',
     '',
   ];
-  const destination = path.join(directory, '进度.md');
+  const destination = path.join(directory, 'progress.md');
   const temporary = destination + '.tmp';
   writeFileSync(temporary, progress.join('\n'));
   renameSync(temporary, destination);
@@ -186,9 +186,9 @@ async function generation() {
     number,
     state.evaluations,
     best.id,
-    '开发',
+    'Development',
     best.rows.map((r) => r.timeMs).join('/'),
-    '复验',
+    'Verification',
     state.validation.rows.map((r) => r.timeMs).join('/'),
   );
 }

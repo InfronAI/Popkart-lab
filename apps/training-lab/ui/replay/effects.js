@@ -8,14 +8,14 @@ const boostKinds = { 1: 'start', 2: 'drift', 3: 'nitro', 4: 'team', 5: 'nitro', 
   19: 'play' };
 const nitroKinds = new Set(['nitro', 'team', 'dual']);
 export const effectLabels = {
-  nitro: '氮气喷射',
-  team: '团队氮气',
-  dual: '双重加速',
-  drift: '漂移小喷',
-  start: '起步加速',
-  play: '加速喷射',
-  pad: '加速带',
-  jump: '跳台加速',
+  nitro: 'Nitro Boost',
+  team: 'Team Nitro',
+  dual: 'Dual Acceleration',
+  drift: 'Drift Mini-Boost',
+  start: 'Start Boost',
+  play: 'Boost Injection',
+  pad: 'Boost Pad',
+  jump: 'Jump Boost',
 };
 // Use the recorded physics state at the matched tick, even when a spent can
 // is already gone from inventory and its spray is still running.
@@ -24,10 +24,10 @@ export function modelNitroLabel(run, time) {
   const state = run.boosterStates?.[atTime(run.boosterStates, time)]?.[1];
   const kind = boostKinds[state];
   const readings = [];
-  if (Number.isInteger(stock) && stock >= 0) readings.push(stock + ' 罐');
-  if (nitroKinds.has(kind)) readings.push(effectLabels[kind]);
-  else if (state === 0 || kind) readings.push('未喷氮');
-  return readings.length ? '模型 ' + readings.join('，') : '';
+  if (Number.isInteger(stock) && stock >= 0) readings.push(stock + (stock === 1 ? ' can' : ' cans'));
+  if (nitroKinds.has(kind)) readings.push(kind === 'dual' ? 'double boost' : effectLabels[kind].toLowerCase());
+  else if (state === 0 || kind) readings.push('no nitro boost');
+  return readings.length ? 'Model ' + readings.join(', ') : '';
 }
 
 export const effectPreviewTime = ([start, end]) => start + Math.min(350, Math.max(0, end - start - 1), Math.round((end - start) / 2));
@@ -183,15 +183,15 @@ function nitroFeedbackEvents(run) {
   const events = [];
   if (run.stockEvents?.uses) {
     for (const [time, before, after] of run.stockEvents.uses) {
-      const label = after < before ? '已用氮气 · ' + before + ' → ' + after + ' 罐'
-        : before === 0 ? '空罐 · 漂移可集气' : '已按 Ctrl · 库存未变';
+      const label = after < before ? 'Nitro used · ' + before + ' → ' + after + (after === 1 ? ' can.' : ' cans.')
+        : before === 0 ? 'Empty can · Drift can charge nitro.' : 'Ctrl Pressed · Stock Unchanged';
       events.push([time, label]);
     }
   } else if (run.controls?.source === 'video-hud' && run.videoCues?.nitro) {
     for (const press of videoNitroUses(run)) {
-      events.push([press.start, '原片 Ctrl 亮起']);
+      events.push([press.start, 'Original Ctrl lights up.']);
       if (press.spent !== null)
-        events.push([press.resolved, press.spent ? '原片已扣罐' : '原片 Ctrl 亮起 · 未见扣罐']);
+        events.push([press.resolved, press.spent ? 'Original nitro consumed.' : 'Original Ctrl lights up · Nitro not consumed.']);
     }
   } else if (run.stockEvents?.releases && run.controls?.commands) {
     // Saved keyboard runs from before per-command inventory was recorded.
@@ -199,16 +199,16 @@ function nitroFeedbackEvents(run) {
     for (const command of run.controls.commands) {
       if (command.kind !== 'use-item-or-booster') continue;
       const end = command.timeMs + 16;
-      events.push([end, releases.has(end) ? '已用氮气' : '已按 Ctrl · 此步未扣罐']);
+      events.push([end, releases.has(end) ? 'Nitro used.' : 'Ctrl pressed · Nitro not consumed this step.']);
     }
   }
   if (run.stockEvents?.gains?.length) {
     const labels = new Map(events);
     for (const end of run.stockEvents.gains) {
       const row = run.nitroInventory?.[atTime(run.nitroInventory, end)];
-      const stock = row?.[0] === end ? ' · 库存 ' + row[1] + ' 罐' : '';
+      const stock = row?.[0] === end ? ' · ' + row[1] + (row[1] === 1 ? ' can' : ' cans') + ' in stock.' : '';
       const use = labels.get(end);
-      labels.set(end, (use ? use + '；' : '') + '氮气入库' + stock);
+      labels.set(end, (use ? use.slice(0, -1) + ', ' : '') + 'Nitro stored' + stock);
     }
     return [...labels].sort((a, b) => a[0] - b[0]);
   }
@@ -224,24 +224,24 @@ export function humanDriveReview(run) {
     add('drift',d.timeMs,driftRequestLabel(d),d.timeMs);
   }
   const ranges=driveEffectRanges(run);
-  for (const [start,end] of ranges.drifts) add('drift',start,'进入漂移 · 持续 '+((end-start)/1000).toFixed(3)+' 秒');
-  for (const [t,open] of run.shortBoostWindow ?? []) if (open) add('short',t,'小喷窗口开启');
-  const effects=[['short',ranges.shortBoosts,'小喷生效'],['nitro',ranges.nitro,'氮气喷射'],['ex',ranges.exceed,'EX 加速生效']];
+  for (const [start,end] of ranges.drifts) add('drift',start,'Enter Drift · Sustained '+((end-start)/1000).toFixed(3)+' s');
+  for (const [t,open] of run.shortBoostWindow ?? []) if (open) add('short',t,'Mini-Boost Window Open');
+  const effects=[['short',ranges.shortBoosts,'Mini-Boost Active'],['nitro',ranges.nitro,'Nitro Boost'],['ex',ranges.exceed,'EX Acceleration Active']];
   for (const [type,spans,label] of effects) for (const [start,end] of spans)
-    add(type,start,label+' · 持续 '+((end-start)/1000).toFixed(3)+' 秒');
+    add(type,start,label+' · Sustained '+((end-start)/1000).toFixed(3)+' s');
   for (const [time,label] of nitroFeedbackEvents(run)) add('nitro',time,label);
   for (const e of run.controls.exceedAttempts ?? []) {
-    const outcome={activated:'EX 已触发','already-active':'EX 正在加速','low-gauge':'EX 能量未达门槛',unsupported:'车型未启用 EX'}[e.outcome];
-    const charge=Number.isFinite(e.chargePct)?' · 按下时 '+e.chargePct.toFixed(1)+'%':'';
-    add('ex',e.timeMs,(outcome ?? 'EX 请求')+charge,e.timeMs);
+    const outcome={activated:'EX Triggered','already-active':'EX Accelerating','low-gauge':'EX Energy Below Threshold',unsupported:'Car Model No EX'}[e.outcome];
+    const charge=Number.isFinite(e.chargePct)?' · On Press '+e.chargePct.toFixed(1)+'%':'';
+    add('ex',e.timeMs,(outcome ?? 'EX Request')+charge,e.timeMs);
   }
   return events.sort((a,b)=>a.time-b.time);
 }
 
 export function driftRequestLabel(attempt) {
-  const turn = attempt.direction > 0 ? '左漂' : attempt.direction < 0 ? '右漂' : '起漂';
-  const outcome = attempt.outcome === 'cooldown' ? '未触发，冷却余 '+Number(attempt.cooldownMs.toFixed(1))+' ms'
-    : attempt.outcome === 'pending-contact' ? '已请求，待接地' : attempt.outcome === 'grip' ? '抓地模式' : '请求已接受';
+  const turn = attempt.direction > 0 ? 'Left drift' : attempt.direction < 0 ? 'Right drift' : 'Drift initiation';
+  const outcome = attempt.outcome === 'cooldown' ? 'Not Triggered, Cooldown Remaining '+Number(attempt.cooldownMs.toFixed(1))+' ms'
+    : attempt.outcome === 'pending-contact' ? 'Requested, Awaiting Ground' : attempt.outcome === 'grip' ? 'Grip Mode' : 'Request Accepted';
   return turn+' · '+outcome;
 }
 
@@ -253,10 +253,10 @@ export function nitroFeedbackAt(run, time) {
 }
 
 export function effectCaption(car) {
-  if (car?.effect === 'drift') return [effectLabels.drift, car.exceedStartMs != null && 'EX 加速'].filter(Boolean).join(' · ');
-  const window = car?.dualStage?.kind === 'ready' ? '双重加速准备窗口' +
-    (Number.isFinite(car.dualRemainingMs) ? '（余 ' + car.dualRemainingMs + ' ms）' : '') : '';
-  return [car?.drifting ? '漂移' : '', effectLabels[car?.effect], car?.exceedStartMs != null && 'EX 加速', window].filter(Boolean).join(' · ');
+  if (car?.effect === 'drift') return [effectLabels.drift, car.exceedStartMs != null && 'EX ACCELERATION'].filter(Boolean).join(' · ');
+  const window = car?.dualStage?.kind === 'ready' ? 'Dual Boost Ready Window' +
+    (Number.isFinite(car.dualRemainingMs) ? '(Remaining ' + car.dualRemainingMs + ' ms)' : '') : '';
+  return [car?.drifting ? 'Drift' : '', effectLabels[car?.effect], car?.exceedStartMs != null && 'EX ACCELERATION', window].filter(Boolean).join(' · ');
 }
 function replayBoosterStates(run) {
   if (run.controls?.source === 'video-hud' && run.videoCues?.nitro) {

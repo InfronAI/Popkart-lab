@@ -14,7 +14,7 @@ const { createLabServer } = await import('../src/server.mjs');
 const { DEFAULT_CONFIG } = await import('../src/config.mjs');
 const { referenceAverage, restoreReferenceHistory } = await import('../src/reference-evaluation.mjs');
 
-test('示范偏差按有效样本加权，历史日志须与每轮完整评估吻合', t => {
+test('Demonstration bias weighted by valid samples, historical logs must align with each full evaluation round', t => {
   const folder = mkdtempSync(path.join(tmpdir(), 'kart-reference-'));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   const config = { referenceId: 'demo', evaluationEpisodes: 2 };
@@ -44,7 +44,7 @@ test('示范偏差按有效样本加权，历史日志须与每轮完整评估�
   }
 });
 
-test('本地 HTTP 服务、密钥、模型调用与训练生命周期端到端验证', { timeout: Number(process.env.KART_AI_TEST_TIMEOUT_MS || 30000) * 4 }, async t => {
+test('Local HTTP service, keys, model calls, and training lifecycle end-to-end validation', { timeout: Number(process.env.KART_AI_TEST_TIMEOUT_MS || 30000) * 4 }, async t => {
   let app = await createLabServer();
   await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${app.server.address().port}`;
@@ -61,7 +61,7 @@ test('本地 HTTP 服务、密钥、模型调用与训练生命周期端到端�
       if (predicate(data)) return data;
       await delay(80);
     }
-    throw new Error('等待训练任务超时');
+    throw new Error('Training task timeout');
   }
   let observed = null;
   const mock = http.createServer(async (req, res) => {
@@ -69,11 +69,11 @@ test('本地 HTTP 服务、密钥、模型调用与训练生命周期端到端�
     observed = { path: req.url, auth: req.headers.authorization, body: JSON.parse(raw) };
     res.setHeader('Content-Type', 'application/json');
     if (observed.body.model === 'invalid-key') { res.writeHead(401); res.end(JSON.stringify({ error: req.headers.authorization })); }
-    else res.end(JSON.stringify({ choices: [{ message: { content: '连接成功。建议先检查完成率。' } }], usage: { total_tokens: 12 } }));
+    else res.end(JSON.stringify({ choices: [{ message: { content: 'Connection successful. Recommend checking completion rate first.' } }], usage: { total_tokens: 12 } }));
   });
   await new Promise(resolve => mock.listen(0, '127.0.0.1', resolve));
   t.after(async () => { await app.shutdown(); await new Promise(resolve => mock.close(resolve)); rmSync(dir, { recursive: true, force: true }); });
-  await t.test('访问已归档的实验只返回赛道，不恢复旧实验或权重', async () => {
+  await t.test('Accessing archived experiments only returns tracks, does not restore old experiments or weights', async () => {
     const folder = path.join(dir, 'archives', 'village_R01-20261205', 'old-run');
     mkdirSync(folder, { recursive: true });
     writeFileSync(path.join(folder, 'task.json'), JSON.stringify({ id: 'old-run', config: { trackId: 'village_R01' } }));
@@ -83,7 +83,7 @@ test('本地 HTTP 服务、密钥、模型调用与训练生命周期端到端�
     assert.equal((await request('/api/state?task=absent')).data.archivedTrackId, null);
     assert.equal((await request('/api/tasks/old-run/model')).status, 404);
   });
-  await t.test('密钥不回传、配置权限和跨站防护', async () => {
+  await t.test('Key not returned, permission configuration, and cross-site protection', async () => {
     const key = 'test-key-never-return-to-browser';
     const settings = await request('/api/settings', { baseUrl: `http://127.0.0.1:${mock.address().port}/v1`, model: 'test-model', apiKey: key });
     assert.equal(settings.status, 200); assert.equal(settings.data.hasKey, true);
@@ -99,9 +99,9 @@ test('本地 HTTP 服务、密钥、模型调用与训练生命周期端到端�
     assert.equal((await request('/.env')).status, 404);
     assert.equal((await request('/api/settings', { baseUrl: 'http://example.com', apiKey: 'x' })).status, 400);
   });
-  await t.test('兼容模型接口、错误脱敏和清除密钥', async () => {
+  await t.test('Compatible model interface, error sanitization, and key clearing', async () => {
     const result = await request('/api/settings/test', {});
-    assert.equal(result.status, 200); assert.match(result.data.content, /连接成功/);
+    assert.equal(result.status, 200); assert.match(result.data.content, /Connection successful/);
     assert.equal(observed.path, '/v1/chat/completions'); assert.equal(observed.auth, 'Bearer test-key-never-return-to-browser');
     await request('/api/settings', { model: 'invalid-key' });
     const error = await request('/api/settings/test', {});
@@ -111,7 +111,7 @@ test('本地 HTTP 服务、密钥、模型调用与训练生命周期端到端�
   let paused, completed;
   const config = { ...DEFAULT_CONFIG, totalSteps: 100000, rolloutSteps: 64, epochs: 1,
     evaluationEvery: 50, evaluationEpisodes: 1, maxEpisodeSeconds: 10 };
-  await t.test('创建、暂停、恢复、停止时保存真实检查点', async () => {
+  await t.test('Save real checkpoints during creation, pause, resume, and stop', async () => {
     const before = (await request('/api/state')).data.tasks.map(t => t.id);
     const preview = await request('/api/tasks/preview', { config });
     assert.equal(preview.status, 200);
@@ -170,7 +170,7 @@ test('本地 HTTP 服务、密钥、模型调用与训练生命周期端到端�
     assert.deepEqual(paused.firstDecision, initial);
     assert.ok(paused.steps > steps); assert.equal(paused.hasModel, true);
   });
-  await t.test('继承模型、完整预算、失败评估与回放导出', async () => {
+  await t.test('Inherit model, full budget, failed evaluations, and replay export', async () => {
     const child = { name: 'child', parentId: paused.id, config: { ...config, totalSteps: 128, evaluationEvery: 1 } };
     const preview = await request('/api/tasks/preview', child);
     assert.equal(preview.status, 200);
@@ -250,18 +250,19 @@ test('本地 HTTP 服务、密钥、模型调用与训练生命周期端到端�
     assert.equal(log.at(-1).steps, learned.evaluation.episodes[0].steps);
     assert.equal((await request('/api/tasks', { config: { ...config, referenceId: metadata.id, referencePlayer: 7 } })).status, 400);
     assert.equal((await request('/api/tasks', { config: { ...config, trackId: 'factory_R01' } })).status, 400);
-    const advice = await request(`/api/tasks/${created.id}/coach`, { question: '检查完成率' }); assert.equal(advice.status, 200);
+    const advice = await request(`/api/tasks/${created.id}/coach`, { question: 'Check completion rate' }); assert.equal(advice.status, 200);
+    assert.match(observed.body.messages.find(m => m.role === 'system').content, /Respond in English/);
     assert.ok(JSON.stringify(observed.body.messages).includes('evaluation'));
     assert.ok(!JSON.stringify(observed.body.messages).includes('test-key-never-return'));
     model.data.imitation = { teacher: 'grip', trainingLabels: 1200 };
     const imported = await request('/api/models/import', { checkpoint: model.data });
     assert.equal(imported.status, 201); assert.equal(imported.data.status, 'paused'); assert.equal(imported.data.bestMs, null);
     assert.equal(imported.data.initialPolicy, 'imported');
-    assert.match(imported.data.importedTraining, /抓地过弯.*1,200/);
+    assert.match(imported.data.importedTraining, /Grip cornering.*1,200/);
     model.data.signature.rules = 'wrong';
     assert.equal((await request('/api/models/import', { checkpoint: model.data })).status, 400);
   });
-  await t.test('旧记录明确拒绝按键导出；模型试跑生成新记录，权重与训练计数不变', async () => {
+  await t.test('Old records explicitly reject key export; model trial runs generate new records, weights and training count unchanged', async () => {
     const replayFile = path.join(dir, 'tasks', completed.id, 'latest-replay.json');
     const { camera, air, blurTransitions, boosterStates, ...old } = JSON.parse(readFileSync(replayFile));
     const cameraUrl = `/api/tasks/${completed.id}/replay?camera=1`;
@@ -281,7 +282,7 @@ test('本地 HTTP 服务、密钥、模型调用与训练生命周期端到端�
     const modelBytes = readFileSync(modelFile);
     assert.equal((await request(`/api/tasks/${completed.id}/evaluate`, { kind: 'best' })).status, 404);
     assert.equal((await request(`/api/tasks/${completed.id}/evaluate`, {})).status, 200);
-    assert.equal((await request(`/api/tasks/${completed.id}/evaluate`, {})).status, 400, '不能并发覆盖同一任务的结果');
+    assert.equal((await request(`/api/tasks/${completed.id}/evaluate`, {})).status, 400, 'Cannot concurrently overwrite the same task’s results');
     const after = await waitTask(completed.id, task => task.status === 'completed' && task.lastRun);
     assert.equal(after.steps, completed.steps); assert.equal(after.iteration, completed.iteration);
     assert.equal(after.bestMs, completed.bestMs); assert.deepEqual(readFileSync(modelFile), modelBytes);
@@ -292,7 +293,7 @@ test('本地 HTTP 服务、密钥、模型调用与训练生命周期端到端�
     assert.equal(actions.data.operations.length, after.lastRun.result.steps);
     assert.equal(actions.data.operations.at(-1).endMs, after.lastRun.result.timeMs);
   });
-  await t.test('起漂时序实验必须选择对应的起步、油门和 Shift 变体', async () => {
+  await t.test('Drift initiation sequence experiments must select corresponding start, throttle, and Shift variants', async () => {
     const id = 'ab12'.repeat(6), replay = path.join(dir, 'replays', id);
     mkdirSync(replay, { recursive: true });
     const route = '/api/replays/' + id + '/physics';
@@ -308,7 +309,7 @@ test('本地 HTTP 服务、密钥、模型调用与训练生命周期端到端�
       assert.equal((await request(route + query)).data.file, file);
     }
   });
-  await t.test('现成示范视频仅在文件存在时提供，可下载并按字节范围播放', async () => {
+  await t.test('Ready-made demonstration videos only provided when files exist, downloadable and playable by byte range', async () => {
     const id = 'abcd'.repeat(6), replay = path.join(dir, 'replays', id);
     mkdirSync(replay, { recursive: true });
     writeFileSync(path.join(replay, 'visual.json'), JSON.stringify({ result: { timeMs: 100 } }));
@@ -335,7 +336,7 @@ test('本地 HTTP 服务、密钥、模型调用与训练生命周期端到端�
     assert.equal(response.headers.get('Content-Range'), 'bytes 1-2/4');
     assert.deepEqual([...new Uint8Array(await response.arrayBuffer())], [1, 2]);
   });
-  await t.test('重启恢复任务与模型；密钥可独立清除', async () => {
+  await t.test('Restart to restore tasks and models; keys can be cleared independently', async () => {
     await request('/api/settings', { clearKey: true }); assert.equal((await request('/api/settings')).data.hasKey, false);
     await app.shutdown();
     app = await createLabServer(); await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));

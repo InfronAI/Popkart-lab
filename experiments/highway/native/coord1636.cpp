@@ -1,6 +1,6 @@
 /**
  * coord1636.cpp — Full-Race Checkpointed 10-Core C++20 Coordinate Descent + Multi-Edge Optimizer
- * for stock-1636 (光明骑士 迅) on village_R01 (2 laps, 8ms native ticks).
+ * for stock-1636 (Light Knight Xun) on village_R01 (2 laps, 8ms native ticks).
  *
  * Precomputes KartState checkpoints for EVERY tick t=0..N-1 (~4.5 MB in L3 cache).
  * Every candidate evaluation starts at ckpt[minMutTick] -> zero wasted prefix simulation!

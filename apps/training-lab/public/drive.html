@@ -1,124 +1,124 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en-US">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="dark"><title>KART AI LAB</title>
   <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48 64x64">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml" sizes="any">
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180"><link rel="stylesheet" href="./style.css?v=20261212e"><link rel="stylesheet" href="./drive.css?v=20261212e">
-  <script type="module" src="./drive.js?v=20261212e"></script>
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180"><link rel="stylesheet" href="./style.css?v=20261218en"><link rel="stylesheet" href="./drive.css?v=20261218en">
+  <script type="module" src="./drive.js?v=20261218en"></script>
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="./"><img class="brand-icon" src="./favicon.svg" width="42" height="42" alt=""><span>KART<span class="brand-light"> AI LAB</span></span></a><a class="button subtle" href="./#race-monitor">返回训练台 ↗</a></header>
+  <header class="topbar"><a class="brand" href="./"><img class="brand-icon" src="./favicon.svg" width="42" height="42" alt=""><span>KART<span class="brand-light"> AI LAB</span></span></a><a class="button subtle" href="./#race-monitor">Drive and record</a></header>
   <main class="drive-shell">
-    <div class="drive-title"><h1>试玩并录像</h1><p>亲自跑一段，保存轨迹和按键作为驾驶示范。</p></div>
+    <div class="drive-title"><h1>Drive and record a demo</h1><p>Select track</p></div>
     <section class="drive-layout">
       <div class="drive-main panel">
-        <div class="drive-head"><strong id="track-name">选择赛道</strong><div id="cue-jumps" hidden><button id="play-opening" class="button small" type="button" hidden>播放开局连喷</button><button id="jump-drift" class="button small">播放下一段漂移</button><button id="jump-short" class="button small" hidden>播放下一次小喷</button><button id="jump-stock" class="button small">下一次入库</button><button id="jump-nitro" class="button small">播放下一次放氮</button><button id="loop-cue" class="button small" type="button" aria-pressed="false" hidden>循环片段</button><button id="rear-detail" class="button small" type="button" aria-controls="drive-views" aria-pressed="false" hidden>车尾特写 2×</button><button id="compare" class="button small" aria-controls="source-stage" aria-pressed="false">原片对照</button></div><span id="status" role="status">准备中</span></div>
+        <div class="drive-head"><strong id="track-name">Play initial chain boost</strong><div id="cue-jumps" hidden><button id="play-opening" class="button small" type="button" hidden>Play next drift</button><button id="jump-drift" class="button small">Play next mini-boost</button><button id="jump-short" class="button small" hidden>Next corner entry</button><button id="jump-stock" class="button small">Play next nitro release</button><button id="jump-nitro" class="button small">Loop segment</button><button id="loop-cue" class="button small" type="button" aria-pressed="false" hidden>Loop Segment</button><button id="rear-detail" class="button small" type="button" aria-controls="drive-views" aria-pressed="false" hidden>REAR VIEW 2×</button><button id="compare" class="button small" aria-controls="source-stage" aria-pressed="false">ORIGINAL VS</button></div><span id="status" role="status">PREPARING</span></div>
         <div id="replay-view-tools" hidden>
-          <label>三维画面 <select id="replay-view"><option value="video">按原片重建</option><option value="physics">物理复跑 · 普通起步</option><option id="start-window-option" value="physics-start" hidden>物理复跑 · 起步喷射判定</option><option id="throttle-option" value="physics-tap" hidden>物理实验 · 首次小喷补按油门</option><option id="shift-option" value="physics-shift" hidden>物理实验 · 补按油门并提前起漂</option><option id="two-short-option" value="physics-two-short" hidden>物理实验 · 开局两次小喷</option><option id="transform-option" value="physics-transform" hidden>同键对照 · 车身变形反馈</option><option id="model-option" value="physics-model" hidden>同键对照 · 车型物理参数</option><option id="exit-option" value="physics-exit" hidden>变形反馈 · 首次收漂提前一步</option></select></label>
+          <label>3D VIEW <select id="replay-view"><option value="video">REBUILD FROM ORIGINAL</option><option value="physics">PHYSICS REPLAY · NORMAL START</option><option id="start-window-option" value="physics-start" hidden>PHYSICS REPLAY · START BOOST JUDGE</option><option id="throttle-option" value="physics-tap" hidden>PHYSICS EXPERIMENT · FIRST MINI-BOOST THROTTLE RE-PRESS</option><option id="shift-option" value="physics-shift" hidden>PHYSICS EXPERIMENT · THROTTLE RE-PRESS AND EARLY DRIFT</option><option id="two-short-option" value="physics-two-short" hidden>PHYSICS EXPERIMENT · TWO MINI-BOOSTS AT START</option><option id="transform-option" value="physics-transform" hidden>KEY COMPARISON · BODY DEFORMATION FEEDBACK</option><option id="model-option" value="physics-model" hidden>KEY COMPARISON · CAR MODEL PHYSICS PARAMETERS</option><option id="exit-option" value="physics-exit" hidden>DEFORMATION FEEDBACK · FIRST DRIFT RELEASE ONE STEP EARLY</option></select></label>
           <div id="physics-readout" hidden><span id="source-values"></span><span id="baseline-speed" hidden></span><span id="physics-values"></span></div>
         </div>
         <div id="drive-views">
           <div>
-            <span class="view-caption" id="sim-caption" hidden>三维重建</span>
-            <div class="drive-stage"><canvas id="road" aria-label="试玩赛道和车辆"></canvas>
+            <span class="view-caption" id="sim-caption" hidden>3D RECONSTRUCTION</span>
+            <div class="drive-stage"><canvas id="road" aria-label="TEST TRACK AND CAR"></canvas>
               <div class="drive-hud" hidden><strong><b id="speed">0</b> <small>km/h</small></strong><span id="lap"></span><span id="time"></span><span id="effect" hidden></span><span id="ex-feedback" role="status" hidden></span><span id="drift-rejected" hidden></span><span id="short-window" hidden></span><span id="nitro-use" hidden></span><span id="steer-priority" hidden></span></div>
             </div>
           </div>
-          <div id="source-stage" hidden><span class="view-caption">原声实录</span><div class="source-viewport"><video id="original" playsinline muted preload="metadata" aria-label="原声实录"></video></div></div>
+          <div id="source-stage" hidden><span class="view-caption">ORIGINAL AUDIO RECORDING</span><div class="source-viewport"><video id="original" playsinline muted preload="metadata" aria-label="ORIGINAL AUDIO RECORDING"></video></div></div>
         </div>
         <div id="touch-drive-pad" hidden>
-          <div class="touch-group" role="group" aria-label="转向和漂移">
-            <button data-bit="4">← 左转</button><button data-bit="8">右转 →</button>
-            <button data-bit="20">左漂</button><button data-bit="24">右漂</button>
+          <div class="touch-group" role="group" aria-label="STEERING AND DRIFT">
+            <button data-bit="4">← Left steer</button><button data-bit="8">RIGHT TURN →</button>
+            <button data-bit="20">LEFT DRIFT</button><button data-bit="24">RIGHT DRIFT</button>
           </div>
-          <div class="touch-group pedals" role="group" aria-label="踏板和加速">
-            <button data-bit="1">油门</button><button data-bit="32">氮气<span class="stock-ready" hidden></span></button><button data-bit="2">刹车</button><button data-bit="64" hidden>EX 加速<span class="ex-ready" hidden> · 就绪</span></button>
+          <div class="touch-group pedals" role="group" aria-label="PEDAL AND ACCELERATION">
+            <button data-bit="1">Throttle</button><button data-bit="32">Nitro<span class="stock-ready" hidden></span></button><button data-bit="2">Brake</button><button data-bit="64" hidden>EX ACCELERATION<span class="ex-ready" hidden> · READY</span></button>
           </div>
-          <small>按住油门滑向加速键，可持续给油。</small>
+          <small>HOLD ACCELERATOR AND SLIDE TO ACCELERATE KEY, SUSTAINED THROTTLE.</small>
         </div>
-        <div class="drive-controls"><button id="start" class="button primary" disabled>开始试玩并录像</button><button id="pause" class="button" hidden>暂停</button><button id="finish" class="button primary" hidden>结束并保存</button><button id="boost-blur" type="button" class="button small" aria-pressed="false" hidden>氮气动感模糊</button><button id="sound" class="button">开启声音</button><label id="export-sound-label" hidden>导出音轨 <select id="export-sound"><option value="game">游戏声音</option><option value="silent">静音</option></select></label><button id="video" class="button" hidden>导出视频</button><button id="export-clip" class="button" type="button" hidden>导出片段</button><a id="download-video" class="button" hidden download>下载视频 ↓</a></div>
+        <div class="drive-controls"><button id="start" class="button primary" disabled>Drive and record</button><button id="pause" class="button" hidden>PAUSE</button><button id="finish" class="button primary" hidden>END AND SAVE</button><button id="boost-blur" type="button" class="button small" aria-pressed="false" hidden>NITRO MOTION BLUR</button><button id="sound" class="button">Enable sound</button><label id="export-sound-label" hidden>EXPORT AUDIO TRACK <select id="export-sound"><option value="game">GAME SOUND</option><option value="silent">MUTE</option></select></label><button id="video" class="button" hidden>EXPORT VIDEO</button><button id="export-clip" class="button" type="button" hidden>EXPORT CLIP</button><a id="download-video" class="button" hidden download>DOWNLOAD VIDEO ↓</a></div>
         <details id="physics-comparison" hidden>
-          <summary>与原片的量化对比</summary>
-          <dl><dt>首秒车速平均绝对误差</dt><dd id="start-speed-error"></dd>
-            <dt>全段可比帧车速平均绝对误差</dt><dd id="speed-error"></dd>
-            <dt>库存相同的采样帧</dt><dd id="stock-agreement"></dd>
-            <dt>同一按键的扣罐分歧</dt><dd id="use-differences"></dd></dl>
-          <button id="jump-difference" class="button small" type="button">定位下一次扣罐分歧</button> <span id="difference-note"></span>
+          <summary>QUANTITATIVE COMPARISON WITH ORIGINAL</summary>
+          <dl><dt>FIRST SECOND CAR SPEED AVERAGE ABSOLUTE ERROR</dt><dd id="start-speed-error"></dd>
+            <dt>ALL SEGMENT COMPARABLE FRAME CAR SPEED AVERAGE ABSOLUTE ERROR</dt><dd id="speed-error"></dd>
+            <dt>SAMPLED FRAMES WITH SAME STOCK</dt><dd id="stock-agreement"></dd>
+            <dt>CAN-PULL DIVERGENCE FOR SAME KEY</dt><dd id="use-differences"></dd></dl>
+          <button id="jump-difference" class="button small" type="button">LOCATE NEXT CAN-PULL DIVERGENCE</button> <span id="difference-note"></span>
           <button id="jump-impact" type="button" class="button small" hidden></button>
           <section id="bend-review" hidden>
-            <h3>首弯走线</h3>
-            <div class="bend-legend"><span>原片标定</span><span>物理复跑</span></div>
-            <canvas id="bend-plot" aria-label="首弯俯视走线，两点表示同一时刻的车位"></canvas>
-            <label for="bend-frame">比赛时间 <output id="bend-time" for="bend-frame"></output></label>
+            <h3>FIRST TURN LINE</h3>
+            <div class="bend-legend"><span>ORIGINAL MARKING</span><span>PHYSICS REPLAY</span></div>
+            <canvas id="bend-plot" aria-label="FIRST TURN TOP-DOWN LINE, TWO POINTS INDICATE CAR POSITION AT THE SAME MOMENT"></canvas>
+            <label for="bend-frame">RACE TIME <output id="bend-time" for="bend-frame"></output></label>
             <input id="bend-frame" type="range" min="0" step="1" value="0">
             <p id="bend-distances"></p>
             <p id="bend-motion" hidden></p>
           </section>
           <div id="drift-review" hidden>
             <span id="last-drift-request"></span>
-            <button id="jump-drift-cooldown" class="button small" type="button">定位下一次冷却中的起漂请求</button>
+            <button id="jump-drift-cooldown" class="button small" type="button">LOCATE NEXT DRIFT REQUEST DURING COOLDOWN</button>
           </div>
           <section id="charge-review" hidden aria-labelledby="charge-heading">
-            <h3 id="charge-heading">开局集气过程</h3>
+            <h3 id="charge-heading">START CHARGE PROCESS</h3>
             <div id="shift-review" hidden><p id="shift-times"></p><div class="actions">
-              <button id="jump-shift-input" type="button" class="button small">定位提前起漂</button>
-              <button id="jump-shift-difference" type="button" class="button small" hidden>定位起漂判定</button>
-              <button id="jump-shift-short" type="button" class="button small" hidden>核对原片第二次小喷</button>
-              <button id="jump-shift-gain" type="button" class="button small">定位实验首次入库</button>
-              <button id="jump-shift-use" type="button" class="button small">定位实验首次放氮</button>
+              <button id="jump-shift-input" type="button" class="button small">LOCATE EARLY DRIFT</button>
+              <button id="jump-shift-difference" type="button" class="button small" hidden>LOCATE DRIFT JUDGMENT</button>
+              <button id="jump-shift-short" type="button" class="button small" hidden>CHECK ORIGINAL SECOND MINI-BOOST</button>
+              <button id="jump-shift-gain" type="button" class="button small">LOCATE EXPERIMENT FIRST PIT-IN</button>
+              <button id="jump-shift-use" type="button" class="button small">LOCATE EXPERIMENT FIRST NITRO RELEASE</button>
             </div></div>
             <table id="exit-state" hidden>
               <caption></caption>
-              <thead><tr><th scope="col">车身状态</th><th scope="col">原时序</th><th scope="col">提前收漂</th></tr></thead>
+              <thead><tr><th scope="col">BODY STATUS</th><th scope="col">ORIGINAL TIMING</th><th scope="col">EARLY DRIFT RELEASE</th></tr></thead>
               <tbody></tbody>
             </table>
             <div class="charge-readouts"><span id="charge-source"></span><span id="charge-physical"></span><span id="charge-tap" hidden></span></div>
-            <canvas id="charge-plot" aria-label="开局集气对照曲线"></canvas>
-            <label for="charge-frame">定位原片帧 <output id="charge-time" for="charge-frame"></output></label>
+            <canvas id="charge-plot" aria-label="START CHARGE COMPARISON CURVE"></canvas>
+            <label for="charge-frame">LOCATE ORIGINAL FRAME <output id="charge-time" for="charge-frame"></output></label>
             <input type="range" id="charge-frame" min="0" step="1" value="0">
-            <button id="jump-source-gain" class="button small" type="button">定位原片首次入库</button>
+            <button id="jump-source-gain" class="button small" type="button">LOCATE ORIGINAL FIRST PIT-IN</button>
           </section>
         </details>
-        <p id="physics-note" hidden>物理复跑从中央起点静止出发，<span id="start-rule"></span>每 16 毫秒执行一次原片亮键。<strong id="throttle-note" hidden></strong>30 帧/秒的画面可能漏掉短按，倒计时阶段的起步输入未知。下方色带标记复跑中的漂移与喷射，打开「原片对照」可并排核对两组事件。</p>
-        <p id="reference-note" hidden><span id="line-note">走线按中心线估算。</span><span id="paint-note" hidden>红色车漆按原片配色估算。</span><span id="alignment-note" hidden>开局直道的车身朝向按原片车轮位置估算。</span>漂移区间参考 Shift 与转向，氮气释放参考 Ctrl 亮框与库存变化。<span id="dual-audio-note" hidden>双重加速的准备和点火按原片音效定位。</span><span id="charge-note" hidden>表显集气按原片彩条宽度估读，保留入库后的回落动画。</span> <a id="source-video">观看原声实录 ↗</a>　<a id="demo-video" hidden download>下载带按键示范 MP4 ↓</a>　<a id="learn-reference" hidden>用标定走线训练 ↗</a>　<a id="download-reference" hidden download>下载车道标定 KSV ↓</a></p>
+        <p id="physics-note" hidden>PHYSICS REPLAY STARTS FROM CENTER STATIC START,<span id="start-rule"></span>ORIGINAL KEY PRESSES ARE EXECUTED EVERY 16 MILLISECONDS.<strong id="throttle-note" hidden></strong>30 FPS MAY MISS SHORT PRESSES, START INPUT DURING COUNTDOWN IS UNKNOWN. COLOR BANDS BELOW MARK DRIFT AND BOOST IN REPLAY, OPEN ”ORIGINAL VS” FOR SIDE-BY-SIDE COMPARISON OF BOTH SETS OF EVENTS.</p>
+        <p id="reference-note" hidden><span id="line-note">LINE ESTIMATED BY CENTERLINE.</span><span id="paint-note" hidden>RED PAINT ESTIMATED BY ORIGINAL COLOR SCHEME.</span><span id="alignment-note" hidden>CAR ORIENTATION ON START STRAIGHT ESTIMATED BY ORIGINAL WHEEL POSITION.</span>DRIFTING SECTIONS REFERENCE SHIFT AND STEERING, NITRO RELEASE REFERENCES CTRL HIGHLIGHT AND STOCK CHANGE.<span id="dual-audio-note" hidden>PREPARATION AND IGNITION OF DUAL ACCELERATION LOCATED BY ORIGINAL SOUND EFFECTS.</span><span id="charge-note" hidden>DISPLAYED CHARGE ESTIMATED BY ORIGINAL BAR WIDTH, RETAIN REBOUND ANIMATION AFTER PIT-IN.</span> <a id="source-video">WATCH ORIGINAL AUDIO RECORDING ↗</a>  <a id="demo-video" hidden download>DOWNLOAD WITH KEY DEMO MP4 ↓</a>  <a id="learn-reference" hidden>TRAIN WITH MARKED LINE ↗</a>  <a id="download-reference" hidden download>DOWNLOAD LANE MARKING KSV ↓</a></p>
         <div id="timeline" hidden>
           <div id="effect-tracks" hidden></div>
-          <input id="seek" type="range" aria-label="示范回放进度" min="0" max="0" value="0" step="1">
+          <input id="seek" type="range" aria-label="DEMO REPLAY PROGRESS" min="0" max="0" value="0" step="1">
           <div id="review-tools">
-            <label id="section-review" hidden>路段对照 <select id="review-section"><option value="">选择路段</option></select></label>
-            <label>播放速度 <select id="replay-rate"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option></select></label>
-            <button id="prev-frame" class="button small">上一帧</button><button id="next-frame" class="button small">下一帧</button>
+            <label id="section-review" hidden>SECTION COMPARISON <select id="review-section"><option value="">SELECT SECTION</option></select></label>
+            <label>Playback Speed <select id="replay-rate"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option></select></label>
+            <button id="prev-frame" class="button small">Previous Frame</button><button id="next-frame" class="button small">Next Frame</button>
             <span id="frame-count"></span>
           </div>
         </div>
-        <div class="drive-keys" aria-label="驾驶按键">
-          <button data-bit="1">↑ <small>油门</small></button><button data-bit="2">↓ <small>刹车 / 倒车</small></button><button data-bit="4">← <small>左转</small></button><button data-bit="8">→ <small>右转</small></button><button data-bit="16">Shift <small>漂移集气</small></button><button data-bit="32">Ctrl <small>释放氮气<span class="stock-ready" hidden></span></small></button>
-          <button data-bit="64" hidden title="空格或 X">空格 / X <small>EX 加速<span class="ex-ready" hidden> · 就绪</span></small></button>
+        <div class="drive-keys" aria-label="Driving Input">
+          <button data-bit="1">↑ <small>Throttle</small></button><button data-bit="2">↓ <small>Brake / Reverse</small></button><button data-bit="4">← <small>Turn Left</small></button><button data-bit="8">→ <small>Turn Right</small></button><button data-bit="16">Shift <small>Drift Charge</small></button><button data-bit="32">Ctrl <small>Release Nitro<span class="stock-ready" hidden></span></small></button>
+          <button data-bit="64" hidden title="Space or X">Space / X <small>EX ACCELERATION<span class="ex-ready" hidden> · READY</span></small></button>
         </div><div id="message" role="status"></div>
       </div>
       <aside class="drive-side">
-        <section id="corner-policy" class="panel" hidden><h2>弯道策略决策</h2>
+        <section id="corner-policy" class="panel" hidden><h2>Cornering Strategy Decision</h2>
           <p id="corner-choice"></p><p id="corner-observation"></p>
           <div id="corner-jumps" class="actions"></div>
-          <a id="corner-report" href="./bend-training.html">返回本次训练报告 ↗</a>
+          <a id="corner-report" href="./bend-training.html">Return to This Training Report ↗</a>
         </section>
         <section class="panel" id="personal-review" hidden>
-          <h2>本次驾驶复盘</h2>
+          <h2>This Drive Replay</h2>
           <p id="personal-summary"></p>
           <div id="personal-events" hidden>
-            <label>操作类型<select id="personal-type"></select></label>
-            <label>发生时刻<select id="personal-event"></select></label>
+            <label>Action Type<select id="personal-type"></select></label>
+            <label>Timestamp<select id="personal-event"></select></label>
             <p id="personal-input"></p>
-            <div class="actions"><button id="personal-keyframe" class="button small" type="button">定位输入</button><button id="personal-jump" class="button small" type="button">定位该帧</button>
-              <button id="personal-clip" class="button small" type="button">回看前后各 1 秒</button></div>
+            <div class="actions"><button id="personal-keyframe" class="button small" type="button">Position Input</button><button id="personal-jump" class="button small" type="button">Locate This Frame</button>
+              <button id="personal-clip" class="button small" type="button">Rewind 1 Second Before and After</button></div>
           </div>
           <p id="personal-training"></p>
-          <a class="button small" id="personal-learn" hidden>用这段示范新建训练 ↗</a>
+          <a class="button small" id="personal-learn" hidden>Train with this demo ↗</a>
         </section>
-        <section class="panel"><h2>试玩设置</h2><label>起步方式<select id="launch"><option value="normal">普通起步</option><option value="window">油门发车（起步喷射）</option></select></label><label>赛道<select id="track"></select></label><label>车型<select id="vehicle"></select></label><label>圈数<select id="laps"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label></section>
-        <section class="panel"><h2>我的示范</h2><p id="empty">还没有保存的示范。</p><div id="history"></div></section>
+        <section class="panel"><h2>Playtest Settings</h2><label>Start Method<select id="launch"><option value="normal">Normal Start</option><option value="window">Throttle Launch (Start Boost)</option></select></label><label>Track<select id="track"></select></label><label>Car Model<select id="vehicle"></select></label><label>Laps<select id="laps"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label></section>
+        <section class="panel"><h2>My Demos</h2><p id="empty">No saved demos yet.</p><div id="history"></div></section>
       </aside>
     </section>
   </main>

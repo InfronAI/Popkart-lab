@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 train_cl_rl1636.py — Multi-GPU 0-ULP Vectorized Closed-Loop Policy Optimizer (BC + Long-Horizon PPO)
-for stock-1636 (光明骑士 迅) on village_R01 (2 laps = 7,543.081m).
+for stock-1636 (Light Knight Xun) on village_R01 (2 laps = 7,543.081m).
 
 Couples directly to `libsim1636_vecenv.so` via zero-copy CUDA device pointers (`tensor.data_ptr()`).
 Automatically extracts and 0-ULP CPU-verifies any full-race (startOffset=0) closed-loop rollout

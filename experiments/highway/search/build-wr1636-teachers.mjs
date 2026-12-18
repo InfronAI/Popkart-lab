@@ -34,7 +34,7 @@ async function main() {
   const manifest = {
     generatedAt: new Date().toISOString(),
     vehicleId: WR1636_VEHICLE_ID,
-    vehicleName: '光明骑士 迅',
+    vehicleName: 'Light Knight Xun',
     trackId: 'village_R01',
     physicsProfile: 'stock-1636',
     tickMs: WR1636_TICK_MS,
@@ -81,7 +81,7 @@ async function main() {
       sourceSnapshot: `experiments/highway/references/world-records/${i}/${snapFile}`,
       sourceKsv: ksvFile ? `experiments/highway/references/world-records/${i}/${ksvFile}` : null,
       vehicleId: WR1636_VEHICLE_ID,
-      vehicleName: '光明骑士 迅',
+      vehicleName: 'Light Knight Xun',
       trackId: 'village_R01',
       physicsProfile: 'stock-1636',
       tickMs: WR1636_TICK_MS,
@@ -101,7 +101,7 @@ async function main() {
     if (saveFullReplay) {
       const replayJson = sStruct.buildWebReplayJson({
         id,
-        label: `1636 世界纪录黄金教师 #${i} (${formatTime(sum.finishMs)})`,
+        label: `1636 World Record Golden Teacher #.${i} (${formatTime(sum.finishMs)})`,
         kind: 'wr1636-golden',
         sourceSnapshot: record.sourceSnapshot,
         parityEndPosDiffM: +endPosDiffM.toFixed(6),

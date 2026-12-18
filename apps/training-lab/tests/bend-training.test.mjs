@@ -19,7 +19,7 @@ const line = [
   [370, -814],
 ];
 
-test('同入口复跑一次右漂并小喷，真人示范须逐步复现原轨迹才可用于预训练', async (t) => {
+test('Replay once with right drift and mini-boost from the same entry point, human demonstration must reproduce original trajectory step-by-step to be used for pre-training', async (t) => {
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const entry = { speed: 178, offset: 0 },
     fixed = (actions) => (phase) => ({ action: actions[phase] });
@@ -51,7 +51,7 @@ test('同入口复跑一次右漂并小喷，真人示范须逐步复现原轨�
   assert.deepEqual(await humanLabels(line), []);
 });
 
-test('缓弯和首弯使用不同的道路前视量，同一缓弯入口的转向和漂移共享准备轨迹', async () => {
+test('Use different lookahead distances for gentle and initial corners, steering and drift for the same gentle corner entry share preparation trajectory', async () => {
   const entry = { section: 'gentle', speed: 178, offset: -2 };
   const fixed = (actions) => (phase) => ({ action: actions[phase] });
   const normal = await runCorner(line, entry, fixed([0]));
@@ -63,7 +63,7 @@ test('缓弯和首弯使用不同的道路前视量，同一缓弯入口的转�
   assert.ok(normal.decisions[0].obs[6] < sharp.decisions[0].obs[6]);
 });
 
-test('首漂松键时车态一致，冷却中的再次按键不计入有效连续起漂', async () => {
+test('Consistent car state when releasing drift at the start of a corner, re-pressing during cooldown does not count as valid consecutive drift initiation', async () => {
   const { repeatOutcome } = await import('../src/repeat-training.mjs');
   const run = (waitMs) =>
     runCorner(
@@ -86,7 +86,7 @@ test('首漂松键时车态一致，冷却中的再次按键不计入有效连�
   assert.equal(repeatOutcome({ ...double, boosts: [1000] }).doubleBoost, false);
 });
 
-test('落地飘从同一离地车态复跑，空中按键等待接地，着地即按直接生效', async () => {
+test('Landing drift replays from the same airborne car state, press button in air waiting for ground contact, pressing upon landing takes effect immediately', async () => {
   const { runLanding } = await import('../src/landing-training.mjs');
   const entry = { speed: 185, offset: 0 };
   const run = (plan) => runLanding(entry, () => ({ plan }), true);
@@ -108,7 +108,7 @@ test('落地飘从同一离地车态复跑，空中按键等待接地，着地�
   assert.ok(early.contacts.some((e) => e.ground && e.ms === early.landing));
 });
 
-test('拖漂只改变首漂松键后的转向，连续侧滑在首次失去接地或角度不足时结束', async () => {
+test('Drag drift only changes steering after releasing the initial drift, consecutive slides end upon first loss of ground contact or insufficient angle', async () => {
   const { slideControl } = await import('../src/drag-training.mjs');
   const ctl = slideControl(() => ({ plan: { steerMs: 320, period: 128, rightMs: 32 } }), true);
   ctl.release({ lateral: -5, x: 0, z: 0 }, 1000);
@@ -144,7 +144,7 @@ test('拖漂只改变首漂松键后的转向，连续侧滑在首次失去接�
   assert.equal(actual.refills, actual.replay.stockEvents.gains.filter((t) => t > actual.gate.time).length);
 });
 
-test('相同二漂的按键顺序决定 Link，两次窗口消费与无碰撞通过分别核算', async () => {
+test('The button sequence of the same second drift determines the Link, two window consumptions and collision-free passes are calculated separately', async () => {
   const { linkControl, linkEvidence } = await import('../src/link-training.mjs');
   const { summarizeLink } = await import('../public/controls.js');
   const run = (ordinary) =>

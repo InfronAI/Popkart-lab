@@ -1,17 +1,17 @@
 // Shared by the browser and HTTP exports. Timestamps are simulation time from start,
 // not wall time and not the seven-second countdown inserted into a KSV file.
-export const KEY_LABELS = Object.freeze({ ArrowUp: '↑ 油门', ArrowDown: '↓ 刹车',
-  ArrowLeft: '← 左转', ArrowRight: '→ 右转', ShiftLeft: 'Shift 漂移', ControlLeft: 'Ctrl 氮气', Space: '空格 EX' });
+export const KEY_LABELS = Object.freeze({ ArrowUp: '↑ Throttle', ArrowDown: '↓ Brake',
+  ArrowLeft: '← Left steer', ArrowRight: '→ Right steer', ShiftLeft: 'Shift Drift', ControlLeft: 'Ctrl Nitro', Space: 'Space EX' });
 
 // kart-12-v1 action IDs are model outputs. The native steering input is positive for left.
-export const policyNames = Object.freeze(['油门', '油门 + 右', '油门 + 左', '右漂移', '左漂移', '氮气',
-  '氮气 + 右', '氮气 + 左', '刹车', '刹车 + 右', '刹车 + 左', '滑行', '油门 + EX', '油门 + 右 + EX', '油门 + 左 + EX']);
+export const policyNames = Object.freeze(['Throttle', 'Throttle + Right', 'Throttle + Left', 'Right drift', 'Left drift', 'Nitro',
+  'Nitro + Right', 'Nitro + Left', 'Brake', 'Brake + Right', 'Brake + Left', 'Coast', 'Throttle + EX', 'Throttle + Right + EX', 'Throttle + Left + EX']);
 
 export function dragPlanLabel(plan) {
-  if (!plan) return '沿用原路线转向';
-  if (plan.rightMs === 0) return '松开方向键 '+plan.steerMs+' 毫秒，再恢复路线转向';
-  if (plan.rightMs === plan.period) return '保持右转 '+plan.steerMs+' 毫秒，再恢复路线转向';
-  return '在 '+plan.steerMs+' 毫秒内，每 '+plan.period+' 毫秒向右转 '+plan.rightMs+' 毫秒';
+  if (!plan) return 'Continue original route steer';
+  if (plan.rightMs === 0) return 'Release direction key '+plan.steerMs+' ms, then resume route steer';
+  if (plan.rightMs === plan.period) return 'Maintain right steer '+plan.steerMs+' ms, then resume route steer';
+  return 'Within '+plan.steerMs+' ms, steer right every '+plan.period+' ms '+plan.rightMs+' ms';
 }
 
 export function policyReplay(replay) {
@@ -111,7 +111,7 @@ export function adjacentFrameTime(frames, timeMs, direction) {
 export function controlDocument(replay, context = {}) {
   const trace = policyReplay(replay)?.controls;
   if (trace?.format !== 'kart-ai-controls-v1' || !trace.complete || !trace.samples.length)
-    throw new Error('这份回放没有完整按键记录。请点击「模型试跑」生成新的跑图结果与操作记录。');
+    throw new Error('This replay has no complete key log. Run the model again to record its inputs.');
   const commandsByTime = new Map();
   for (const c of trace.commands) {
     if (!commandsByTime.has(c.timeMs)) commandsByTime.set(c.timeMs, []);
@@ -122,18 +122,18 @@ export function controlDocument(replay, context = {}) {
   const operations = trace.samples.map(([startMs, endMs, actionId], index) => {
     const a = trace.definitions[actionId];
     if (!a || startMs !== end || endMs <= startMs || !Number.isFinite(endMs))
-      throw new Error('按键记录的时间轴不完整，无法导出。');
+      throw new Error('Key press record timeline is incomplete, cannot export.');
     end = endMs;
     return { index, startMs, endMs, durationMs: endMs - startMs, actionId,
       action: a.name, keys: actionKeys(a), forward: a.forward, reverse: a.reverse,
       steer: a.steer, drift: a.drift, boostRequested: a.boost,
       commands: commandsByTime.get(startMs) || [] };
   });
-  if (end !== replay.result.timeMs) throw new Error('按键记录与回放时长不一致，无法导出。');
+  if (end !== replay.result.timeMs) throw new Error('Key press record and replay duration mismatch, cannot export.');
   return { format: 'kart-ai-actions-v1', source: trace.source, ...context,
     signature: replay.signature, run: replay.run || null, result: replay.result,
     durationMs: end, startOffset: trace.startOffset, keyMapping: KEY_LABELS,
-    note: 'AI 实际模拟决策。按键为默认键位的逻辑映射；氮气表示尝试使用，不保证成功。区间为 [startMs, endMs)，零点为起跑，不含 KSV 的 7000ms 倒计时。steer 和 commands.direction 使用物理输入符号（+1 向左，−1 向右）。',
+    note: 'AI actual simulation decision. Keys are logical mappings of default keybinds; nitro indicates attempt to use, success not guaranteed. Interval is [startMs, endMs), zero point is start, excluding KSV’s 7000ms countdown. steer and commands.direction use physical input symbols (+1 for left, -1 for right).',
     operations };
 }
 
@@ -158,7 +158,7 @@ export function archivedTaskLink(state, url) {
     else url.searchParams.delete('at');
     url.searchParams.delete('kind');
   }
-  const message = task ? '旧实验已归档，已打开「' + task.name + '」。' : '旧实验已归档，' + track.name + '暂无新实验。';
+  const message = task ? 'Old experiments archived, ”' + task.name + '”.' : 'Old experiments archived,' + track.name + 'No new experiments yet.';
   return { track, task, message };
 }
 

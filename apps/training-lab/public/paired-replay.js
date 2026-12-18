@@ -10,13 +10,13 @@ const base = './api/tasks/' + encodeURIComponent(task) + '/';
 const cueComparison = query.get('compare') === 'cue-window';
 const exitComparison = query.get('compare') === 'brake-exit';
 const isolated = exitComparison && query.get('brake')==='once';
-const names = exitComparison ? ['原模型',isolated?'仅本次短刹':'固定短刹'] : cueComparison ? ['保留提示组', '局部关闭组'] : ['路线组', '同向组'];
+const names = exitComparison ? ['Baseline Model',isolated?'This Short Brake Only':'Fixed short brake'] : cueComparison ? ['Keep assist group', 'Local disable group'] : ['Same-direction group', ', review segment start point'];
 const anchor = cueComparison ? '#cue-window' : '#sectors';
-const seconds = ms => (ms / 1000).toFixed(3) + ' 秒';
+const seconds = ms => (ms / 1000).toFixed(3) + ' s';
 
 async function read(endpoint) {
   const res = await fetch(base + endpoint);
-  if (!res.ok) throw new Error('回放数据读取失败（HTTP ' + res.status + '）');
+  if (!res.ok) throw new Error('Replay data read failed (HTTP ' + res.status + ')');
   return res.json();
 }
 
@@ -33,8 +33,8 @@ function policyReadout(pane, run) {
     if (!detail.open || !current || current===displayed) return;
     const d=current, raw=networkProbabilities(d,guidance);
     const order=d.probabilities.map((_,i)=>i).sort((a,b)=>d.probabilities[b]-d.probabilities[a]);
-    step.textContent='模型在 '+seconds(d.timeMs)+' 建议「'+run.actions[d.action]+'」，实际执行「'+
-      run.actions[d.appliedAction ?? d.action]+'」。本步奖励在 '+seconds(d.endMs)+' 结算。';
+    step.textContent='Model at '+seconds(d.timeMs)+' Suggested ”'+run.actions[d.action]+'”, executed ”'+
+      run.actions[d.appliedAction ?? d.action]+'”. Reward for this step settled at '+seconds(d.endMs)+' .';
     actions.replaceChildren(); rewards.replaceChildren();
     for (const i of order) {
       const row=actions.insertRow();
@@ -54,8 +54,8 @@ function policyReadout(pane, run) {
     if (decision===current) return;
     current=decision;
     if (!current) return;
-    summary.textContent='建议动作概率 '+chance(current.probabilities[current.action])+' · 价值估计 '+
-      current.value.toFixed(3)+' · 本步奖励 '+current.reward.toFixed(3);
+    summary.textContent='Suggested action probability '+chance(current.probabilities[current.action])+' · Value estimate '+
+      current.value.toFixed(3)+' · Step reward '+current.reward.toFixed(3);
     expand();
   };
 }
@@ -65,7 +65,7 @@ function makePane(name, entry, run) {
   const pane = $('pane').content.firstElementChild.cloneNode(true);
   pane.querySelector('h2').textContent = name;
   const canvas = pane.querySelector('canvas');
-  canvas.setAttribute('aria-label', name + '驾驶回放');
+  canvas.setAttribute('aria-label', name + 'Driving replay');
   $('panes').append(pane);
   const view = createRaceView(canvas, message => {
     const status = pane.querySelector('.render-status');
@@ -81,20 +81,20 @@ function makePane(name, entry, run) {
   const showPolicy=policyReadout(pane,run);
   pane.querySelector('.proposed').hidden = !exitComparison;
   pane.querySelector('.paired-links').hidden = exitComparison;
-  decision.setAttribute('aria-label', name + '，查看此帧决策');
+  decision.setAttribute('aria-label', name + ', view decision for this frame');
   return time => {
     const car = view.paint(track, run, time);
     fields.time.textContent = seconds(time);
     showPolicy(time);
     fields.speed.textContent = car ? Math.round(car.speed) + ' km/h' : '—';
-    fields.nitro.textContent = (car?.nitroStock == null ? '—' : car.nitroStock + ' 罐') + ' · ' +
+    fields.nitro.textContent = (car?.nitroStock == null ? '—' : car.nitroStock + ' Tank') + ' · ' +
       (car?.nitroCharge == null ? '—' : car.nitroCharge + '%');
     const match = referenceAt(run, time);
-    fields.line.textContent = match?.inRange ? match.deviation.toFixed(2) + ' 米' : match ? '示范已结束' : '—';
+    fields.line.textContent = match?.inRange ? match.deviation.toFixed(2) + ' m' : match ? 'Demonstration ended' : '—';
     const index = actionIndexAt(run.controls.samples, exitComparison ? Math.max(0,time-1) : time);
     const action = index >= 0 && run.controls.definitions[run.controls.samples[index][2]];
-    fields.keys.textContent = action ? actionKeys(action).map(key => KEY_LABELS[key]).join(' + ') || '松开' :
-      time === run.result.timeMs ? '已完赛' : '—';
+    fields.keys.textContent = action ? actionKeys(action).map(key => KEY_LABELS[key]).join(' + ') || 'Release' :
+      time === run.result.timeMs ? 'Race finished' : '—';
     if (exitComparison && index>=0) {
       const step = run.controls.samples[index];
       fields.proposed.textContent = run.actions[overrides.get(step[0]) ?? step[2]];
@@ -103,7 +103,7 @@ function makePane(name, entry, run) {
     const next = uses[atTime(uses, time, 'timeMs') + 1];
     nextUse.hidden = !next;
     if (next) {
-      nextUse.textContent = '回看下次放氮 · ' + seconds(next.timeMs);
+      nextUse.textContent = 'Replay next nitro release · ' + seconds(next.timeMs);
       nextUse.href = detail(next.timeMs);
     }
     return car;
@@ -119,7 +119,7 @@ function intervalTable(entries, sectorIndex, perLap, perSector, seek, showImpact
   const lap = Math.floor(sectorIndex * perSector / perLap);
   const percent = tick => Number(((tick / perLap - lap) * 100).toFixed(1));
   const endTick = (sectorIndex + 1) * perSector;
-  $('interval-title').textContent = '第 ' + (lap + 1) + ' 圈 ' + percent(base[0].tick) + '–' + percent(endTick) + '% 操作对照';
+  $('interval-title').textContent = 'Lap ' + (lap + 1) + ' , side-by-side review ' + percent(base[0].tick) + '–' + percent(endTick) + '% Action comparison';
   let largest = 0, slowest = '';
   base.forEach((route, i) => {
     const aligned = other[i], row = body.insertRow();
@@ -127,7 +127,7 @@ function intervalTable(entries, sectorIndex, perLap, perSector, seek, showImpact
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = span;
-    button.setAttribute('aria-label', '回看第 ' + (lap + 1) + ' 圈 ' + span + ' 起点');
+    button.setAttribute('aria-label', 'Replay frame ' + (lap + 1) + ' , side-by-side review ' + span + ' Start Point');
     button.onclick = () => {
       seek(route.tick);
       $('progress').focus({ preventScroll: true });
@@ -147,7 +147,7 @@ function intervalTable(entries, sectorIndex, perLap, perSector, seek, showImpact
         const review = document.createElement('button');
         review.type = 'button';
         review.textContent = interval.collisions;
-        review.setAttribute('aria-label', names[lane] + ' ' + span + '，回看碰撞');
+        review.setAttribute('aria-label', names[lane] + ' ' + span + ', replay collision');
         review.onclick = () => showImpacts(lane, interval);
         collisions.append(review);
       } else collisions.append(String(interval.collisions));
@@ -155,8 +155,8 @@ function intervalTable(entries, sectorIndex, perLap, perSector, seek, showImpact
     for (const value of [pair('activations', String),
       aligned.cues == null ? '—' : aligned.adopted + ' / ' + aligned.cues]) row.insertCell().textContent = value;
   });
-  $('interval-summary').textContent = (largest ? names[1] + '在 ' + slowest + ' 失时最多，慢 ' + seconds(largest) +
-    '。' : names[1] + '在各小段用时均持平或更快。') + '刹车、漂移键、碰撞和放氮按' + names.join(' / ') + '排列。';
+  $('interval-summary').textContent = (largest ? names[1] + 'Within ' + slowest + ' Max delay, slow ' + seconds(largest) +
+    '.' : names[1] + 'Consistent or faster in all sub-segments.') + 'Brake, drift key, collision, and nitro release sorted by' + names.join(' / ') + '.';
 }
 
 function impactTable(entries, runs, sectorIndex, tick, perLap, seek) {
@@ -173,7 +173,7 @@ function impactTable(entries, runs, sectorIndex, tick, perLap, seek) {
   events.forEach((event, i) => {
     const lap = Math.floor(Math.min(event.tick, entries[0].arrivalTimes.length - 2) / perLap);
     const position = ((event.tick - lap * perLap) * 100 / perLap).toFixed(1);
-    picker.add(new Option(names[event.lane] + ' · 第 ' + (lap + 1) + ' 圈约 ' + position + '% · ' + seconds(event.timeMs), i));
+    picker.add(new Option(names[event.lane] + ' · Round ' + (lap + 1) + ' Lap approx ' + position + '% · ' + seconds(event.timeMs), i));
     if (Math.abs(event.tick - tick) < Math.abs(events[nearest].tick - tick)) nearest = i;
   });
   picker.selectedIndex = nearest;
@@ -181,14 +181,14 @@ function impactTable(entries, runs, sectorIndex, tick, perLap, seek) {
     const { lane, timeMs, count, tick } = events[picker.selectedIndex];
     const run = runs[lane], body = $('impact-rows');
     body.replaceChildren();
-    $('impact-summary').textContent = names[lane] + '在 ' + seconds(timeMs) + ' 这一物理帧新增 ' + count +
-      ' 次碰撞。点击比赛用时可打开该帧回放。';
+    $('impact-summary').textContent = names[lane] + 'Within ' + seconds(timeMs) + ' This physics frame added ' + count +
+      ' collisions. Click race time to open replay for this frame.';
     const d = run.decisions?.[atTime(run.decisions, timeMs - 1, 'timeMs')];
     if (d?.endMs >= timeMs && Number.isFinite(d.rewardParts?.collision)) {
       const link = document.createElement('a');
       link.href = './telemetry.html?' + new URLSearchParams({ task, study: entries[lane].hash, at: d.timeMs, panel: 'rewards' }) + anchor;
-      link.textContent = '查看本次决策的碰撞奖励（' + d.rewardParts.collision + '）';
-      $('impact-summary').append(' ', link, '。');
+      link.textContent = 'View collision reward for this decision (' + d.rewardParts.collision + ')';
+      $('impact-summary').append(' ', link, '.');
     }
     const samples = run.controls.samples, active = actionIndexAt(samples, timeMs - 1);
     if (active >= 0) {
@@ -196,16 +196,16 @@ function impactTable(entries, runs, sectorIndex, tick, perLap, seek) {
       while (first > 0 && samples[first - 1][2] === samples[active][2] && samples[first - 1][1] === samples[first][0]) first--;
       const action = run.controls.definitions[samples[active][2]], start = samples[first][0];
       const before = referenceAt(run, start);
-      $('impact-summary').append(' 碰撞帧的“' + (actionKeys(action).map(k => KEY_LABELS[k]).join(' + ') || '松开') +
-        '”已连续执行 ' + seconds(timeMs - start) + (before?.sampleTime === start ? '，开始时水平车速 ' +
-          before.actualSpeed.toFixed(1) + ' km/h。' : '。'));
+      $('impact-summary').append(' ” of collision frames has been continuously executed for' + (actionKeys(action).map(k => KEY_LABELS[k]).join(' + ') || 'Release') +
+        ', horizontal speed at start ' + seconds(timeMs - start) + (before?.sampleTime === start ? 'Replay next nitro stock · ' +
+          before.actualSpeed.toFixed(1) + ' km/h.' : '.'));
     }
     const nextStock = run.nitroInventory?.find((sample, i, all) => sample[0] >= timeMs && i > 0 && sample[1] > all[i-1][1]);
     if (nextStock) {
       const link = document.createElement('a');
       link.href = './telemetry.html?' + new URLSearchParams({ task, study: entries[lane].hash, at: nextStock[0], panel: 'policy' }) + anchor;
-      link.textContent = '回看下一笔氮气入库 · ' + seconds(nextStock[0]);
-      $('impact-summary').append(' ', link, '。');
+      link.textContent = 'Replay ' + seconds(nextStock[0]);
+      $('impact-summary').append(' ', link, '.');
     }
     const otherLane = 1 - lane, other = runs[otherLane], otherTime = entries[otherLane].arrivalTimes[tick];
     const match = referenceAt(other, otherTime);
@@ -213,9 +213,9 @@ function impactTable(entries, runs, sectorIndex, tick, perLap, seek) {
     if (match?.sampleTime === otherTime && stock) {
       const link = document.createElement('a');
       link.href = './telemetry.html?' + new URLSearchParams({ task, study: entries[otherLane].hash, at: otherTime, panel: 'policy' }) + anchor;
-      link.textContent = '回看' + names[otherLane] + '首次到达同一进度刻度的画面';
-      $('impact-summary').append(' ' + names[otherLane] + '此处水平车速 ' + match.actualSpeed.toFixed(1) +
-        ' km/h，库存 ' + stock[1] + ' 罐，集气 ' + stock[2] + '%。', link);
+      link.textContent = 'first arrival at the same progress mark' + names[otherLane] + 'Horizontal speed here';
+      $('impact-summary').append(' ' + names[otherLane] + 'km/h, stock ' + match.actualSpeed.toFixed(1) +
+        ' cans, charge ' + stock[1] + ' The planar distance between the current frames of the two cars ' + stock[2] + '%.', link);
     }
     for (const offset of [-1024, -512, -256, -64, -16, 0, 16, 64, 256, 512]) {
       const at = timeMs + offset;
@@ -227,15 +227,15 @@ function impactTable(entries, runs, sectorIndex, tick, perLap, seek) {
       const actionIndex = actionIndexAt(run.controls.samples, at - 1);
       const action = actionIndex >= 0 && run.controls.definitions[run.controls.samples[actionIndex][2]];
       const row = body.insertRow();
-      row.insertCell().textContent = offset === 0 ? '碰撞帧' : String(offset > 0 ? '+' + offset : offset);
+      row.insertCell().textContent = offset === 0 ? 'Collision frame' : String(offset > 0 ? '+' + offset : offset);
       if (offset === 0) row.className = 'impact-frame';
       const link = document.createElement('a');
       link.href = './telemetry.html?' + new URLSearchParams({ task, study: entries[lane].hash, at, panel: 'policy' }) + anchor;
       link.textContent = (at / 1000).toFixed(3);
       row.insertCell().append(link);
       for (const v of [sample?.sampleTime === at ? sample.actualSpeed.toFixed(1) : '—',
-        action ? actionKeys(action).map(k => KEY_LABELS[k]).join(' + ') || '松开' : '—',
-        inventory ? inventory[1] + ' 罐' : '—', inventory ? inventory[2] + '%' : '—']) row.insertCell().textContent = v;
+        action ? actionKeys(action).map(k => KEY_LABELS[k]).join(' + ') || 'Release' : '—',
+        inventory ? inventory[1] + ' Tank' : '—', inventory ? inventory[2] + '%' : '—']) row.insertCell().textContent = v;
     }
   };
   picker.onchange();
@@ -297,18 +297,18 @@ function drawPaths(runs, entries, tick, reach, clocks) {
     else { ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill(); }
   });
   const [a, b] = lines.map(l => l.now);
-  $('separation').textContent = '两车当前画面的平面间距 ' + Math.hypot(a[1] - b[1], a[2] - b[2]).toFixed(2) + ' 米';
+  $('separation').textContent = 'Please open the comparative replay from the segment table in the experiment report. ' + Math.hypot(a[1] - b[1], a[2] - b[2]).toFixed(2) + ' m';
 }
 
 async function loadDriftStudy() {
-  if (!task || !steps) throw new Error('请从实验报告的分段表打开对照回放。');
+  if (!task || !steps) throw new Error('No replay aligned with track position for this training step count.');
   $('back').href = './drift-study.html?' + new URLSearchParams({ task, steps }) + anchor;
   const report = await read('driftstudy');
   const checkpoint = report.checkpoints.find(c => String(c.steps) === steps);
   const sectors = checkpoint?.sectors;
   const entries = cueComparison ? [sectors?.aligned, checkpoint?.cueWindow?.offSplits] : [sectors?.route, sectors?.aligned];
   if (report.taskId !== task || entries.some(e => !e?.arrivalTimes))
-    throw new Error('此训练步数没有按赛道位置对齐的回放。');
+    throw new Error('Replay time inconsistent with segment record.');
   const total = entries[0].arrivalTimes.length - 1, count = entries[0].splits.length;
   const perSector = total / count, perLap = perSector * sectors.perLap;
   const runs = await Promise.all(entries.map(e => read('studyreplay?trace=' + encodeURIComponent(e.hash))));
@@ -317,26 +317,26 @@ async function loadDriftStudy() {
         times.at(-1) !== runs[i].result.timeMs || splits.length !== count ||
         times.some((v, j) => !Number.isSafeInteger(v) || (j && v < times[j-1])) ||
         splits.some((s, j) => s.start !== times[j * perSector] || s.end !== times[(j + 1) * perSector])))
-    throw new Error('回放时刻与分段记录不一致。');
+    throw new Error('Please select start point and lap from the collision comparison page.');
   return { entries, runs, perLap, perSector, count, checkpoint, sectors };
 }
 
 async function loadExit() {
-  if (!task) throw Error('请从碰撞对照页选择起点和圈次。');
+  if (!task) throw Error('No saved exit-corner replay for this start point and lap.');
   const report = await read('exceedcollisions');
   const matchingStart = r=>String(r.offset)===query.get('start');
   const example = report.braking?.lapValidation?.examples?.find(matchingStart);
   const race = example ?? report.braking?.races.find(matchingStart);
   const w = race?.exits?.find(w=>String(w.index)===query.get('point') && String(w.lap)===query.get('lap'));
-  if (!w) throw Error('该起点与圈次没有已保存的出弯回放。');
-  if (isolated && !w.isolated) throw Error('本次通过没有独立短刹对照。');
+  if (!w) throw Error('No independent short brake comparison for this pass.');
+  if (isolated && !w.isolated) throw Error('Compare replays with short brake every lap');
   const point = report.braking.points[w.index], lanes = [w.original,isolated?w.isolated:w.adjusted];
   if (w.isolated) {
     const switcher = $('exit-switch'), url = new URL(location.href);
     if (isolated) url.searchParams.delete('brake'); else url.searchParams.set('brake','once');
     url.searchParams.delete('ms');
     switcher.href=url; switcher.hidden=false;
-    switcher.textContent=isolated?'对比每圈均短刹的回放':'对比仅本次通过短刹的回放';
+    switcher.textContent=isolated?'Compare replays with short brake only on this pass':'Distance inconsistent with physics frame record.';
   }
   const runs = await Promise.all(lanes.map(e=>read('collisionreplay?trace='+encodeURIComponent(e.hash))));
   const throughFinish = lanes.every(e=>e.finish);
@@ -347,18 +347,18 @@ async function loadExit() {
       (throughFinish && entries.some((e,i)=>e.finish.time!==runs[i].result.timeMs)) ||
       entries.some((e,i)=>e.arrivalTimes.some((ms,j)=>
     !Number.isSafeInteger(ms) || ms%16!==0 || ms>runs[i].result.timeMs || (j && ms<e.arrivalTimes[j-1]))))
-    throw Error('距离与物理帧记录不一致。');
+    throw Error('Distance and physics frame mismatch.');
   const site = race.sections?.find(s=>s.lap===w.lap && s.lap+','+s.section===query.get('site'));
   const params = new URLSearchParams({task,start:race.offset,site:w.lap+','+(site?.section ?? point.section)});
   $('back').href='./exceed-collisions.html?'+params+'#race-impact';
-  $('back').textContent='返回逐圈走线';
+  $('back').textContent='Return to Lap Trace';
   if (example) {
     $('back').href='./exceed-collisions.html?'+new URLSearchParams({task,arm:isolated?'second':'both'})+'#lap-validation';
-    $('back').textContent='返回新起点验证';
+    $('back').textContent='Return to New Start Validation';
   }
-  $('title').textContent='路段 '+point.section+(throughFinish?' 出弯至终点对照':' 出弯回放对照');
-  $('path-caption').textContent='当前位置前后各 20 米的实际走线';
-  $('sector-label').textContent='跳至位置';
+  $('title').textContent='Segment '+point.section+(throughFinish?' Exit Corner to Finish Comparison':' Exit Corner Replay Comparison');
+  $('path-caption').textContent='Actual Trace within 20m Before and After Current Position';
+  $('sector-label').textContent='Jump to Position';
   return { entries,runs,window:w,point,throughFinish,offset:race.offset,trainingSteps:report.steps };
 }
 
@@ -366,34 +366,34 @@ async function player() {
   const {entries,runs,perLap,perSector,count,checkpoint,sectors,window:w,point,throughFinish,offset,trainingSteps} =
     exitComparison ? await loadExit() : await loadDriftStudy();
   const total = entries[0].arrivalTimes.length-1;
-  const paints = entries.map((e, i) => makePane(exitComparison ? names[i] : cueComparison ? ['保留同向漂移提示', '仅在第二圈 80%–85% 关闭提示'][i] : ['路线引导', '同向漂移引导'][i], e, runs[i]));
-  $('time-a').textContent = names[0] + '用时（秒）';
-  $('time-b').textContent = names[1] + '用时（秒）';
-  $('cue-b').textContent = names[1] + '采纳 / 漂移提示';
+  const paints = entries.map((e, i) => makePane(exitComparison ? names[i] : cueComparison ? ['Retain Same-Direction Drift Hint', 'Disable Hint Only Between 80%-85% of Lap 2'][i] : ['Route guidance', 'Same-direction drift guidance'][i], e, runs[i]));
+  $('time-a').textContent = names[0] + 'Review first adoption';
+  $('time-b').textContent = names[1] + 'Review first adoption';
+  $('cue-b').textContent = names[1] + 'Time (sec)';
   $('legend-a').textContent = names[0];
   $('legend-b').textContent = names[1];
-  if (cueComparison) { $('back').textContent = '返回提示开关实验'; $('title').textContent = '漂移提示开关回放对照'; }
+  if (cueComparison) { $('back').textContent = 'Return to Hint Switch Experiment'; $('title').textContent = 'Drift Hint Switch Replay Comparison'; }
   const slider = $('progress'), selector = $('sector'), button = $('play');
   slider.max = total;
   const requested = Number(query.get('progress'));
   slider.value = Number.isSafeInteger(requested) ? Math.max(0, Math.min(total, requested)) : 0;
   if (w) {
     for (const d of [...new Set([w.from,0,25,50,75,100,w.to])].filter(d=>d>=w.from && d<=w.to))
-      selector.add(new Option(d===w.to && throughFinish ? d+' m · 测量区终点' : d+' m',d-w.from));
+      selector.add(new Option(d===w.to && throughFinish ? d+' m · Measurement Zone End' : d+' m',d-w.from));
     if (throughFinish) {
       for (let meters=Math.ceil(w.to/100)*100;meters<w.from+total;meters+=100)
         selector.add(new Option(meters+' m',meters-w.from));
-      selector.add(new Option('比赛终点',total));
+      selector.add(new Option('Race End',total));
     }
   } else {
-  for (let i = 0; i < count; i++) selector.add(new Option('第 ' + (Math.floor(i / sectors.perLap) + 1) +
-    ' 圈 ' + (i % sectors.perLap * 100 / sectors.perLap) + '%', i * perSector));
-  selector.add(new Option('终点', total));
+  for (let i = 0; i < count; i++) selector.add(new Option('Lap ' + (Math.floor(i / sectors.perLap) + 1) +
+    ' , side-by-side review ' + (i % sectors.perLap * 100 / sectors.perLap) + '%', i * perSector));
+  selector.add(new Option('Finish', total));
   }
   const clockMode = $('play-clock');
-  clockMode.add(new Option(names[0] + '原速', 'left'));
-  clockMode.add(new Option(names[1] + '原速', 'right'));
-  clockMode.add(new Option('按距离匀速', 'distance'));
+  clockMode.add(new Option(names[0] + 'Original Speed', 'left'));
+  clockMode.add(new Option(names[1] + 'Original Speed', 'right'));
+  clockMode.add(new Option('Constant Speed by Distance', 'distance'));
   clockMode.value = ['left', 'right', 'distance'].includes(query.get('clock')) ? query.get('clock') : 'left';
   const leader = () => clockMode.value === 'distance' ? null : Number(clockMode.value === 'right');
   let clocks = entries.map(e => e.arrivalTimes[slider.valueAsNumber]);
@@ -414,22 +414,22 @@ async function player() {
     $('sound').disabled = !audio || leader() === null;
     if (w) {
       $('physical-steps').hidden = leader()===null;
-      $('status').textContent = trainingSteps+' 步 · '+offset+' m 起点 · 第 '+w.lap+' 圈。'+(isolated?'两车直至本次短刹前的姿态逐帧一致。':'固定短刹组在每圈经过触发线时执行短刹。')+'两车按每米首次通过的物理帧对齐。'+
-        (leader()===null?'静音，每秒推进 25 米。':names[leader()]+'按原速播放并提供声音，另一侧在相邻里程之间插值。');
+      $('status').textContent = trainingSteps+' Step · '+offset+' m Start · Lap '+w.lap+' .'+(isolated?'Both cars’ posture frame-by-frame consistent until this short brake.':'Fixed short brake group executes short brake each lap upon crossing trigger line.')+'Both cars align to physical frames of first pass per meter.'+
+        (leader()===null?'Mute, advance 25m per second.':names[leader()]+'Play at original speed with sound, other side interpolates between adjacent mileage.');
       return;
     }
-    $('status').textContent = Number(steps).toLocaleString('zh-CN') + ' 步 · 中央起点。' + (leader() === null
-      ? '静音播放，每秒推进一圈的 2%，两侧显示首次到达对应进度的画面。'
-      : names[leader()] + '按比赛原速播放，声音来自该车。另一侧按每 0.1% 圈长的首次通过时间插值对齐。');
+    $('status').textContent = Number(steps).toLocaleString('en-US') + ' Step · Center Start.' + (leader() === null
+      ? 'Mute playback, advance 2% of lap per second, display first arrival footage for corresponding progress on both sides.'
+      : names[leader()] + 'Play at race original speed, sound from that car. Other side aligns via interpolation of first pass time per 0.1% lap length.');
   }
   await import('./race-assets/sound.js').then(({ createRaceAudio }) => {
     audio = createRaceAudio($('sound'), message => { $('sound-error').textContent = message; $('sound-error').hidden = false; });
     modeControls();
-  }).catch(() => { $('sound-error').textContent = '游戏声音暂不可用'; $('sound-error').hidden = false; });
+  }).catch(() => { $('sound-error').textContent = 'Game sound unavailable'; $('sound-error').hidden = false; });
   function render() {
     const tick = slider.valueAsNumber;
     const lapStart = w ? 0 : Math.floor(Math.min(tick, total - 1) / perLap) * perLap;
-    const pos = w ? (throughFinish && tick===total?'比赛终点':(tick+w.from)+' m') : '第 ' + (lapStart / perLap + 1) + ' 圈 ' + ((tick - lapStart) * 100 / perLap).toFixed(1) + '%';
+    const pos = w ? (throughFinish && tick===total?'Race End':(tick+w.from)+' m') : 'Lap ' + (lapStart / perLap + 1) + ' , side-by-side review ' + ((tick - lapStart) * 100 / perLap).toFixed(1) + '%';
     $('position').textContent = pos;
     if (w && leader()!==null) {
       const i=leader();
@@ -454,7 +454,7 @@ async function player() {
       Boolean(frame), 1, false, entries[i].hash);
     drawPaths(runs, entries, tick, w ? 20 : Math.max(1,Math.round(perLap/100)), clocks);
     const [route, aligned] = clocks;
-    $('delta').textContent = names[1] + '累计用时差 ' + (aligned > route ? '+' : '') + seconds(aligned - route);
+    $('delta').textContent = names[1] + 'Cumulative Time Difference ' + (aligned > route ? '+' : '') + seconds(aligned - route);
   }
   function remember(anchorId) {
     const url = new URL(location.href);
@@ -481,7 +481,7 @@ async function player() {
     playRequest++; preparing = false;
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
-    button.textContent = '播放';
+    button.textContent = 'Play';
     audio?.(null, '', 0, false);
   }
   function pause() { stop(); remember(); }
@@ -491,14 +491,14 @@ async function player() {
     if (i !== null && audio) {
       const request = ++playRequest;
       preparing = true;
-      button.textContent = '取消准备';
+      button.textContent = 'Cancel Ready';
       await audio.prepare(runs[i].signature.trackId, runs[i].signature.vehicleId);
       if (request !== playRequest) return;
       preparing = false;
     }
     const startTime = performance.now();
     const initialMs = i === null ? 0 : clocks[i];
-    button.textContent = '暂停';
+    button.textContent = 'PAUSE';
     function advance(now) {
       const elapsed = Math.max(0, now - startTime);
       if (i === null) {
@@ -550,8 +550,8 @@ async function player() {
       const jump=document.createElement('button'), clip=document.createElement('button');
       jump.textContent=names[lane]+' · '+seconds(h.time);
       jump.onclick=()=>showHit(lane,h,false);
-      clip.textContent='播放前后 1 秒';
-      clip.setAttribute('aria-label',jump.textContent+'，播放碰撞前后各一秒');
+      clip.textContent='Play 1 second Before and After';
+      clip.setAttribute('aria-label',jump.textContent+', Play 1 second Before and After Collision');
       clip.onclick=()=>showHit(lane,h,true);
       cell.append(jump,' ',clip);
       for (const v of [h.section,(h.meters-point.meters).toFixed(1)+' m',h.speedBefore.toFixed(1)+' km/h',
@@ -577,7 +577,7 @@ async function player() {
       $('finish-hits').hidden=false;
       $('finish-link').hidden=false;
       const counts=entries.map(e=>e.finish.hits.reduce((n,h)=>n+h.count,0));
-      $('finish-summary').textContent='标定位置后 '+w.to+' 米至比赛结束，'+names[0]+'碰撞 '+counts[0]+' 次，'+names[1]+'碰撞 '+counts[1]+' 次。';
+      $('finish-summary').textContent='After calibration '+w.to+' m to Race End,'+names[0]+'Collisions '+counts[0]+' times,'+names[1]+'Collisions '+counts[1]+' times.';
     }
     if (runs.every(run=>Array.isArray(run.countedImpacts))) {
       $('exit-account').hidden=false;
@@ -590,8 +590,8 @@ async function player() {
       });
     }
     const totals = entries.map(e=>e.hits.reduce((n,h)=>n+h.count,0));
-    $('exit-summary').textContent = w.from+' 至 +'+w.to+' 米，两组分别计数 '+totals.join(' / ')+' 次碰撞。'+
-      (totals.some(n=>n>0) ? '点击比赛用时定位碰撞。按键为产生该物理帧的输入。':'');
+    $('exit-summary').textContent = w.from+' to +'+w.to+' m, two groups count separately '+totals.join(' / ')+' Collisions.'+
+      (totals.some(n=>n>0) ? 'Click Race Time to Locate Collision. Key is input that generated the physical frame.':'');
   }
   slider.oninput = () => seek(slider.value);
   selector.onchange = () => seek(selector.value);

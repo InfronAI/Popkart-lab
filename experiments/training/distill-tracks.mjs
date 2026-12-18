@@ -14,9 +14,9 @@ import { evaluateModel, validateDrivingPolicy } from '../evaluation/evaluate-mod
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { 'learning-rate': { type: 'string', default: '0.0007' } } });
 const [parentDir, homeFile, awayFile, ...extra] = positionals;
-if (!awayFile || extra.length) throw Error('用法：node bin/lab.mjs distill-tracks [--learning-rate 学习率] <双赛道模型目录> <原赛道专用模型.json> <新赛道专用模型.json>');
+if (!awayFile || extra.length) throw Error('Usage: node bin/lab.mjs distill-tracks [--learning-rate learning_rate] <Dual track model directory> <Original Track Specific Model.json> <New Track Specific Model.json>');
 const learningRate = Number(values['learning-rate']);
-assert.ok(Number.isFinite(learningRate) && learningRate > 0, '学习率必须为有限正数');
+assert.ok(Number.isFinite(learningRate) && learningRate > 0, 'Learning rate must be a finite positive number');
 const digest = data => createHash('sha256').update(data).digest('hex');
 const tf = requireLab('@tensorflow/tfjs');
 const tracks = [];
@@ -112,7 +112,7 @@ async function check(step, loss) {
   const eligible = homeResult.completed === validationOffsets.length && awayResult.completed === validationOffsets.length &&
     homeResult.collisions <= reference.home.collisions &&
     homeResult.medianMs <= reference.home.medianMs + timeAllowanceMs && awayResult.medianMs <= reference.away.medianMs + timeAllowanceMs;
-  if (!step) assert.ok(eligible, '父模型须在两条赛道的验证起点全部完赛');
+  if (!step) assert.ok(eligible, 'Parent model must complete all validation starts on both tracks');
   if (eligible && (!best || awayResult.collisions < best.collisions ||
       (awayResult.collisions === best.collisions && awayResult.medianMs < best.medianMs))) {
     best = awayResult;
@@ -128,9 +128,9 @@ async function check(step, loss) {
   }
   history.push({ step, loss, eligible, home: homeResult, away: awayResult });
   atomicJson(path.join(dir, 'training.json'), { ...protocol, selectedStep, history, collection, finished: step === rounds * batchesPerCheck * 2 });
-  console.log(`${step} 次更新 · 城镇 ${homeResult.completed}/2、${homeResult.medianMs} ms、平均碰撞 ${homeResult.collisions} · 森林 ${awayResult.completed}/2、${awayResult.medianMs} ms、平均碰撞 ${awayResult.collisions} · 选中 ${selectedStep}`);
+  console.log(`${step} Next Update · Village ${homeResult.completed}/2, ${homeResult.medianMs} ms, Average Collision ${homeResult.collisions} · Forest ${awayResult.completed}/2, ${awayResult.medianMs} ms, Average Collision ${awayResult.collisions} · Selected ${selectedStep}`);
 }
-console.log('双教师蒸馏实验', dir);
+console.log('Dual Teacher Distillation Experiment', dir);
 try {
   await check(0, null);
   for (let round = 0; round < rounds; round++) {

@@ -52,7 +52,7 @@ export function studySplits(env, directory, episode, perLap) {
   env.poses.forEach((row, i) => {
     const savedPose = replay.poses[i];
     assert.ok(row.length === savedPose.length && row.every((value, j) => value === savedPose[j]),
-      '复跑物理姿态不一致：' + row[0] + ' ms');
+      'Replay physics pose mismatch:' + row[0] + ' ms');
   });
   assert.deepEqual(env.result(), replay.result);
   assert.equal(boundaries.length, total / ticksPerInterval);

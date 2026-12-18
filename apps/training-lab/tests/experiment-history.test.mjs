@@ -14,20 +14,20 @@ test('history combines owned tasks and archives with the local experiment record
     await mkdir(path.dirname(file),{recursive:true}); await writeFile(file,JSON.stringify(value));
   }
   const config={trackId:'village_R01',laps:2,totalSteps:1000}, id='1234567890abcdefabcd';
-  await save(path.join(data,'archives/old/past/task.json'),{id:'past',name:'以前的任务',config,status:'paused',bestMs:142000});
+  await save(path.join(data,'archives/old/past/task.json'),{id:'past',name:'Previous tasks',config,status:'paused',bestMs:142000});
   await save(path.join(results,'highway-evolution/live/verified/standings.json'),{champion:{id,centralMs:123168},seen:[id]});
   await save(path.join(data,'highway-evolution',id,'report.json'),{id,row:{timeMs:123168,offset:0,collisions:0}});
   await save(path.join(results,'standalone/report.json'),{config});
   await save(path.join(results,'clearance-imitation-test/evaluation/report.json'),
     {config:{trackId:'forest_R02',laps:2},count:3,completed:3,medianMs:195000});
-  await save(path.join(results,'clearance-imitation-test/lab-task.json'),{id:'ppo2',name:'专用模型'});
-  const api=experimentHistory(results),opts={data,project:true,bend:{history:[]},tasks:Array.from({length:30},(_,i)=>({id:'ppo'+i,name:'测试 '+i,status:i===3?'running':'completed',config}))};
+  await save(path.join(results,'clearance-imitation-test/lab-task.json'),{id:'ppo2',name:'Dedicated model'});
+  const api=experimentHistory(results),opts={data,project:true,bend:{history:[]},tasks:Array.from({length:30},(_,i)=>({id:'ppo'+i,name:'Test '+i,status:i===3?'running':'completed',config}))};
   const page=q=>api({...opts,query:new URLSearchParams(q)});
   const a=await page(''),b=await page('page=2');
   assert.equal(a.rows[0].ms,123168); assert.match(a.rows[0].replay,/drive\.html\?evolution=/);
   assert.equal(a.total,a.rows.length+b.rows.length);
   assert.equal((await page('kind=PPO')).matched,30);
-  assert.equal((await page('q=以前')).matched,1);
+  assert.equal((await page('q=Previous')).matched,1);
   const personal=await api({...opts,project:false,query:new URLSearchParams()});
   assert.equal(personal.total,32);
   assert.equal(personal.overview.officialMs,null);
@@ -39,9 +39,9 @@ test('history combines owned tasks and archives with the local experiment record
   assert.deepEqual(filtered.methods,a.methods);
   assert.deepEqual(b.methods,a.methods);
   const example=filtered.methods.find(m=>m.id==='imitation').example;
-  assert.deepEqual([example.ms,example.track,example.laps,example.progress],[195000,'forest_R02',2,'3 / 3 场完赛']);
+  assert.deepEqual([example.ms,example.track,example.laps,example.progress],[195000,'forest_R02',2,'3 / 3 races completed']);
   assert.equal((await page('method=ppo')).matched,30);
-  assert.equal(a.methods.find(m=>m.id==='evolution').example.metric,'正式 · 中央两圈');
+  assert.equal(a.methods.find(m=>m.id==='evolution').example.metric,'Official · Center two laps');
   assert.equal(await experimentFile(data,false,'results/standalone/report.json',results),null);
   assert.equal(await experimentFile(data,true,'results/../data/task.json',results),null);
   await symlink(path.join(data,'archives/old/past/task.json'),path.join(results,'link.json'));
@@ -54,10 +54,10 @@ test('race times sort globally across pages and within filters, with missing res
   const data=await mkdtemp(path.join(os.tmpdir(),'kart-ranking-'));
   t.after(()=>rm(data,{recursive:true,force:true}));
   const tasks=Array.from({length:30},(_,i)=>({
-    id:'task-'+i, name:'训练 '+i, config:{trackId:i%2?'forest_R02':'village_R01'},
+    id:'task-'+i, name:'Training '+i, config:{trackId:i%2?'forest_R02':'village_R01'},
     bestMs:150000-i*100, status:'completed', updatedAt:new Date(Date.UTC(2026,0,1,0,30-i)).toISOString(),
   }));
-  tasks.push({id:'waiting',name:'运行中',config:{trackId:'forest_R02'},status:'running',bestMs:null});
+  tasks.push({id:'waiting',name:'In progress',config:{trackId:'forest_R02'},status:'running',bestMs:null});
   const api=experimentHistory(data);
   const page=q=>api({data,project:false,tasks,bend:{history:[]},query:new URLSearchParams(q)});
   const first=await page(''), second=await page('page=2');
@@ -108,12 +108,12 @@ test('i5gs history ranks completed races, associates the exact replay and expose
   const filtered=await page('q=2:09.616');
   assert.equal(filtered.matched,1);
   const [row]=filtered.rows;
-  assert.deepEqual([row.ms,row.offset,row.hits,row.progress],[129616,race.offset,0,'1 / 2 场完赛']);
+  assert.deepEqual([row.ms,row.offset,row.hits,row.progress],[129616,race.offset,0,'1 / 2 races completed']);
   assert.equal(new URL(row.replay,'http://localhost').searchParams.get('experiment'),'results/i5gs/'+study+'replay.json');
-  const recordings=await page('kind=回放&q=2:09.616');
+  const recordings=await page('kind=Replay&q=2:09.616');
   assert.deepEqual(recordings.rows,[row]);
-  assert.equal((await page('kind=逐弯实验')).matched,2);
-  const round=(await page('kind=跨起点复验')).rows[0];
+  assert.equal((await page('kind=Per-corner experiment')).matched,2);
+  const round=(await page('kind=Cross-start re-test')).rows[0];
   assert.equal(round.ms,130000);
   assert.match(round.review,/reference-reviews%2F12.json/);
   assert.equal((await page('q=record-bridge-joint-after',false)).matched,0);
@@ -147,7 +147,7 @@ test('i5gs history discovers teacher-v2 native reconstructions and neural teache
   assert.equal(bend1.ms,6164);
   assert.equal(new URL(bend1.replay,'http://localhost').searchParams.get('experiment'),'results/i5gs/teacher-v2/bend1-pet800.replay.json');
   assert.equal(neural.ms,10058);
-  assert.equal(neural.status,'已验收');
+  assert.equal(neural.status,'Accepted.');
   assert.equal(new URL(neural.replay,'http://localhost').searchParams.get('experiment'),'results/i5gs/teacher-v2/neural-bend12-pet800/center-autonomous.replay.json');
 
   await save('teacher-v2/full-2laps-finish-pet800.json',{

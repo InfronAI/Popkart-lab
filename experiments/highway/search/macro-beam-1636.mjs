@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 10-Core Global Macro-Line MAP-Elites Beam Search for pure stock-1636 光明骑士 迅.
+ * 10-Core Global Macro-Line MAP-Elites Beam Search for pure stock-1636 Light Knight Xun.
  *
  * Targets kartweb.app #1 (01:30.88) by escaping WR00's (1:30.984) local minimum:
  *  - Evaluates EXCLUSIVELY at 16 natural full-speed straightaway gates (ZERO horizon cheating!).
@@ -221,7 +221,7 @@ async function saveOutputs(outPrefix, vehicleId, ticks, meta) {
   fs.writeFileSync(`${outPrefix}.ksv`, verified.exportKsvBuffer({ playerName: `AI-1636-${sum.finishMs}` }));
   fs.writeFileSync(`${outPrefix}.json`, JSON.stringify({
     rank: 0, vehicleId,
-    vehicleName: vehicleId === 1636 ? '光明骑士 迅' : String(vehicleId),
+    vehicleName: vehicleId === 1636 ? 'Light Knight Xun' : String(vehicleId),
     physicsProfile: `stock-${vehicleId}`,
     source: 'macro-beam-1636',
     summary: {

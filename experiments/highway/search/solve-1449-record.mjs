@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Overlapping-Horizon Sector Beam Solver for 1449 低音炮 V1 (or any official p3553 stock kart).
+ * Overlapping-Horizon Sector Beam Solver for 1449 Subwoofer V1 (or any official p3553 stock kart).
  *
  * Solves village_R01 (2 laps, 7543m) continuously with ZERO state resets, dualBoostAuto=false,
  * hardCrashes=0, autoResets=0, by advancing in overlapping sectors:
@@ -480,7 +480,7 @@ async function saveVerifiedRecord(outPrefix, packedActions, meta, vehicleId) {
   };
   const replayJson = sRec.buildWebReplayJson({
     id,
-    label: `${asset.vehicleName} (${asset.vehicleId}) 8ms 破纪录 (${fmt(sum.finishMs)})`,
+    label: `${asset.vehicleName} (${asset.vehicleId}) 8ms Record Break (${fmt(sum.finishMs)})`,
     kind: 'wr1636-record',
     vehicleName: asset.vehicleName,
     parityEndPosDiffM: +parityDiffM.toFixed(6),
