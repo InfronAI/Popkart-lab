@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" width="1000" height="420" role="img" aria-labelledby="title desc">
+  <title id="title">From a recorded line to a steering policy</title>
+  <desc id="desc">The solver compares simulated paths with the KSV reference. A neural controller learns the selected key masks and uses fresh simulator observations every 16 ms.</desc>
+  <style>
+    svg { --inf-blue-500: #0040FF; --inf-blue-700: #004AB9; }
+    text { font: 19px 'General Sans', Arial, sans-serif; fill: #454B54 }
+    .lead { font: bold 29px Gelasio, Georgia, serif; fill: #002461 }
+    .bold { font-weight: bold; fill: #16181C }
+    .label { font-size: 17px; font-weight: bold; fill: var(--inf-blue-700) }
+    .line { fill: none; stroke: var(--inf-blue-500); stroke-width: 2.5; marker-end: url(#arrow) }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0040FF"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="420" fill="white"/>
+  <text x="32" y="49" class="lead" text-anchor="start">Recover a sequence of keys</text>
+  <text x="530" y="49" class="lead" text-anchor="start">Learn when to press them</text>
+  <path d="M500 30V388" stroke="#D8E2F0"/>
+  <path d="M50 276C225 276 166 132 425 132" fill="none" stroke="#EAF0F8" stroke-width="86"/>
+  <path d="M50 276C225 276 166 132 425 132" fill="none" stroke="#002461" stroke-width="4" stroke-dasharray="9 7"/>
+  <path d="M50 276C211 276 180 115 425 101M50 276C224 276 195 169 425 166" fill="none" stroke="#9AA6B6" stroke-width="3"/>
+  <path d="M50 276C225 276 190 143 425 143" class="line" style="stroke-width:4"/>
+  <path d="M393 83V183" stroke="#454B54" stroke-width="2"/>
+  <text x="390" y="76" class="label" text-anchor="middle">Gate</text>
+  <path d="M34 107h34" stroke="#002461" stroke-width="4" stroke-dasharray="8 5"/>
+  <text x="79" y="113" class="" text-anchor="start">KSV reference</text>
+  <path d="M34 138h34" stroke="#9AA6B6" stroke-width="4" stroke-dasharray="none"/>
+  <text x="79" y="144" class="" text-anchor="start">Other trials</text>
+  <path d="M34 169h34" stroke="#0040FF" stroke-width="4" stroke-dasharray="none"/>
+  <text x="79" y="175" class="" text-anchor="start">Selected run</text>
+  <text x="270" y="266" class="label" text-anchor="start">One mask per tick</text>
+  <text x="270" y="295" class="bold" text-anchor="start">29 = W + ← + → + Shift</text>
+  <text x="32" y="357" class="" text-anchor="start">Search for keys that match the recorded line,</text>
+  <text x="32" y="384" class="" text-anchor="start">split time, slip angle and nitro use.</text>
+  <rect x="530" y="90" width="184" height="76" rx="10" fill="#F1F5FB"/>
+  <text x="622" y="121" class="bold" text-anchor="middle">Observe</text>
+  <text x="622" y="147" class="" text-anchor="middle">State and track</text>
+  <rect x="784" y="90" width="184" height="76" rx="10" fill="#E6F0FF"/>
+  <text x="876" y="121" class="bold" text-anchor="middle">Predict</text>
+  <text x="876" y="147" class="" text-anchor="middle">Key mask</text>
+  <rect x="784" y="242" width="184" height="76" rx="10" fill="#E6F0FF"/>
+  <text x="876" y="273" class="bold" text-anchor="middle">Simulate</text>
+  <text x="876" y="299" class="" text-anchor="middle">KartSim step</text>
+  <rect x="530" y="242" width="184" height="76" rx="10" fill="#F1F5FB"/>
+  <text x="622" y="273" class="bold" text-anchor="middle">Update</text>
+  <text x="622" y="299" class="" text-anchor="middle">New state</text>
+  <path d="M714 128H781" class="line"/>
+  <path d="M876 166V239" class="line"/>
+  <path d="M784 280H717" class="line"/>
+  <path d="M622 242V169" class="line"/>
+  <text x="749" y="211" class="label" text-anchor="middle">16 ms</text>
+  <text x="530" y="357" class="" text-anchor="start">The policy chooses the next keys from the</text>
+  <text x="530" y="384" class="" text-anchor="start">current state, so it can react to deviations.</text>
+</svg>

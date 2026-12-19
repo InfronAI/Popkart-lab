@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 708" width="1000" height="708" role="img" aria-labelledby="title desc">
+  <title id="title">Corner reconstruction and controller training</title>
+  <desc id="desc">Search one corner at a time. Retry poor matches and replay accepted keys before extending the run. Harden the sequence, train the policy, then evaluate closed-loop driving.</desc>
+  <style>
+    svg { --inf-blue-500: #0040FF; --inf-blue-700: #004AB9; }
+    text { font: 19px 'General Sans', Arial, sans-serif; fill: #454B54 }
+    .lead { font: bold 29px Gelasio, Georgia, serif; fill: #002461 }
+    .bold { font-weight: bold; fill: #16181C }
+    .label { font-size: 17px; font-weight: bold; fill: var(--inf-blue-700) }
+    .line { fill: none; stroke: var(--inf-blue-500); stroke-width: 2.5; marker-end: url(#arrow) }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0040FF"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="708" fill="white"/>
+  <rect x="27" y="20" width="660" height="72" rx="10" fill="#F1F5FB"/>
+  <text x="48" y="50" class="label" text-anchor="start">01</text>
+  <text x="96" y="50" class="bold" text-anchor="start">Set a target gate</text>
+  <text x="96" y="76" class="" text-anchor="start">Use the i5gs replay, kart 1587 and pet800 physics.</text>
+  <path d="M66 92v22" class="line"/>
+  <rect x="27" y="117" width="660" height="72" rx="10" fill="#F1F5FB"/>
+  <text x="48" y="147" class="label" text-anchor="start">02</text>
+  <text x="96" y="147" class="bold" text-anchor="start">Search the next corner</text>
+  <text x="96" y="173" class="" text-anchor="start">Simulate key sequences, rank them and refine the best.</text>
+  <path d="M66 189v22" class="line"/>
+  <rect x="27" y="214" width="660" height="72" rx="10" fill="#F1F5FB"/>
+  <text x="48" y="244" class="label" text-anchor="start">03</text>
+  <text x="96" y="244" class="bold" text-anchor="start">Check the run</text>
+  <text x="96" y="270" class="" text-anchor="start">Verify replay parity, then review crashes, pace and exit state.</text>
+  <path d="M66 286v22" class="line"/>
+  <rect x="27" y="311" width="660" height="72" rx="10" fill="#F1F5FB"/>
+  <text x="48" y="341" class="label" text-anchor="start">04</text>
+  <text x="96" y="341" class="bold" text-anchor="start">Keep the accepted keys</text>
+  <text x="96" y="367" class="" text-anchor="start">Replay the prefix to carry speed, slip and nitro into the next turn.</text>
+  <path d="M66 383v22" class="line"/>
+  <rect x="27" y="408" width="660" height="72" rx="10" fill="#E6F0FF"/>
+  <text x="48" y="438" class="label" text-anchor="start">05</text>
+  <text x="96" y="438" class="bold" text-anchor="start">Harden the sequence</text>
+  <text x="96" y="464" class="" text-anchor="start">Vary the starting offset and check 16 held-out offsets.</text>
+  <path d="M66 480v22" class="line"/>
+  <rect x="27" y="505" width="660" height="72" rx="10" fill="#E6F0FF"/>
+  <text x="48" y="535" class="label" text-anchor="start">06</text>
+  <text x="96" y="535" class="bold" text-anchor="start">Train the controller</text>
+  <text x="96" y="561" class="" text-anchor="start">Clone clean runs, then retrain on nearby disagreements.</text>
+  <path d="M66 577v22" class="line"/>
+  <rect x="27" y="602" width="660" height="72" rx="10" fill="#E6F0FF"/>
+  <text x="48" y="632" class="label" text-anchor="start">07</text>
+  <text x="96" y="632" class="bold" text-anchor="start">Evaluate closed-loop driving</text>
+  <text x="96" y="658" class="" text-anchor="start">Count clean finishes and compare time, line, slip and nitro use.</text>
+  <path d="M687 250H740V174H690" class="line"/>
+  <text x="758" y="208" class="bold" text-anchor="start">Poor match</text>
+  <text x="758" y="234" class="" text-anchor="start">Retry this corner</text>
+  <path d="M687 347H960V135H690" class="line"/>
+  <text x="713" y="323" class="label" text-anchor="start">More corners</text>
+  <text x="95" y="399" class="label" text-anchor="start">Target reached</text>
+  <path d="M687 541H723V507H690" class="line"/>
+  <text x="740" y="523" class="label" text-anchor="start">Clean Tube-DAgger</text>
+  <text x="740" y="549" class="" text-anchor="start">Repeat while training</text>
+  <text x="740" y="574" class="" text-anchor="start">finds new corrections</text>
+</svg>

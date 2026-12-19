@@ -4,6 +4,7 @@ This project currently focuses on **distilling 16ms native teacher and end-to-en
 
 | What you want to know | Document Entry |
 | --- | --- |
+| How a replay becomes a controller | [Principle diagram](../README.md#how-the-i5gs-controller-learns) · [Training workflow](../README.md#reconstruct-and-train-a-teacher) |
 | Core decisions for current teacher extraction, evaluation of training optimization scheme applicability, and pitfalls | [i5gs Teacher Extraction Decision Index](decisions/README.md) |
 | KartSim 16ms determinism, 1587 three-profile audit, stacked keypress `29`/`61`, and drift acceleration mechanics | [Underlying Physics Baseline and Driving Mechanics](decisions/i5gs-physics-and-mechanics.md) |
 | v2 full game two-lap native reconstruction, multi-start hardening, and 16ms closed-loop neural teacher | [Teacher Reconstruction v2 and 16ms Neural Teacher](decisions/i5gs-teacher-v2-reconstruction.md) |
